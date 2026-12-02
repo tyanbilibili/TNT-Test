@@ -115,63 +115,83 @@
   <div class="zh-vignette"></div>
 </div>
 
-<!-- v1.7.0 晴空巡礼 · 明亮日系幻想首页舞台（仅 data-skin="skyland" 时显示）
-     左侧留给标题与模式卡，右侧是浮空岛，人物背影压在岛前偏右下，
-     底缘渐隐入云海。构图上与竹林 hero 的「剑客+竹」是同一套对峙语法，
-     但光源逻辑完全不同：那里是纸与墨，这里是同一个太阳照亮的所有东西。 -->
+<!-- v1.7.1 晴空巡礼 · 大殿晨光首页
+     参考图给的启发不是「配色」，而是「构图语法」：人物是绝对主体，
+     背景是自带纵深与建筑结构的舞台，而不是一张贴上去的插画。
+     所以这里用一张一点透视的白玉拱廊照片当空间底子——
+     透视线把视线收进画面深处，两侧柱列天然成为上下文的框，
+     人物背影站在中轴偏右，光从尽头与右侧打下。
+     （旧的浮岛版本已废弃：孤立的贴片没有场景承托，看起来像贴纸。） -->
 <div id="skyHero">
-  <div class="sh-mtn" id="shMtn"></div>
-  <div class="sh-cloud c1" id="shCloudC1"></div>
-  <div class="sh-cloud c2" id="shCloud"></div>
-  <div class="sh-halo" id="shHalo"></div>
-  <div class="sh-beam"></div>
-  <div class="sh-crest" id="shCrest"></div>
-  <div class="sh-isle" id="shIsle"></div>
+  <div class="sh-hall" id="shHall"></div>
+  <div class="sh-hall-glow"></div>
+  <div class="sh-floor-light"></div>
   <div class="sh-char" id="shChar"></div>
-  <div class="sh-ground"></div>
+  <div class="sh-dust" id="shDust"></div>
+  <div class="sh-vignette"></div>
 </div>
 
-<!-- ══════════ 首页 ══════════ -->
+<!-- ══════════ 首页 ══════════
+     v1.7.1 完全重做。
+     旧的首页是「标题 + 三个圆角卡片 + 一排胶囊按钮」——那是所有抽卡手游的默认模板，
+     与拱廊大殿的纵深毫无关系，卡片浮在照片上像贴纸。
+     新的语法：**不做卡片，做「殿内的名牌与光带」**。
+       · 标题：竖排，压在左侧第一根柱子上，像刻在石上的匾
+       · 模式：三道竖向光柱，不是卡片；柱身是中性光，靠亮度与高度区分
+       · 进入：一条横向光带（不是按钮），从中心向两侧生长
+       · 选项：一行无框文字，选中时下方亮起一道短光
+       · 工具：右上角无框小字，用「·」分隔
+     全部承载物只有三种：光、线、字。没有任何矩形面板。 -->
 <div id="home">
   <div class="home-inner">
-    <div class="htitle-wrap">
-      <h1 class="htitle">时代少年团</h1>
-      <div class="hsub fade-up" style="animation-delay:.18s">经 纪 人 养 成 模 拟 器</div>
-      <div class="hline fade-up" style="animation-delay:.24s"></div>
+
+    <!-- ── 顶部工具行：无框，靠字距与分隔点组织 ── -->
+    <nav class="hy-tools" id="hyTools">
+      <button class="hy-tool" id="btnSkinHome" title="皮肤商店">
+        <span class="hy-tool-ico">◈</span><span class="skb-cur" id="skbCur">舞台霓虹</span>
+      </button>
+      <span class="hy-dot">·</span>
+      <button class="hy-tool" id="btnZlGacha"><span class="hy-tool-ico">◈</span>皮肤卡池</button>
+      <span class="hy-dot">·</span>
+      <button class="hy-tool" id="btnCodexHome">图鉴</button>
+      <span class="hy-dot">·</span>
+      <button class="hy-tool" id="btnSaveMgr">存档</button>
+      <span class="hy-dot">·</span>
+      <button class="hy-tool" id="btnTut">玩法</button>
+    </nav>
+
+    <!-- ── 主区：左匾 + 右光柱 ── -->
+    <div class="hy-stage">
+
+      <!-- 竖排匾额 -->
+      <header class="hy-plaque">
+        <div class="hy-plaque-line"></div>
+        <h1 class="htitle">时代少年团</h1>
+        <div class="hy-plaque-sub">经纪人养成模拟器</div>
+        <div class="hy-plaque-line short"></div>
+        <div class="hy-idols" id="idolStrip"></div>
+      </header>
+
+      <!-- 三道竖向光柱 = 三个模式 -->
+      <div class="hy-pillars mode-grid" id="modeGrid"></div>
     </div>
 
-    <div class="idol-strip fade-up" style="animation-delay:.3s" id="idolStrip"></div>
-
-    <div class="mode-grid fade-up" style="animation-delay:.4s" id="modeGrid"></div>
-
-    <!-- 难度 / 单人选择 -->
-    <div class="home-opts fade-up" style="animation-delay:.46s">
-      <div class="opt-row">
-        <span class="opt-lb">难度</span>
+    <!-- ── 选择行：无框文字 ── -->
+    <div class="hy-selects">
+      <div class="hy-sel">
+        <span class="hy-sel-lb">难度</span>
         <div class="diff-row" id="diffRow"></div>
       </div>
-      <div class="opt-row" id="soloRow">
-        <span class="opt-lb">单人特训</span>
+      <div class="hy-sel" id="soloRow">
+        <span class="hy-sel-lb">单人</span>
         <div class="solo-picks" id="soloPicks"></div>
       </div>
       <div class="diff-panel" id="diffPanel" style="display:none"></div>
-    </div>
-
-    <div class="home-foot fade-up" style="animation-delay:.52s">
-      <button class="sk-open-btn" id="btnSkinHome" title="打开皮肤商店">
-        <span class="skb-ico">💎</span>
-        <span class="skb-cur" id="skbCur">舞台霓虹</span>
-        <span class="skb-go">皮肤商店 →</span>
-      </button>
-      <div class="seed-box">
+      <div class="hy-seed">
         <label for="seedInput">种子</label>
-        <input id="seedInput" maxlength="8" placeholder="留空随机" spellcheck="false" autocomplete="off">
-        <button class="seed-btn" id="seedRand">🎲 随机</button>
+        <input id="seedInput" maxlength="8" placeholder="随机" spellcheck="false" autocomplete="off">
+        <button class="hy-seed-rand" id="seedRand" title="随机种子">⟳</button>
       </div>
-      <button class="btn ghost tiny zl-gacha-entry" id="btnZlGacha">🀄 皮肤卡池</button>
-      <button class="btn ghost tiny" id="btnCodexHome">📖 图鉴 · 成就 · 结局</button>
-      <button class="btn ghost tiny" id="btnSaveMgr">💾 存档与战绩</button>
-      <button class="btn ghost tiny" id="btnTut">? 玩法说明</button>
     </div>
 
     <details class="fold fade-up" id="updFold">
@@ -180,7 +200,9 @@
         <b>v1.7.0 更新 · 晴空巡礼</b><br>
         · 新增限定超级皮肤<b>🕊️ 晴空巡礼</b>：明亮日系幻想，<b>蔚蓝 / 鎏金 / 白玻璃</b>，参照《原神》的开阔晨景与《碧蓝幻想 Relink》的逆光空景；<br>
         · <b>它不是四季系列</b>：四季是「一浅一深」的节奏，晴空不属于任何季节，卡池角标独立为「天空限定」，与秋季、冬季并列常驻；<br>
-        · <b>专属主菜单</b>：左侧标题与模式卡，右侧浮空岛，人物背影压在岛前、底缘渐隐入云海；<br>
+        · <b>专属主菜单（v1.7.1 重做）</b>：整页换成一点透视的白玉拱廊，人物背影站在殿中；
+          <b>没有卡片、没有矩形、没有按钮框</b>——竖排匾额、三道可展开的光轨、无框文字选项，
+          全部承载物只有光、线、字；<br>
         · <b>天空舞台</b>：远云山、两层云海、太阳光晕、光之瀑布、飘带、纹章水印——全部围绕同一光源组织；<br>
         · <b>光羽粒子</b>：光羽上升、金色微尘、光蝶横掠、光簇螺旋——方向与「围炉的下落雪」相反，避免被认成同一套的白天版；<br>
         · <b>晴空卡池</b>：<b>12 💎 一抽</b>、<b>4%</b> 出率、<b>80 抽保底</b>；未命中补偿钻石或素材（白羽 / 徽记）；<br>

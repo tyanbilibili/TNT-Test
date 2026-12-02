@@ -26,7 +26,7 @@ import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui
 import { initSparks, toast } from './ui/fx.js';
 import { showTutorial, closeTutorial, tutNext, tutPrev } from './ui/tutorial.js';
 import { openGacha, openZlGacha, paintSkinAssets } from './game/gacha.js';
-import { HERO_IMG } from './data/assets.js';
+import { HERO_IMG, HERO_BG } from './data/assets.js';
 import { clearSlots, executeDay, quickRest } from './game/play.js';
 import { openAssets } from './game/asset.js';
 import { switchEncycTab, toggleEncyc } from './game/event.js';
@@ -73,12 +73,15 @@ function syncZlinStage(){
     el.classList.toggle(cls, onHome && skin === sid);
   }
 }
-/* 晴空 hero 的立绘不进 KEYS（只有它有），单独挂 */
-function paintHeroChar(){
-  const el = document.getElementById('shChar');
-  if(el && HERO_IMG.skyland) el.style.backgroundImage = `url("${HERO_IMG.skyland}")`;
+/* 晴空 hero 的两张图不进 KEYS（只有它有），单独挂：
+   一张是整屏的拱廊背景，一张是站进去的人物立绘。 */
+function paintHeroScene(){
+  const hall = document.getElementById('shHall');
+  if(hall && HERO_BG.skyland) hall.style.backgroundImage = `url("${HERO_BG.skyland}")`;
+  const ch = document.getElementById('shChar');
+  if(ch && HERO_IMG.skyland) ch.style.backgroundImage = `url("${HERO_IMG.skyland}")`;
 }
-paintHeroChar();
+paintHeroScene();
 onSkinApplied(syncZlinStage);
 window.addEventListener('load', syncZlinStage);
 const gachaBtn = document.getElementById('btnZlGacha');

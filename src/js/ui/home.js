@@ -74,18 +74,18 @@ export function renderHome(){
 
   /* v1.2.2：视觉沿用 v1.2.3，模式组合与初始资金一律照抄 v1.2.1 */
   const modes = [
-    {ico:'🎬', name:'标准模式', featured:true,
+    {ico:'🎬', name:'标准模式', brief:'团体运营 · 30 天 · 7 档', featured:true,
      desc:'团体运营 · <b>30 天</b> · 初始资金 <b>8 万</b> · 每天 <b>7 个档期</b>',
      meta:['7 名成员','完整养成体验','排满后出预估'],
      quick:null, go:'开始运营', act:()=>startGame(30, 80000, '标准', seedArg())},
-    {ico:'⚡', name:'团体模式', desc:'<b>10~15 天</b>短局 · 初始资金 <b>6 万</b>',
+    {ico:'⚡', name:'团体模式', brief:'短局 10~15 天 · 6 万', desc:'<b>10~15 天</b>短局 · 初始资金 <b>6 万</b>',
      meta:['7 名成员','短局快节奏'],
      quick:[['10 天',()=>startGame(10, 60000, '团体', seedArg())],
             ['12 天',()=>startGame(12, 60000, '团体', seedArg())],
             ['15 天',()=>startGame(15, 60000, '团体', seedArg())],
             ['无尽',()=>startGame(Infinity, 60000, '无尽', seedArg())]],
      go:null, act:null},
-    {ico:'🎯', name:'单人特训', desc:'只管理 <b>1 人</b> · 每天 <b>3 个档期</b>',
+    {ico:'🎯', name:'单人特训', brief:'1 人 · 每天 3 档', desc:'只管理 <b>1 人</b> · 每天 <b>3 个档期</b>',
      meta:['专注单体养成'],
      quick:[['标准 30 天',()=>startSolo(30, 40000, '特训·标准', seedArg())],
             ['10 天',()=>startSolo(10, 30000, '特训·快速', seedArg())],
@@ -95,24 +95,45 @@ export function renderHome(){
      go:null, act:null}
   ];
   $('modeGrid').classList.add('mode-grid-3');
+  /* ══════════════════════════════════════════════════════════════
+     v1.7.1 首页重做：模式 = 三条「光轨」，常态只留编号 + 名称，
+     详情（描述 / meta / 天数快选）在悬停或选中时展开。
+
+     为什么要「收起详情」：
+       三个模式 × (描述 + 3 条 meta + 4~5 个天数按钮) 横向排不进
+       任何一屏，硬塞的结果是文字互相挤压、行高被拉爆。
+       参考图给的启发其实是「海报式信息量」——主体极大，文字极少。
+       所以默认态只给到「编号 + 名称 + 一行副题」，其余等用户靠近再给。
+     ══════════════════════════════════════════════════════════════ */
   $('modeGrid').innerHTML = modes.map((m,i)=>`
     <div class="mode-card ${m.featured?'featured':''}" data-i="${i}">
-      <div class="mode-ico">${m.ico}</div>
-      <div class="mode-name">${m.name}</div>
-      <div class="mode-desc">${m.desc}</div>
-      <div class="mode-meta">${m.meta.map(x=>`<span>${x}</span>`).join('')}</div>
-      ${m.quick?`<div class="quickdays">${m.quick.map(([t],j)=>`<button class="qdbtn" data-m="${i}" data-q="${j}">${t}</button>`).join('')}</div>`:''}
-      ${m.go?`<div class="mode-go">${m.go} <span>→</span></div>`:''}
+      <span class="mode-idx">0${i+1}</span>
+      <div class="mode-head">
+        <div class="mode-name">${m.ico} ${m.name}</div>
+        <div class="mode-brief">${m.brief||''}</div>
+      </div>
+      <div class="mode-body">
+        <div class="mode-desc">${m.desc}</div>
+        <div class="mode-meta">${m.meta.map(x=>`<span>${x}</span>`).join('')}</div>
+        ${m.quick?`<div class="quickdays">${m.quick.map(([t],j)=>`<button class="qdbtn" data-m="${i}" data-q="${j}">${t}</button>`).join('')}</div>`:''}
+      </div>
+      ${m.go?`<div class="mode-go">${m.go}<span>→</span></div>`:''}
     </div>`).join('');
 
+  /* 常态只展开第一条（推荐），其余收起 —— 首屏要有主次，
+     三条同时展开又回到「信息打架」的老问题。 */
   $('modeGrid').querySelectorAll('.mode-card').forEach((card,i)=>{
-    card.addEventListener('mousemove', e=>{
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', (e.clientX-r.left)+'px');
-      card.style.setProperty('--my', (e.clientY-r.top)+'px');
+    if(modes[i].featured) card.classList.add('open');
+    card.addEventListener('mouseenter', ()=>{
+      $('modeGrid').querySelectorAll('.mode-card').forEach(c=>c.classList.remove('open'));
+      card.classList.add('open');
     });
     if(modes[i].act) card.addEventListener('click', modes[i].act);
   });
+  $('modeGrid').addEventListener('mouseleave', ()=>{
+    $('modeGrid').querySelectorAll('.mode-card').forEach(c=>c.classList.toggle('open', c.classList.contains('featured')));
+  });
+
   $('modeGrid').querySelectorAll('.qdbtn').forEach(b=>{
     b.onclick = e=>{
       e.stopPropagation();

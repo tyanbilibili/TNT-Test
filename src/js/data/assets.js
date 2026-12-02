@@ -101,6 +101,11 @@ export const HERO_IMG = {
   skyland: new URL('fig_char.webp', new URL('skyland/', BASE)).href,
 };
 
+/** 首页整屏背景（v1.7.1：一点透视的白玉拱廊，替换掉旧的浮空岛贴片） */
+export const HERO_BG = {
+  skyland: new URL('hero_hall.webp', new URL('skyland/', BASE)).href,
+};
+
 /* ══════ 卡池演出配色 ══════
    burst() 原先用 pool.id === 'weilu' 判断暖冷两色。同样提成数据。 */
 export const SKIN_FX = {

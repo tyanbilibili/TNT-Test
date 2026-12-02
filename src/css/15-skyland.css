@@ -455,195 +455,638 @@
 
 
 /* ══════════════════════════════════════════════════════════════════
-   首页 hero 舞台
-   竹林有整屏剑客 hero，围炉没有。晴空按「带人物背影立绘」定案：
-   左侧标题与模式卡，右侧浮空岛，人物背影压在岛前、偏右下，
-   底缘 mask 渐隐入云海 —— 避免「贴纸感」。
+   首页 · 殿内名牌
+   ──────────────────────────────────────────────────────────────────
+   这一版不是「换配色」，是把首页的承载物整个换掉。
+
+   旧版：标题 + 三张圆角卡片 + 一排胶囊按钮。
+         那是所有抽卡手游的默认模板，卡片浮在照片上，永远像贴纸。
+
+   新版：只允许三种承载物 —— **光 / 线 / 字**。没有任何矩形面板。
+     · 背景  一点透视的白玉拱廊。透视线把视线收进画里，
+             两侧柱列天然成为上下的框，人物站进中轴线。
+     · 匾额  竖排，贴着左侧第一根柱子，像刻在石上的题字。
+     · 模式  三道竖向光柱。柱身高、宽、亮度各不相同，
+             靠「光的形态」区分三个模式的体量，而不是靠卡片框。
+     · 进入  一条横向光带，从中心向两侧生长，文字压在上面。
+     · 选项  一行无框文字，选中时下方亮起一道短光。
+     · 工具  右上角无框小字，用「·」分隔。
+
+   为什么这样做能解决「浮岛违和」：
+     违和的根不是素材好不好看，是**画面里没有空间**。
+     卡片是平面上的浮层，浮岛是平面上的贴片，两者只能互相叠。
+     换成一点透视的大殿之后，背景本身有纵深、有结构、有光源，
+     界面元素就变成「殿里的物件」，可以站在地上、挂在柱上。
    ══════════════════════════════════════════════════════════════════ */
-#skyHero{display:none;}
-/* 只在首页出现（JS 进出游戏时切 .hero-on）。游戏内用 #skyBg，
-   两套不能同时在场，否则 fixed 的立绘会穿透面板。 */
+
+/* ── 舞台：拱廊 ── */
 [data-skin="skyland"] #skyHero.hero-on{
   display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
-  background:
-    radial-gradient(120% 70% at 20% -8%, rgba(255,242,206,.74) 0%, rgba(255,242,206,0) 56%),
-    linear-gradient(180deg,#8EC1F0 0%,#B2D6F7 26%,#D4E8FC 52%,#EEF6FE 74%,#FCF4E6 100%);
+  background:#EAF2FB;
 }
 
-/* ── 首页远云山 ── */
-[data-skin="skyland"] .sh-mtn{
-  position:absolute;left:-6%;right:-6%;top:8%;height:46%;
-  background-repeat:no-repeat;background-position:center 60%;background-size:120% auto;
-  opacity:.40;filter:saturate(.80) brightness(1.04);
-  mask-image:linear-gradient(to bottom,transparent 0%,#000 24%,#000 78%,rgba(0,0,0,.30) 100%);
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 24%,#000 78%,rgba(0,0,0,.30) 100%);
-  animation:shMtn 40s var(--ease) infinite;
+/* 拱廊本体：cover 铺满。心的透视线要落在画面中轴偏上，
+   所以 background-position 用 center 42% 而不是 center center。 */
+[data-skin="skyland"] .sh-hall{
+  position:absolute;inset:-2%;
+  background-repeat:no-repeat;background-position:center 42%;background-size:cover;
+  animation:shHallDrift 42s var(--ease) infinite;
 }
-@keyframes shMtn{
-  0%,100%{transform:scale(1.02) translate3d(-0.8%,0,0);}
-  50%    {transform:scale(1.07) translate3d(1.2%,-1%,0);}
+@keyframes shHallDrift{
+  0%,100%{transform:scale(1.02) translate3d(0,0,0);}
+  50%    {transform:scale(1.055) translate3d(-0.6%,-0.8%,0);}
 }
 
-/* ── 首页云海 ── */
-/* 同样不平铺：理由见游戏内 .sk-cloud 的注释（左右边缘色差会显成竖线） */
-[data-skin="skyland"] .sh-cloud{
-  position:absolute;left:-40%;width:180%;height:34%;
-  background-repeat:no-repeat;background-position:center bottom;background-size:100% 100%;
-  mask-image:linear-gradient(to bottom,transparent 0%,#000 32%,#000 82%,transparent 100%);
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 32%,#000 82%,transparent 100%);
+/* 尽头的天光：从画面中心那道门往外扩，是整张图的焦点。
+   用 screen 叠在照片上，把门后过曝成一片白，人物背影才有逆光的理由。 */
+[data-skin="skyland"] .sh-hall-glow{
+  position:absolute;left:50%;top:44%;width:46vw;height:52vh;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse at center,
+    rgba(255,252,242,.96) 0%, rgba(255,250,234,.62) 26%,
+    rgba(232,244,255,.30) 52%, rgba(232,244,255,0) 76%);
+  mix-blend-mode:screen;
+  animation:shGlowBreath 7.5s var(--ease) infinite;
 }
-[data-skin="skyland"] .sh-cloud.c1{top:52%;opacity:.62;animation:shCloud 82s linear infinite;}
-[data-skin="skyland"] .sh-cloud.c2{top:66%;height:44%;opacity:.88;animation:shCloud 110s linear infinite reverse;}
-@keyframes shCloud{
-  0%  {transform:translate3d(0,0,0) scaleY(1);}
-  50% {transform:translate3d(-2.6%,-0.8%,0) scaleY(1.03);}
-  100%{transform:translate3d(0,0,0) scaleY(1);}
-}
-
-/* ── 首页太阳光晕 ── */
-[data-skin="skyland"] .sh-halo{
-  position:absolute;left:-10%;top:-18%;width:62vw;height:62vw;max-width:880px;max-height:880px;
-  background-repeat:no-repeat;background-size:contain;background-position:center;
-  opacity:.78;
-  mask-image:radial-gradient(circle at 50% 50%,#000 0%,#000 44%,transparent 76%);
-  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0%,#000 44%,transparent 76%);
-  animation:shHalo 8.5s var(--ease) infinite;
-}
-@keyframes shHalo{
-  0%,100%{transform:scale(.97);opacity:.70;}
-  50%    {transform:scale(1.06);opacity:.88;}
+@keyframes shGlowBreath{
+  0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(.96);}
+  50%    {opacity:1;  transform:translate(-50%,-50%) scale(1.06);}
 }
 
-/* ── 首页光柱 ── */
-[data-skin="skyland"] .sh-beam{
-  position:absolute;left:-16%;top:-34%;width:66vw;height:180%;
-  transform:rotate(20deg);transform-origin:50% 0;
-  background:linear-gradient(90deg,
-    rgba(255,255,255,0) 0%,
-    rgba(255,250,232,.66) 32%,
-    rgba(255,255,255,.86) 50%,
-    rgba(222,240,255,.44) 70%,
-    rgba(255,255,255,0) 100%);
-  filter:blur(30px);opacity:.26;
-  animation:shBeam 13s var(--ease) infinite;
+/* 地面光池：右侧柱间漏下的日光打在地面上，
+   给画面右下角一点重量，避免人物右边空掉。 */
+[data-skin="skyland"] .sh-floor-light{
+  position:absolute;right:6%;bottom:2%;width:52vw;height:34vh;
+  background:radial-gradient(ellipse at 60% 70%,
+    rgba(255,246,214,.62) 0%, rgba(255,246,214,.26) 38%, rgba(255,246,214,0) 72%);
+  mix-blend-mode:screen;filter:blur(2px);
+  animation:shFloor 11s var(--ease) infinite;
 }
-@keyframes shBeam{
-  0%,100%{opacity:.16;transform:rotate(20deg) translate3d(-2%,0,0) scaleX(.96);}
-  46%    {opacity:.34;transform:rotate(20deg) translate3d(3%,0,0) scaleX(1.06);}
-}
-
-/* ── 首页浮空岛：偏右，构图上与左侧菜单对峙 ──
-   尺寸按高度定、宽度按比例给：岛是 1:1，但视口宽度变化时
-   用 vh 更稳，避免在窄屏上把中间的模式卡压住。 */
-[data-skin="skyland"] .sh-isle{
-  position:absolute;right:-6%;top:3%;height:min(54vh,480px);width:min(54vh,480px);
-  background-repeat:no-repeat;background-size:contain;background-position:center;
-  opacity:.96;
-  filter:drop-shadow(0 24px 52px rgba(28,78,136,.24)) saturate(.96);
-  animation:shIsle 10s var(--ease) infinite;
-}
-@keyframes shIsle{
-  0%,100%{transform:translate3d(0,0,0) rotate(-.5deg);}
-  50%    {transform:translate3d(0,-18px,0) rotate(.6deg);}
-}
-
-/* ── 首页人物背影：压在岛前，右下 ──
-   ① 必须给 width：只给 height 时宽元素是 0，立绘根本不渲染（踩过）
-   ② 底缘 mask 渐隐入云海，避免「贴纸感」——整张 hero 成败的关键
-   ③ 立绘是 460×1215 的瘦长图，width 要按比例给，不能随手写 */
-[data-skin="skyland"] .sh-char{
-  position:absolute;right:1.5%;bottom:-1%;
-  height:min(62vh,620px);width:calc(min(62vh,620px) * 0.379);
-  /* 左缘再压一道横向渐隐：人像必要时会与内容区重叠，
-     硬边会让它看起来像「从卡片里长出来」，渐隐之后是「站在旁边」 */
-  mask-composite:intersect;
-  background-repeat:no-repeat;background-size:contain;background-position:bottom center;
-  filter:drop-shadow(0 20px 44px rgba(28,78,136,.28));
-  mask-image:
-    linear-gradient(to bottom,#000 0%,#000 70%,rgba(0,0,0,.60) 88%,transparent 100%),
-    linear-gradient(to right,transparent 0%,#000 26%,#000 100%);
-  -webkit-mask-image:
-    linear-gradient(to bottom,#000 0%,#000 70%,rgba(0,0,0,.60) 88%,transparent 100%),
-    linear-gradient(to right,transparent 0%,#000 26%,#000 100%);
-  animation:shChar 11s var(--ease) infinite;
-}
-@keyframes shChar{
-  0%,100%{transform:translate3d(0,0,0);}
-  50%    {transform:translate3d(-6px,-9px,0);}
-}
-
-/* ── 首页纹章水印：压在标题后方，给左侧留白的区域一点质感 ── */
-[data-skin="skyland"] .sh-crest{
-  position:absolute;left:6%;top:16%;width:min(30vw,340px);height:min(30vw,340px);
-  background-repeat:no-repeat;background-size:contain;background-position:center;
-  opacity:.10;mix-blend-mode:multiply;
-  animation:shCrest 9s var(--ease) infinite;
-}
-@keyframes shCrest{
-  0%,100%{opacity:.07;transform:rotate(0deg) scale(1);}
-  50%    {opacity:.16;transform:rotate(3deg) scale(1.03);}
-}
-
-/* ── 首页地平线暖光 ── */
-[data-skin="skyland"] .sh-ground{
-  position:absolute;left:0;right:0;bottom:0;height:24%;
-  background:linear-gradient(180deg,rgba(255,250,238,0) 0%,rgba(255,248,232,.80) 60%,rgba(255,251,242,.96) 100%);
-  animation:shGround 15s var(--ease) infinite;
-}
-@keyframes shGround{
-  0%,100%{opacity:.76;}
+@keyframes shFloor{
+  0%,100%{opacity:.62;}
   50%    {opacity:.94;}
 }
 
-/* ── 首页标题：亮底上要压深，否则被天光吃掉 ──
-   .htitle 用 background-clip:text 画渐变，这里只换渐变本身与阴影 */
-[data-skin="skyland"] .hsub{
-  color:#3E6B96;
-  text-shadow:0 1px 2px rgba(255,255,255,.85);
+
+/* ── 人物背影：站在中轴偏右的地面上 ──
+   ① 必须同时给 height 与 width：只给 height 时元素宽为 0，立绘根本不渲染
+   ② 底部渐隐入地面：她是「站在殿里」，不是「贴在地上」
+   ③ 高度对标拱廊柱高，让她的头大致落在柱头附近 */
+[data-skin="skyland"] .sh-char{
+  position:absolute;left:63%;bottom:2%;
+  height:min(72vh,680px);width:calc(min(72vh,680px) * 0.379);
+  transform:translateX(-50%);
+  background-repeat:no-repeat;background-size:contain;background-position:bottom center;
+  filter:drop-shadow(0 18px 40px rgba(30,70,120,.34));
+  mask-image:
+    linear-gradient(to bottom,#000 0%,#000 74%,rgba(0,0,0,.7) 90%,transparent 100%);
+  -webkit-mask-image:
+    linear-gradient(to bottom,#000 0%,#000 74%,rgba(0,0,0,.7) 90%,transparent 100%);
+  animation:shCharIdle 9s var(--ease) infinite;
 }
-[data-skin="skyland"] .home-eyebrow{
-  background:rgba(255,255,255,.66);
-  border-color:rgba(232,180,74,.42);
-  color:#41678C;
-  box-shadow:0 4px 16px rgba(32,84,148,.10);
+@keyframes shCharIdle{
+  0%,100%{transform:translateX(-50%) translateY(0);}
+  50%    {transform:translateX(-50%) translateY(-7px);}
 }
 
-/* ── 首页模式卡：白玻璃 + 金边，hover 时整卡上浮并透出暖光 ──
-   ⚠️ 不要在这里用 backdrop-filter。
-   卡片背后是天空舞台，blur 会把蓝色天光吸进卡片、把白玻璃染灰，
-   实测第一版就是这样灰掉一片的。改用高不透明度的实心渐变，
-   再叠内高光造体积感，比「半透 + 模糊」在亮底上更干净。 */
+/* ── 浮尘：光柱里的空气感，三层不同尺度的光点错开漂移 ── */
+[data-skin="skyland"] .sh-dust{
+  position:absolute;inset:0;overflow:hidden;
+  background-image:
+    radial-gradient(circle,rgba(255,252,240,.95) 0 1.2px,transparent 1.6px),
+    radial-gradient(circle,rgba(255,250,232,.8) 0 0.9px,transparent 1.3px),
+    radial-gradient(circle,rgba(255,255,255,.9) 0 1.4px,transparent 1.8px);
+  background-size:340px 340px, 260px 260px, 420px 420px;
+  background-position:0 0, 120px 80px, 240px 180px;
+  opacity:.5;
+  animation:shDustDrift 34s linear infinite;
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 68%,transparent 96%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 68%,transparent 96%);
+}
+@keyframes shDustDrift{
+  0%  {background-position:0 0, 120px 80px, 240px 180px;}
+  100%{background-position:-120px -300px, 20px -220px, 120px -160px;}
+}
+
+/* 暗角：把四周压深一档，视线才会被收进画面的门洞 */
+/* 暗角不是「四边压黑」，而是三块各自柔软的光：
+   ① 左侧：给竖排匾额与左下的光轨让出对比度
+   ② 四周：轻微收边
+   ③ 上下：顶部压一层让工具行浮出来，底部提亮让地面有光
+   全部是渐变，没有任何一个角是硬的。 */
+[data-skin="skyland"] .sh-vignette{
+  position:absolute;inset:0;
+  background:
+    /* 左侧压暗只到 x≈42% 就完全消失，绝不能盖到人物（人物在 55%）。
+       形状用「左下角为源、向右上散开」的椭圆，而不是整条竖带。 */
+    radial-gradient(46% 74% at 0% 74%,
+      rgba(8,26,48,.60) 0%, rgba(8,26,48,.42) 40%, rgba(8,26,48,.16) 66%, rgba(8,26,48,0) 86%),
+    radial-gradient(130% 96% at 50% 46%, transparent 44%, rgba(20,52,88,.16) 82%, rgba(14,38,68,.34) 100%),
+    /* 底部：从 62% 开始压深，到 100% 达到 .80 —— 底部三行文字全部落在这片暗区里 */
+    linear-gradient(180deg,
+      rgba(255,255,255,.30) 0%, transparent 12%,
+      transparent 56%,
+      rgba(10,28,50,.30) 74%,
+      rgba(10,28,50,.62) 88%,
+      rgba(10,28,50,.80) 100%);
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   首页布局骨架
+   不再是一列居中的卡片堆。整体分三带：
+     上  工具行（右对齐，无框）
+     中  左匾 + 右光柱（竖向分区）
+     下  选项行（一条细线区域）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="skyland"] #home{
+  z-index:5;align-items:stretch;justify-content:flex-start;padding:0;
+}
+[data-skin="skyland"] .home-inner{
+  width:100%;max-width:none;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+  gap:0;align-items:stretch;
+  padding:clamp(14px,2.4vh,28px) clamp(20px,4vw,64px) clamp(12px,2vh,24px);
+  /* ⚠️ 锁死视口高度。
+     只写 min-height:100vh 时，子项（光轨展开后）会把整页撑到 1441px，
+     第三条光轨和底部选项被挤出屏幕。首页不该滚动。 */
+  height:100vh;
+  max-height:100vh;
+  overflow:hidden;
+}
+
+/* ── 顶部工具行 ── */
+[data-skin="skyland"] .hy-tools{
+  display:flex;align-items:center;justify-content:flex-end;gap:2px;
+  font-size:12px;letter-spacing:.10em;padding-bottom:2px;
+}
+[data-skin="skyland"] .hy-tool{
+  appearance:none;border:0;background:none;cursor:pointer;
+  font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.08em;
+  color:rgba(240,248,255,.94);
+  padding:7px 10px;border-radius:0;position:relative;
+  transition:color .3s var(--ease),letter-spacing .3s var(--ease);
+  text-shadow:0 1px 3px rgba(4,16,32,.9), 0 0 12px rgba(4,16,32,.55);
+}
+/* 悬停：不下划线、不填充，只让字变亮并向两侧散开一点 —— 全站唯一的交互反馈语汇 */
+[data-skin="skyland"] .hy-tool:hover{
+  color:#FFFFFF;letter-spacing:.14em;
+  text-shadow:0 0 18px rgba(255,248,224,1), 0 1px 4px rgba(4,16,32,.95);
+}
+[data-skin="skyland"] .hy-tool::after{
+  content:'';position:absolute;left:50%;right:50%;bottom:2px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(232,180,74,.9),transparent);
+  transition:left .34s var(--ease),right .34s var(--ease);
+}
+[data-skin="skyland"] .hy-tool:hover::after{left:8px;right:8px;}
+[data-skin="skyland"] .hy-tool-ico{
+  display:inline-block;margin-right:5px;font-size:9px;
+  color:rgba(255,214,120,1);vertical-align:1px;
+}
+[data-skin="skyland"] .hy-dot{color:rgba(200,226,250,.5);font-size:12px;}
+[data-skin="skyland"] .hy-tool .skb-cur{font-weight:800;}
+[data-skin="skyland"] .hy-tool .skb-go{display:none;}
+
+/* ── 中段：左匾 + 右光柱 ── */
+/* 中段三栏：左匾 / 中空（留给人物） / 右光柱
+   人物站在中轴偏右，界面必须让开——这是参考图给的最重要一条：
+   主体清楚，界面退让。中列是空的，专门让给立绘。 */
+/* 中段：单列纵向堆叠（匾额 → 光轨），底部对齐。
+   试过「左匾 / 右光轨」的双列，两列高度各自计算，
+   光轨区溢出后直接压到底部选项行上 —— 单列不会有这个问题。 */
+[data-skin="skyland"] .hy-stage{
+  display:grid;
+  grid-template-columns:minmax(0,clamp(320px,34vw,520px));
+  grid-template-rows:minmax(0,1fr) auto;
+  align-content:end;
+  justify-content:start;
+  align-items:end;gap:0;
+  min-height:0;
+  padding:clamp(6px,1.6vh,18px) 0 clamp(2px,.8vh,10px);
+  overflow:hidden;
+}
+
+/* ── 匾额：竖排题字，贴左柱 ── */
+[data-skin="skyland"] .hy-plaque{
+  position:relative;padding-left:clamp(10px,1.6vw,26px);
+  display:flex;flex-direction:column;align-items:flex-start;gap:0;
+  grid-column:1;
+}
+/* 匾额的竖线：像刻在柱上的一道金线，从标题顶端落到偶像行 */
+[data-skin="skyland"] .hy-plaque::before{
+  content:'';position:absolute;left:0;top:2px;bottom:34px;width:1px;
+  background:linear-gradient(180deg,
+    rgba(232,180,74,0) 0%,
+    rgba(232,180,74,.85) 12%,
+    rgba(255,255,255,.55) 52%,
+    rgba(46,124,246,.55) 84%,
+    rgba(46,124,246,0) 100%);
+  box-shadow:0 0 12px rgba(232,180,74,.42);
+}
+
+/* 标题：竖排。这是整套 UI 最明显的语法变更 ——
+   横排标题是一行字，竖排标题是一块「匾」。 */
+[data-skin="skyland"] .hy-plaque .htitle{
+  writing-mode:vertical-rl;
+  font-size:clamp(30px,4.6vh,54px);
+  letter-spacing:.16em;line-height:1.05;
+  filter:drop-shadow(0 2px 0 rgba(255,255,255,.95))
+         drop-shadow(0 6px 18px rgba(255,255,255,.8))
+         drop-shadow(0 12px 30px rgba(22,58,104,.28));
+}
+[data-skin="skyland"] .hy-plaque .htitle::before{
+  background-size:100% 300%;
+  animation:hyTitleFlow 14s linear infinite;
+}
+@keyframes hyTitleFlow{
+  0%  {background-position:50% 0%;}
+  100%{background-position:50% 300%;}
+}
+
+/* 副题：竖排，跟在标题右侧一列 */
+[data-skin="skyland"] .hy-plaque-sub{
+  writing-mode:vertical-rl;
+  position:absolute;left:calc(clamp(30px,4.6vh,54px) + clamp(22px,2.6vw,40px));top:8px;
+  font-size:clamp(10px,1.35vh,13px);font-weight:700;letter-spacing:.34em;
+  color:#F4FAFF;
+  text-shadow:
+    0 1px 3px rgba(6,20,38,.9),
+    0 0 12px rgba(6,20,38,.6),
+    0 4px 18px rgba(6,20,38,.4);
+}
+[data-skin="skyland"] .hy-plaque-line{display:none;}
+
+/* ⚠️ 成员名这一行在首页隐藏。
+   原因不是不好看，是**重复**：底部「单人」选择行已经列了全部 7 个成员名，
+   再在别处列一遍只是噪音。参考图那种海报感靠的是「每样信息只出现一次」。
+   挪到右下角试过，正好压在人物裙摆上，更乱。 */
+[data-skin="skyland"] .hy-idols{display:none;}
+/* 成员名压在最亮的金色柱头上，必须自带对比度：
+   浅色字 + 深色描边（多重 text-shadow 模拟），不靠背景块。 */
+[data-skin="skyland"] .idol-pill{
+  display:block;background:none;border:0;padding:1px 0;
+  font-size:13px;font-weight:800;letter-spacing:.12em;
+  color:#FFFFFF;
+  text-shadow:
+    0 1px 2px rgba(4,16,32,1),
+    0 0 4px rgba(4,16,32,.95),
+    0 0 14px rgba(4,16,32,.8),
+    0 0 26px rgba(4,16,32,.5);
+  animation:none;
+}
+[data-skin="skyland"] .idol-pill .dot{
+  display:inline-block;width:6px;height:6px;margin-right:8px;
+  border-radius:50%;background:var(--mc);
+  box-shadow:0 0 0 1px rgba(255,255,255,.55), 0 0 10px color-mix(in srgb,var(--mc),transparent 10%);
+  transform:translateY(-1px);
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   三个模式 = 三条可展开的光轨
+   ──────────────────────────────────────────────────────────────────
+   前两次尝试都失败了，记在这里免得再走一遍：
+     ① 竖向光柱 → 柱子在视觉上仍是竖起来的矩形，且与立绘抢中轴
+     ② 横向光轨全展开 → 三个模式 ×（描述 + meta + 天数按钮）横向排不进，
+        文字互相挤压，行高被撑爆
+
+   定稿的做法是「**收起详情**」：
+     三条光轨默认只占一行 —— 编号 / 图标+名称 / 一行副题 / 进入光尾。
+     鼠标靠近哪条，哪条向右侧「抽出」并展开详情（描述 / meta / 天数）。
+     首屏信息量因此降到参考图那种「海报级」的克制。
+
+   视觉语汇：只有光，没有框。
+     上边缘一条金白主光轨，下边缘一条冷蓝次光轨，中间是空的。
+     展开时光轨间距变大、上层光轨变粗变亮 —— 是「这束光被点亮」，
+     不是「这张卡片浮起来」。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="skyland"] .hy-pillars,
+[data-skin="skyland"] .hy-pillars.mode-grid,
+[data-skin="skyland"] .hy-pillars.mode-grid-3{
+  /* ⚠️ .mode-grid{display:grid;grid-template-columns:repeat(4,1fr)} 在 04-home.css，
+     .mode-grid-3{repeat(3,1fr)} 在 09-panels.css。两侧类名数量相同，
+     只写 .hy-pillars 会被后加载的它们盖掉，必须显式一起覆盖。 */
+  display:flex !important;
+  flex-direction:column;
+  grid-template-columns:none;
+  align-items:stretch;
+  justify-content:flex-end;
+  gap:0;
+  grid-column:1;
+  grid-row:2;
+  align-self:end;
+  position:relative;z-index:2;
+  width:100%;
+  margin-top:clamp(8px,1.8vh,20px);
+  /* ⚠️ 这里刻意不给背景。
+     之前用一块径向暗光垫来提对比度，结果在自己边缘画出一个清晰的矩形，
+     正好是「不要矩形」要避免的东西。对比度改由 .sh-vignette 的整屏左侧
+     柔光去承担 —— 那是一整块渐隐的光，没有边界。 */
+  background:none;
+  padding:0;
+}
+
+/* ── 一条光轨 ── */
 [data-skin="skyland"] .mode-card{
-  background:linear-gradient(168deg,#FFFFFF 0%,#FBFDFF 54%,#FFFDF8 100%);
-  border:1px solid rgba(46,124,246,.18);
-  box-shadow:
-    inset 0 0 0 1px rgba(232,180,74,.30),
-    inset 0 1px 0 rgba(255,255,255,.95),
-    0 10px 26px rgba(32,84,148,.11);
-  backdrop-filter:none;
+  background:none;border:0;border-radius:0;box-shadow:none;
+  backdrop-filter:none;overflow:visible;
+  position:relative;
+  width:100%;
+  flex:0 0 auto;
+  /* ⚠️ 04-home.css 里 .mode-card{min-height:214px} 是给「三张等高卡片」定的，
+     在这里必须显式清零，否则收起态的光轨也会被撑成 214px 高。 */
+  min-height:0 !important;
+  height:auto;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:clamp(10px,1.4vw,20px);
+  padding:clamp(7px,1.1vh,11px) 4px;
+  text-align:left;cursor:pointer;
+  transition:padding .42s var(--ease);
 }
+/* 上边缘：主光轨。左粗右隐，像一道光从句首射进来。 */
 [data-skin="skyland"] .mode-card::before{
-  background:radial-gradient(340px 200px at var(--mx,50%) var(--my,0%), rgba(232,180,74,.18), transparent 72%);
+  content:'';position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(90deg,
+    rgba(255,255,255,0) 0%, rgba(255,244,206,.9) 4%,
+    rgba(255,253,246,.95) 26%, rgba(255,246,214,.42) 62%, rgba(255,246,214,0) 100%);
+  box-shadow:0 0 10px rgba(255,244,206,.5);
+  transition:height .42s var(--ease),box-shadow .42s var(--ease),opacity .42s;
+  opacity:.72;
 }
-[data-skin="skyland"] .mode-card:hover{
-  transform:translateY(-3px);
-  border-color:rgba(232,180,74,.62);
-  box-shadow:
-    inset 0 0 0 1px rgba(232,180,74,.55),
-    inset 0 1px 0 rgba(255,255,255,1),
-    0 18px 42px rgba(32,84,148,.24);
+/* 下边缘：冷色次光轨，比上缘暗，制造「带」的厚度而不是「框」 */
+[data-skin="skyland"] .mode-card::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,
+    rgba(46,124,246,0) 0%, rgba(120,186,246,.5) 4%,
+    rgba(190,226,255,.62) 26%, rgba(46,124,246,.24) 62%, rgba(46,124,246,0) 100%);
+  transition:box-shadow .42s var(--ease);
 }
 
-/* ── 首页底部操作区：亮底上的次要控件要够实 ── */
-[data-skin="skyland"] .sk-open-btn{
+/* 展开态：光轨被点亮 */
+[data-skin="skyland"] .mode-card.open::before{
+  height:2px;opacity:1;
+  box-shadow:0 0 20px rgba(255,246,214,.95), 0 0 44px rgba(255,244,196,.42);
+}
+[data-skin="skyland"] .mode-card.open::after{
+  box-shadow:0 0 14px rgba(150,208,255,.7);
+}
+[data-skin="skyland"] .mode-card.open{
+  background:linear-gradient(90deg, rgba(255,252,240,.10) 0%, rgba(255,250,232,.03) 44%, transparent 76%);
+}
+
+/* ── 编号：01 / 02 / 03，小号等宽，作为光轨的起点 ── */
+[data-skin="skyland"] .mode-idx{
+  font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.1em;
+  color:rgba(212,236,255,.92); font-size:11px;
+  align-self:start;padding-top:2px;
+  text-shadow:0 1px 3px rgba(6,20,38,.8);
+}
+
+/* ── 主行：图标 + 名称 ── */
+[data-skin="skyland"] .mode-head{grid-column:2;min-width:0;}
+[data-skin="skyland"] .mode-name{
+  font-size:clamp(16px,2.2vh,20px);font-weight:900;letter-spacing:.10em;
+  color:#FFFFFF;
+  text-shadow:0 1px 3px rgba(4,16,32,1), 0 0 6px rgba(4,16,32,.9), 0 0 26px rgba(176,212,255,.6);
+  white-space:nowrap;
+}
+[data-skin="skyland"] .mode-brief{
+  margin-top:3px;
+  font-size:12px;font-weight:700;letter-spacing:.06em;
+  color:rgba(226,240,255,.92);
+  text-shadow:0 1px 3px rgba(4,16,32,.95), 0 0 10px rgba(4,16,32,.7);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:opacity .3s var(--ease),max-height .34s var(--ease);
+  max-height:16px;
+}
+[data-skin="skyland"] .mode-card.open .mode-brief{opacity:0;max-height:0;}
+
+/* ── 详情：默认收起，展开时出现 ── */
+[data-skin="skyland"] .mode-body{
+  grid-column:2;
+  max-height:0;opacity:0;overflow:hidden;
+  transition:max-height .44s var(--ease),opacity .34s var(--ease),margin .34s var(--ease);
+  margin-top:0;
+}
+[data-skin="skyland"] .mode-card.open .mode-body{
+  max-height:180px;opacity:1;margin-top:6px;
+}
+[data-skin="skyland"] .mode-desc{
+  font-size:12px;line-height:1.7;color:rgba(234,244,255,.96);
+  text-shadow:0 1px 3px rgba(4,16,32,.95);
+}
+[data-skin="skyland"] .mode-desc b{color:#FFFFFF;font-weight:800;}
+[data-skin="skyland"] .mode-meta{
+  display:flex;flex-wrap:wrap;gap:2px 0;margin-top:4px;
+}
+[data-skin="skyland"] .mode-meta span{
+  font-size:11px;font-weight:700;letter-spacing:.04em;
+  color:rgba(214,234,252,.86);
+  text-shadow:0 1px 3px rgba(4,16,32,.9);
+}
+[data-skin="skyland"] .mode-meta span + span::before{
+  content:'·';margin:0 8px;color:rgba(214,164,64,.85);
+}
+
+/* 天数快选：无框小字 + 底部短光 */
+[data-skin="skyland"] .quickdays{
+  display:flex;flex-wrap:wrap;gap:0 clamp(10px,1.4vw,18px);margin-top:5px;
+}
+[data-skin="skyland"] .qdbtn{
+  appearance:none;background:none;border:0;border-radius:0;
+  padding:1px 0 3px;cursor:pointer;position:relative;
+  font-family:inherit;font-size:10.5px;font-weight:700;letter-spacing:.08em;
+  color:rgba(222,238,255,.84);
+  text-shadow:0 1px 3px rgba(6,20,38,.7);
+  transition:color .3s var(--ease);
+  white-space:nowrap;
+}
+[data-skin="skyland"] .qdbtn::after{
+  content:'';position:absolute;left:50%;right:50%;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(232,180,74,.95),transparent);
+  transition:left .3s var(--ease),right .3s var(--ease);
+}
+[data-skin="skyland"] .qdbtn:hover{color:#FFFFFF;}
+[data-skin="skyland"] .qdbtn:hover::after{left:0;right:0;}
+
+/* ── 进入：右端一道光尾 ── */
+/* 「开始运营」放回 grid 第三列、第一行：
+   这样三条光轨的入口纵向对齐在同一条竖线上。
+   不要改绝对定位 —— 试过，top:50% 是相对整条光轨（含展开的详情）算的，
+   展开时入口会掉到垂直居中，和名称错开一整行。 */
+[data-skin="skyland"] .mode-go{
+  grid-column:3;grid-row:1;
+  display:flex;align-items:center;gap:8px;
+  align-self:center;
+  font-size:13px;font-weight:900;letter-spacing:.16em;
+  color:#FFFFFF;white-space:nowrap;
+  text-shadow:0 1px 3px rgba(4,16,32,1), 0 0 8px rgba(4,16,32,.8), 0 0 20px rgba(255,244,206,.9);
+  opacity:.82;transition:opacity .34s var(--ease);
+}
+[data-skin="skyland"] .mode-card.open .mode-go{opacity:1;}
+[data-skin="skyland"] .mode-go::after{
+  content:'';width:clamp(20px,3vw,48px);height:1px;
+  background:linear-gradient(90deg,rgba(232,180,74,.95),rgba(255,250,232,0));
+  box-shadow:0 0 10px rgba(255,240,200,.9);
+  transition:width .42s var(--ease);
+}
+[data-skin="skyland"] .mode-card.open .mode-go::after{width:clamp(34px,5vw,80px);}
+[data-skin="skyland"] .mode-go span{display:none;}
+
+/* 推荐：上光轨常态就偏亮 */
+[data-skin="skyland"] .mode-card.featured::before{opacity:.95;}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   底部选项行
+   难度与单人选择原本是胶囊按钮排，现在换成一行无框文字：
+   选中项是「字变深 + 下方一道短光」，未选中是半透明的字。
+   全站唯一的状态语汇就是「光的有无」，不加任何框。
+   ══════════════════════════════════════════════════════════════════ */
+/* 选项区：底部是一整片明亮的石地，深色小字压上去会糊。
+   这里加一层「从底部升起的柔光暗部」——没有上边界，
+   只是一条从画面底部向上淡出的暖灰，让文字落在一片安静的区域上。 */
+/* ⚠️ 底部落地渐变必须超出内容盒、铺到画面左右边缘。
+   它原本写在 .hy-selects 上，而 .home-inner 有左右 padding，
+   于是这条渐变在 x=64 与 x=1536 处被切断 —— 在明亮石地上就是一块边界笔直的浅色带。
+   改用伪元素向外撑满（left/right: -100vw），渐变本身仍然是柔的。 */
+[data-skin="skyland"] .hy-selects{
+  display:flex;align-items:center;justify-content:flex-start;
+  flex-wrap:wrap;gap:clamp(14px,2.2vw,34px);
+  padding:clamp(12px,2vh,20px) clamp(10px,1.6vw,24px) clamp(8px,1.2vh,14px);
+  border:0;
+  position:relative;
+  background:none;
+}
+[data-skin="skyland"] .hy-selects::after{content:none;}
+[data-skin="skyland"] .hy-selects::before{
+  content:'';position:absolute;left:-100vw;right:-100vw;top:0;height:1px;
+  background:linear-gradient(90deg,
+    rgba(255,255,255,0),rgba(255,246,214,.42) 22%,rgba(200,228,255,.28) 58%,rgba(255,255,255,0));
+}
+[data-skin="skyland"] .hy-sel{display:flex;align-items:center;gap:12px;}
+[data-skin="skyland"] .hy-sel-lb{
+  font-size:11.5px;font-weight:800;letter-spacing:.22em;
+  color:rgba(226,240,255,.9);
+  text-shadow:0 1px 3px rgba(4,16,32,.95);
+}
+[data-skin="skyland"] .diff-row,
+[data-skin="skyland"] .solo-picks{display:flex;gap:clamp(8px,1.2vw,18px);flex-wrap:wrap;}
+
+[data-skin="skyland"] .diffbtn{
+  appearance:none;border:0;background:none;border-radius:0;
+  padding:2px 0 6px;cursor:pointer;position:relative;
+  font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.08em;
+  color:rgba(224,240,255,.82);
+  text-shadow:0 1px 3px rgba(4,16,32,.9);
+  transition:color .32s var(--ease),letter-spacing .32s var(--ease);
+}
+[data-skin="skyland"] .diffbtn:hover{color:#FFFFFF;letter-spacing:.14em;}
+/* 选中：字压深 + 底下一道短光。没有底色、没有边框。 */
+[data-skin="skyland"] .diffbtn.on{
+  color:#FFFFFF;font-weight:900;letter-spacing:.14em;
+  background:none;border:0;box-shadow:none;
+  text-shadow:0 1px 4px rgba(4,16,32,.8), 0 0 16px rgba(255,244,206,.6);
+}
+[data-skin="skyland"] .diffbtn.on::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,rgba(232,180,74,0),rgba(232,180,74,.95) 30%,rgba(255,250,232,.95) 60%,rgba(232,180,74,0));
+  box-shadow:0 0 12px rgba(255,240,196,.95);
+}
+[data-skin="skyland"] .diffbtn:not(.on)::after{
+  content:'';position:absolute;left:50%;right:50%;bottom:0;height:1px;
+  background:rgba(46,124,246,.42);
+  transition:left .3s var(--ease),right .3s var(--ease);
+}
+[data-skin="skyland"] .diffbtn:not(.on):hover::after{left:0;right:0;}
+
+/* 单人：成员本色只留在一个 4px 光点上，字保持统一深墨 */
+[data-skin="skyland"] .soloPick{
+  appearance:none;border:0;background:none;border-radius:0;
+  padding:2px 0 6px;cursor:pointer;position:relative;
+  font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.04em;
+  color:rgba(224,240,255,.82);
+  text-shadow:0 1px 3px rgba(4,16,32,.9);
+  transition:color .32s var(--ease);
+}
+[data-skin="skyland"] .soloPick::before{
+  content:'';display:inline-block;width:4px;height:4px;margin-right:6px;
+  border-radius:50%;background:var(--mc);opacity:.42;
+  vertical-align:1px;transition:opacity .32s,box-shadow .32s;
+}
+[data-skin="skyland"] .soloPick:hover{color:#FFFFFF;}
+[data-skin="skyland"] .soloPick:hover::before{opacity:.8;}
+[data-skin="skyland"] .soloPick.on{
+  color:#FFFFFF;font-weight:900;
+  background:none;border:0;box-shadow:none;
+  text-shadow:0 1px 4px rgba(4,16,32,.8), 0 0 16px rgba(255,244,206,.55);
+}
+[data-skin="skyland"] .soloPick.on::before{
+  opacity:1;
+  box-shadow:0 0 10px color-mix(in srgb,var(--mc),transparent 10%);
+}
+[data-skin="skyland"] .soloPick.on::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,rgba(232,180,74,0),rgba(232,180,74,.9) 30%,rgba(255,250,232,.9) 60%,rgba(232,180,74,0));
+  box-shadow:0 0 12px rgba(255,240,196,.9);
+}
+
+/* 种子：无框输入，只留一条底线 */
+[data-skin="skyland"] .hy-seed{
+  display:flex;align-items:center;gap:8px;margin-left:auto;
+}
+[data-skin="skyland"] .hy-seed label{
+  font-size:10.5px;font-weight:800;letter-spacing:.26em;
+  color:rgba(206,230,252,.66);text-shadow:0 1px 3px rgba(4,16,32,.7);
+}
+[data-skin="skyland"] .hy-seed input{
+  width:88px;background:none;border:0;border-bottom:1px solid rgba(46,124,246,.34);
+  border-radius:0;padding:3px 2px;
+  font-family:var(--mono);font-size:12px;letter-spacing:.14em;
+  color:#EAF4FF;text-align:center;
+  transition:border-color .3s,box-shadow .3s;
+}
+[data-skin="skyland"] .hy-seed input::placeholder{color:rgba(200,226,250,.42);}
+[data-skin="skyland"] .hy-seed input:focus{
+  outline:none;border-bottom-color:rgba(232,180,74,.9);
+  box-shadow:0 2px 10px -4px rgba(232,180,74,.9);
+}
+[data-skin="skyland"] .hy-seed-rand{
+  appearance:none;border:0;background:none;cursor:pointer;
+  font-size:14px;line-height:1;padding:2px 4px;
+  color:rgba(206,230,252,.7);
+  transition:color .3s,transform .5s var(--ease-back);
+}
+[data-skin="skyland"] .hy-seed-rand:hover{color:#FFFFFF;transform:rotate(180deg);}
+
+/* 难度说明面板：它是展开的文本块，允许有一层极淡的底，但不要卡片框 */
+[data-skin="skyland"] .diff-panel{
+  flex-basis:100%;
+  margin-top:6px;padding:10px 0 0 2px;
+  background:none;border:0;border-radius:0;
+  border-top:1px solid rgba(46,124,246,.14);
+  font-size:11px;line-height:1.7;color:rgba(26,58,94,.84);
+  text-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+
+/* 更新公告：折叠区降低存在感，避免抢画面的视线 */
+[data-skin="skyland"] .fold{
+  margin-top:0;
+}
+[data-skin="skyland"] .fold summary{
+  font-size:10.5px;letter-spacing:.16em;color:rgba(30,62,98,.52);
+  padding:6px 0;text-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+[data-skin="skyland"] .fold summary:hover{color:rgba(12,42,74,.86);}
+[data-skin="skyland"] .updbox{
   background:rgba(255,255,255,.72);
-  border-color:rgba(232,180,74,.38);
-  color:var(--ink);
+  border:1px solid rgba(232,180,74,.28);
+  border-radius:0;
+  backdrop-filter:blur(12px);
 }
-[data-skin="skyland"] .seed-box{
-  background:rgba(255,255,255,.66);
-  border-color:rgba(46,124,246,.20);
-}
+
 
 /* ══════════════════════════════════════════════════════════════════
    卡池与抽卡演出
@@ -762,16 +1205,6 @@
   text-shadow:0 1px 0 rgba(255,255,255,.85), 0 0 16px rgba(255,255,255,.7);
 }
 
-/* ── 首页难度 / 单人选项组：与模式卡同一套白玻璃 ── */
-[data-skin="skyland"] .home-opts{
-  background:linear-gradient(172deg,rgba(255,255,255,.975) 0%,rgba(250,253,255,.955) 58%,rgba(255,252,244,.95) 100%);
-  border:1px solid rgba(46,124,246,.18);
-  box-shadow:
-    inset 0 0 0 1px rgba(232,180,74,.26),
-    inset 0 1px 0 rgba(255,255,255,.94),
-    0 10px 28px rgba(32,84,148,.13);
-  backdrop-filter:none;
-}
 
 /* ── 抽卡主按钮：竹林/围炉时代是朱红卷轴，晴空换成蔚蓝 + 金边 ──
    它用的是 .zl-scroll-btn 而不是 .btn.primary，所以上面的主按钮覆盖打不到它。
@@ -805,17 +1238,6 @@
    它们原本用 linear-gradient(--pink, --violet)，是霓虹时代的粉紫。
    亮天空上一块粉紫非常突兀，而且和「蔚蓝=主结构、鎏金=点缀」的分工冲突。
    徽章属于「重要但不抢眼」的信息，给蔚蓝；商店入口是次级按钮，给金边。 */
-[data-skin="skyland"] .mode-card.featured{
-  border-color:rgba(232,180,74,.62);
-  box-shadow:
-    inset 0 0 0 1px rgba(232,180,74,.40),
-    0 18px 44px -18px rgba(24,78,158,.5);
-}
-[data-skin="skyland"] .mode-card.featured::after{
-  color:#17324E;
-  background:linear-gradient(120deg,#FFE9B0,#E8B44A 62%,#D9A02E);
-  box-shadow:0 4px 16px rgba(232,180,74,.52);
-}
 [data-skin="skyland"] .sk-open-btn .skb-go{
   color:#FFFFFF;
   background:linear-gradient(120deg,#1E63D8,#2E7CF6 62%,#4E9BFF);
@@ -886,46 +1308,6 @@
   #skyBg .sk-crest{opacity:.07;}
 }
 
-/* ── 难度 / 单人 胶囊按钮 ──
-   .diffbtn.on 原本只给 [data-tone="dark"] 写了渐变，其余 tone 走默认的
-   background:var(--surface-3)。bright 是新 tone，落进了「未定义」那一档，
-   于是选中的「标准」胶囊是白的、未选中的却偏粉 —— 看着像错位。
-   这里把两态都显式定义清楚。 */
-[data-skin="skyland"] .diffbtn{
-  color:#44617F;
-  background:rgba(255,255,255,.62);
-  border:1px solid rgba(46,124,246,.22);
-}
-[data-skin="skyland"] .diffbtn:hover{
-  color:#2A5478;border-color:rgba(232,180,74,.52);background:rgba(255,255,255,.86);
-}
-[data-skin="skyland"] .diffbtn.on{
-  color:#FFFFFF;
-  background:linear-gradient(120deg,#1E63D8,#2E7CF6 58%,#4E9BFF);
-  border-color:rgba(232,180,74,.66);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.42),
-    0 6px 18px rgba(46,124,246,.30);
-}
-[data-skin="skyland"] .soloPick{
-  color:#44617F;
-  background:rgba(255,255,255,.62);
-  border:1px solid rgba(46,124,246,.20);
-}
-[data-skin="skyland"] .soloPick:hover{color:#2A5478;border-color:rgba(232,180,74,.52);}
-/* 单人按钮选中态：成员本色保留在「描边 + 底」上，文字改用深墨。
-   直接用 var(--mc) 当文字色时，浅色成员（金/青）在白底上只有 2.2~2.8:1，
-   名字几乎读不清；本色靠描边表达身份已经足够。 */
-[data-skin="skyland"] .soloPick.on{
-  color:#1B3550;
-  background:color-mix(in srgb,var(--mc),white 82%);
-  border-color:color-mix(in srgb,var(--mc),transparent 22%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255,255,255,.75),
-    0 4px 14px color-mix(in srgb,var(--mc),transparent 74%);
-  font-weight:800;
-}
-
 /* ══════════════════════════════════════════════════════════════════
    文字对比度总校准
    亮底皮肤最容易被忽略的一点：暗色皮肤里「低对比」是氛围，
@@ -935,7 +1317,180 @@
 [data-skin="skyland"] .lg .t{color:#566E85;}
 [data-skin="skyland"] .logbox::-webkit-scrollbar-thumb{background:rgba(46,124,246,.28);}
 
-/* 首页模式卡里的「开始运营 →」用 --accent 作字色，白底只有 3.54:1。
-   它是引导性最强的元素，给它单独一档更深的蓝（白底 6.0:1）。 */
-[data-skin="skyland"] .mode-go{color:#1B54A8;}
-[data-skin="skyland"] .mode-card:hover .mode-go{color:#16468E;}
+
+/* ── 更新公告与存档战绩：这两块原本是灰色卡片，与大殿完全脱节 ──
+   公告改成一行无框小字（默认极不显眼，点开才展开）；
+   战绩条改成一排「标签: 值」的等宽小字，只用一条顶部细光分隔。 */
+/* ⚠️ .fold 自带 background:rgba(255,255,255,.62) 与圆角 12px，
+   .fold 与 #updFold 的 id 都要覆盖，否则底部会留一整条灰白圆角横条。 */
+[data-skin="skyland"] .fold,
+[data-skin="skyland"] #updFold,
+[data-skin="skyland"] details.fold{
+  margin-top:0;padding:0;
+  background:none !important;border:0 !important;
+  border-radius:0 !important;box-shadow:none !important;
+  /* ⚠️ backdrop-filter 必须显式清掉。
+     .fold 原本是玻璃胶囊，背景清成透明之后，blur(20px) 还在，
+     它就把背后那片亮石地糊成一块边界清晰的浅色横带 —— 比原来的灰条更难发现。 */
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+[data-skin="skyland"] .fold summary{
+  font-size:11.5px;letter-spacing:.18em;font-weight:700;
+  color:rgba(216,236,255,.84);
+  padding:5px clamp(10px,1.6vw,24px);background:none;border:0;
+  text-shadow:0 1px 3px rgba(4,16,32,.95);
+  transition:color .3s var(--ease);
+}
+[data-skin="skyland"] .fold summary:hover{color:#FFFFFF;}
+[data-skin="skyland"] .fold summary::-webkit-details-marker{display:none;}
+[data-skin="skyland"] .updbox{
+  background:rgba(12,30,52,.72);
+  border:1px solid rgba(232,180,74,.22);
+  border-radius:0;padding:14px 16px;
+  color:rgba(226,240,255,.86);
+  font-size:11px;line-height:1.75;
+  backdrop-filter:blur(10px);
+  max-height:34vh;overflow:auto;
+}
+[data-skin="skyland"] .updbox b{color:#FFE9B0;}
+
+/* 存档战绩条：一行，等宽小字，无框 */
+/* ⚠️ 存档条不能有实色背景。
+   它铺满整行，一旦给了不透明的渐变，左右两端就会切出一条笔直的矩形边 ——
+   在这个满是拱券和柔光的画面里非常刺眼。改成完全透明，
+   文字对比度交给上一层的 .hy-selects 落地渐变去托。 */
+[data-skin="skyland"] #saveBox,
+[data-skin="skyland"] .save-box{
+  background:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  /* ⚠️ 别忘了 backdrop-filter。
+     .save-box 原本是毛玻璃卡片，只清 background 不收 backdrop-filter，
+     它仍会把背后那片亮石地模糊成一块边界分明的方雾。 */
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  padding:6px clamp(10px,1.6vw,24px) 10px;
+}
+[data-skin="skyland"] .save-grid{
+  display:flex;flex-wrap:wrap;gap:4px clamp(14px,2vw,34px);
+}
+[data-skin="skyland"] .save-grid span,
+[data-skin="skyland"] .save-grid > div{
+  display:inline-flex;align-items:baseline;gap:6px;
+  font-size:11.5px;letter-spacing:.03em;
+  color:rgba(220,238,255,.88);
+  text-shadow:0 1px 3px rgba(4,16,32,.95);
+}
+[data-skin="skyland"] .save-grid b{
+  color:#FFFFFF;font-weight:900;font-size:12px;
+  text-shadow:0 1px 3px rgba(4,16,32,.95);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   首页 · 窄屏
+   竖排匾额是宽屏的语法：它依赖左侧一条纵向的留白。
+   390px 宽时那条留白不存在，标题会被挤成竖着的一列数字，
+   成员名反而占掉半个屏幕。所以窄屏必须换一套排法：
+     · 标题回到横排，一行大字压在画面上方
+     · 成员名收成一行横向小字，不再竖排
+     · 人物退到很淡，只作为氛围（她不能挤占信息的空间）
+     · 光轨保持「收起详情」的规则，但每行更紧凑
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 780px){
+  [data-skin="skyland"] .home-inner{
+    padding:clamp(10px,2vh,18px) clamp(12px,3.5vw,22px) clamp(8px,1.4vh,14px);
+  }
+  [data-skin="skyland"] .hy-tools{
+    font-size:11px;gap:0;justify-content:flex-start;flex-wrap:wrap;
+  }
+  [data-skin="skyland"] .hy-tool{font-size:11px;padding:5px 7px;letter-spacing:.06em;}
+  [data-skin="skyland"] .hy-dot{display:none;}
+
+  /* 标题改横排 */
+  [data-skin="skyland"] .hy-stage{
+    grid-template-columns:minmax(0,1fr);
+    align-content:end;gap:0;
+  }
+  [data-skin="skyland"] .hy-plaque{
+    padding-left:10px;padding-bottom:6px;
+  }
+  [data-skin="skyland"] .hy-plaque::before{bottom:4px;}
+  [data-skin="skyland"] .hy-plaque .htitle{
+    writing-mode:horizontal-tb;
+    font-size:clamp(30px,9.5vw,46px);
+    letter-spacing:.06em;line-height:1.06;
+  }
+  [data-skin="skyland"] .hy-plaque .htitle::before{background-size:300% 100%;}
+  [data-skin="skyland"] .hy-plaque-sub{
+    writing-mode:horizontal-tb;
+    position:static;margin:6px 0 0;
+    font-size:10.5px;letter-spacing:.30em;
+  }
+  /* 成员名：一行横向小字，可换行，不再竖排 */
+  [data-skin="skyland"] .hy-idols{
+    flex-direction:row;flex-wrap:wrap;gap:3px 10px;
+    margin-top:8px;
+  }
+  [data-skin="skyland"] .idol-pill{font-size:10.5px;letter-spacing:.08em;}
+
+  /* 光轨更紧凑 */
+  [data-skin="skyland"] .mode-name{font-size:14px;letter-spacing:.08em;}
+  [data-skin="skyland"] .mode-brief{font-size:10px;}
+  [data-skin="skyland"] .mode-card{padding:clamp(6px,1vh,9px) 3px;column-gap:8px;}
+  [data-skin="skyland"] .mode-go{font-size:10px;letter-spacing:.12em;}
+  [data-skin="skyland"] .mode-go::after{width:16px;}
+
+  /* 窄屏：内容铺满整屏，底部必须整体压暗，否则光轨落在亮石面上读不清。
+     宽屏靠「左侧柔光」就够，窄屏不行 —— 内容横向铺开了。 */
+  [data-skin="skyland"] .sh-vignette{
+    background:
+      linear-gradient(180deg,
+        rgba(8,26,48,.34) 0%,
+        rgba(8,26,48,.10) 16%,
+        rgba(8,26,48,.16) 40%,
+        rgba(8,26,48,.46) 66%,
+        rgba(8,26,48,.68) 88%,
+        rgba(8,26,48,.74) 100%),
+      radial-gradient(120% 60% at 50% 30%, transparent 40%, rgba(10,32,58,.26) 100%);
+  }
+  /* 人物退到氛围层 */
+  [data-skin="skyland"] .sh-char{
+    left:66%;bottom:6%;
+    height:min(44vh,340px);width:calc(min(44vh,340px) * 0.379);
+    opacity:.34;
+    filter:drop-shadow(0 10px 24px rgba(30,70,120,.2));
+  }
+  [data-skin="skyland"] .sh-hall-glow{width:86vw;height:34vh;opacity:.7;}
+
+  /* 选项区：两行，标签与选项分行 */
+  [data-skin="skyland"] .hy-selects{
+    gap:6px 12px;padding:10px clamp(8px,2.5vw,14px) 8px;flex-wrap:wrap;
+  }
+  [data-skin="skyland"] .hy-sel{gap:8px;flex:1 1 100%;}
+  [data-skin="skyland"] .hy-seed{margin-left:0;flex:1 1 100%;justify-content:flex-start;}
+  /* ⚠️ flex:1 1 100% 让整行占满，但标签本身会被 flex 挤压换行（"单人"断成两行）。
+     给标签 white-space:nowrap + flex:none。 */
+  [data-skin="skyland"] .hy-sel-lb{
+    font-size:10px;letter-spacing:.16em;
+    flex:none;white-space:nowrap;
+  }
+  [data-skin="skyland"] .diffbtn,
+  [data-skin="skyland"] .soloPick{font-size:11.5px;}
+  [data-skin="skyland"] .diff-row,
+  [data-skin="skyland"] .solo-picks{gap:8px 12px;}
+  [data-skin="skyland"] .hy-seed input{width:70px;}
+  /* ⚠️ saveBox 的 display 由 JS 直接写内联样式（box.style.display='block'），
+     选择器必须带 !important 才盖得住；同时 .save-box 与 #saveBox 两个都写。 */
+  [data-skin="skyland"] #saveBox,
+  [data-skin="skyland"] .save-box{display:none !important;}   /* 窄屏优先保证玩法入口 */
+}
+
+@media (max-width: 480px){
+  [data-skin="skyland"] .hy-plaque .htitle{font-size:clamp(26px,8.6vw,34px);}
+  [data-skin="skyland"] .mode-name{font-size:13px;}
+  [data-skin="skyland"] .mode-ico{font-size:14px;}
+  [data-skin="skyland"] .hy-tool{font-size:10.5px;padding:4px 6px;}
+  [data-skin="skyland"] .sh-char{opacity:.24;left:70%;}
+}
