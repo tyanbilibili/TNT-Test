@@ -21,9 +21,13 @@ export const SKINS = [
     pv:{ bg:'#05070E', bg2:'#0B1020', ink:'#EAFBFF', accent:'#5CFFB0', accent2:'#A56BFF', sub:'#67738F' } },
   { id:'guofeng', name:'赛博国风', emoji:'🏮', price:150, tone:'dark',  desc:'朱红描金 · 暗底',    tag:'',
     pv:{ bg:'#120A0A', bg2:'#1E1010', ink:'#FBF2E2', accent:'#D9452F', accent2:'#E0B44A', sub:'#9C8375' } },
-  /* v1.6.0 竹林幽语：限定超级皮肤，只能从幽篁卡池获得（price 设为 0 表示不可直接购买） */
-  { id:'zhulin',  name:'竹林幽语', emoji:'🎋', price:0,   tone:'light', desc:'水墨国风 · 竹墨纸朱', tag:'限定 · 卡池', gachaOnly:true,
-    pv:{ bg:'#EDE7D9', bg2:'#E2DAC8', ink:'#171B1D', accent:'#B23A2A', accent2:'#5E8058', sub:'#4C565A' } },
+  /* v1.6.0 竹林幽语：限定超级皮肤，只能从卡池获得（price 设为 0 表示不可直接购买）
+     ⚠️ tone 必须是 'ink'，不能是 'light'。
+     历史上它写的是 'light'，于是继承了奶油皮肤那批硬编码的粉/青/紫/橙规则
+     （约 60 条 [data-tone="light"] 覆盖），把「竹绿」整条色路盖死，
+     四色体系里只剩黑白朱三色。给它一个独立的 tone 值，与奶油皮肤解耦。 */
+  { id:'zhulin',  name:'竹林幽语', emoji:'🎋', price:0,   tone:'ink', desc:'水墨国风 · 竹墨纸朱', tag:'限定 · 卡池', gachaOnly:true,
+    pv:{ bg:'#F4EFE2', bg2:'#E2DAC8', ink:'#171B1D', accent:'#B23A2A', accent2:'#5E8058', sub:'#4C565A' } },
   /* v1.6.2 围炉听雪：四季系列 · 冬。同样走卡池限定 */
   { id:'weilu',   name:'围炉听雪', emoji:'🏮', price:0,   tone:'dark',  desc:'水墨雪夜 · 雪白墨夜炉火', tag:'四季 · 冬', gachaOnly:true,
     pv:{ bg:'#0B131B', bg2:'#111C26', ink:'#EDF5FB', accent:'#D9762F', accent2:'#7FA8C0', sub:'#7B91A3' } },

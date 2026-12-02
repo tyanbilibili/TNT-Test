@@ -15,6 +15,16 @@ import { addLog } from './fx.js';
 import { closeSkinShop, openSkinShop } from './skin.js';
 import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
 
+/* 竹林幽语首页舞台的开/关。
+   它是 position:fixed 的整屏插画，若游戏内不关掉会穿透面板，
+   在数据区留下一片灰色斑块（实拍踩过）。 */
+function toggleZlinStage(on){
+  const el = document.getElementById('zlinHero');
+  if(!el) return;
+  if(on) el.classList.add('zh-on');
+  else el.classList.remove('zh-on');
+}
+
 /* 回到主页：放弃本局并刷新 */
 export function backHome(){
   if(confirm('确定放弃本局游戏并回到主页吗？本局进度将丢失。')) location.reload();
@@ -24,6 +34,7 @@ export function backHome(){
 export function backToHome(){
   $('modalRoot').innerHTML='';
   const h = $('home'); if(h) h.style.display='flex';
+  toggleZlinStage(true);
   renderSaveBox();
 }
 
@@ -235,6 +246,9 @@ export function startGame(days, coins, mode, seed){
   /* v1.2.2：外壳改为 #home / #game 双容器（视觉层），玩法数值不变 */
   const homeEl = $('home'); if(homeEl) homeEl.style.display = 'none';
   const gameEl = $('game'); if(gameEl) gameEl.style.display = 'block';
+  /* 进入游戏即收起首页的竹林舞台：它是 fixed 整屏插画，
+     留着会穿透面板，在数据区留下一片灰斑。 */
+  { const zh = document.getElementById('zlinHero'); if(zh) zh.classList.remove('zh-on'); }
   $('settle').classList.remove('show');
   $('log').innerHTML='';
   addLog('🎉 欢迎成为时代少年团的经纪人！' ,'good');

@@ -57,6 +57,16 @@ Object.assign(window, {
 paintSkinAssets('zhulin');
 paintSkinAssets('weilu');
 onSkinApplied((id) => paintSkinAssets(id));
+/* 竹林首页舞台：换肤到竹林且正停在首页时挂上，换走或进游戏时摘掉 */
+function syncZlinStage(){
+  const el = document.getElementById('zlinHero');
+  if(!el) return;
+  const onHome = document.getElementById('home')?.style.display !== 'none';
+  const isZL = document.documentElement.dataset.skin === 'zhulin';
+  el.classList.toggle('zh-on', onHome && isZL);
+}
+onSkinApplied(syncZlinStage);
+window.addEventListener('load', syncZlinStage);
 const gachaBtn = document.getElementById('btnZlGacha');
 if (gachaBtn) gachaBtn.onclick = openZlGacha;
 
@@ -64,6 +74,7 @@ if (gachaBtn) gachaBtn.onclick = openZlGacha;
 initTheme();
 setDifficulty('标准');
 renderHome();
+syncZlinStage();
 initSparks();
 bindShell();
 

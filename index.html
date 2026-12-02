@@ -78,6 +78,27 @@
   </defs>
 </svg>
 
+<!-- v1.6.2 竹林幽语 · 水墨武侠首页舞台（仅 data-skin="zhulin" 时显示）
+     整屏的主角是 fig_hero 那张剑客图：大幅、偏右、与左侧菜单形成对峙构图。 -->
+<div id="zlinHero">
+  <div class="zh-paper"></div>
+  <div class="zh-mist f1"></div>
+  <div class="zh-mist f2"></div>
+  <div class="zh-mtn" id="zhMtn"></div>
+  <div class="zh-figure" id="zhFigure">
+    <div class="zh-figure-ink" id="zhFigureInk"></div>
+    <div class="zh-figure-wash"></div>
+  </div>
+  <div class="zh-bamboo b1" id="zhBamboo1"></div>
+  <div class="zh-bamboo b2" id="zhBamboo2"></div>
+  <div class="zh-bamboo b3" id="zhBamboo3"></div>
+  <div class="zh-petal p1"></div>
+  <div class="zh-petal p2"></div>
+  <div class="zh-vert">竹 林 幽 语</div>
+  <div class="zh-seal" id="zhSeal"></div>
+  <div class="zh-vignette"></div>
+</div>
+
 <!-- ══════════ 首页 ══════════ -->
 <div id="home">
   <div class="home-inner">
@@ -115,7 +136,7 @@
         <input id="seedInput" maxlength="8" placeholder="留空随机" spellcheck="false" autocomplete="off">
         <button class="seed-btn" id="seedRand">🎲 随机</button>
       </div>
-      <button class="btn ghost tiny zl-gacha-entry" id="btnZlGacha">🎋 幽篁卡池</button>
+      <button class="btn ghost tiny zl-gacha-entry" id="btnZlGacha">🀄 皮肤卡池</button>
       <button class="btn ghost tiny" id="btnCodexHome">📖 图鉴 · 成就 · 结局</button>
       <button class="btn ghost tiny" id="btnSaveMgr">💾 存档与战绩</button>
       <button class="btn ghost tiny" id="btnTut">? 玩法说明</button>
@@ -124,19 +145,23 @@
     <details class="fold fade-up" id="updFold">
       <summary>更新公告 · v1.6.2</summary>
       <div class="fold-body updbox" id="updBody">
-        <b>v1.6.2 更新 · 围炉听雪（四季系列 · 冬）</b><br>
+        <b>v1.6.2 更新 · 四季系列启动</b><br>
+        · <b>🎋 竹林幽语重做</b>：首页完全重新设计为<b>水墨武侠</b>风——剑客主视觉大幅铺满右侧、标题墨到竹绿渐变、右侧竖排落款；<br>
+        · <b>四色体系修复</b>：此前「竹绿」被浅色主题的粉紫规则覆盖，界面只剩黑白朱三色；现补全 墨 / 纸 / 朱 / 竹 四色，绿色进入进度条、标签与分隔线；<br>
+        · <b>🀄 卡池入口统一为「皮肤卡池」</b>：竹林池与围炉池常驻并列，各自独立 80 保底；<br>
+        <br>
         · 新增限定超级皮肤<b>🏮 围炉听雪</b>：水墨雪夜，<b>墨蓝夜 / 雪白 / 炉火 / 霜青</b>四色，全新七层背景舞台；<br>
         · <b>专属主菜单</b>：首页重排为「左侧竖排菜单 + 右侧整屏雪夜」，雪夜成为画面主角，木屋窗火是唯一暖源；<br>
         · <b>雪夜粒子</b>：飘雪（三种形态）、上升炉火火星、风阵、松枝落雪——画面任何时刻都在变化；<br>
         · <b>围炉卡池</b>：<b>12 💎 一抽</b>、<b>4%</b> 出率、<b>80 抽保底</b>；未命中补偿钻石或素材（松枝 / 雪笺）；<br>
-        · <b>卡池改为四季并列</b>：幽篁池与围炉池常驻并存，各自独立保底，随时可回头补任意一季；<br>
+        · <b>卡池改为四季并列</b>：竹林池与围炉池常驻并存，各自独立保底，随时可回头补任意一季；<br>
         · 老存档的抽卡进度<b>自动继承</b>，保底不清零；<br>
         <br>
         <b>—— v1.6.0 更新 · 竹林幽语 ——</b><br>
         · 新增超级皮肤<b>🎋 竹林幽语</b>：中式水墨武侠风格，<b>竹 / 墨 / 纸 / 朱</b>四色写意，整套界面重新配色与描边；<br>
         · <b>专属背景舞台</b>：远山云海持续推移，三层雾气反向漂移，竹枝随风摇曳，月晕呼吸，墨点偶落——画面任何时刻都在变化；<br>
         · <b>水墨粒子系统</b>：飘落竹叶、上升浮尘、偶尔掠过的飞鸟、偶发的墨滴晕染（其余皮肤仍走原有霓虹粒子，互不影响）；<br>
-        · <b>幽篁卡池</b>：<b>12 💎 一抽</b>，<b>4%</b> 概率获得皮肤，<b>80 抽保底</b>；含墨爆、墨泼揭晓、命中光柱与卡片弹入演出；<br>
+        · <b>竹林卡池</b>：<b>12 💎 一抽</b>，<b>4%</b> 概率获得皮肤，<b>80 抽保底</b>；含墨爆、墨泼揭晓、命中光柱与卡片弹入演出；<br>
         · 未命中时补偿 <b>钻石 ×2</b> 或素材（朱印 / 宣纸）；钻石与抽卡进度<b>存入存档</b>，跨局保留；<br>
         · 顺带修复：粒子画布此前只有 300×150 的内在尺寸，粒子被裁在左上角，现按视口铺满；<br>
         · 顺带修复：皮肤商店里限定皮肤因 `price:0` 会渲染出「0 💎 购买」且点一下真能白嫖，现已堵死——限定皮肤只显示「🀄 卡池限定 · 仅抽取」，购买通道双重拦截。<br>

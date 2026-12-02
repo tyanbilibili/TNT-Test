@@ -138,10 +138,16 @@ export function drawRadar(id, ratios){
   ctx.scale(dpr,dpr);
   const W = 230, cx = W/2, cy = W/2, R = 82;
   const labels = ['名气','实力','状态','粉丝','财富'];
-  const light = document.documentElement.getAttribute('data-tone')==='light';
-  const line = light ? 'rgba(160,120,100,.20)' : 'rgba(255,255,255,.13)';
-  const lab  = light ? '#7C6871' : '#B6AACE';
-  const accent = light ? '#F2786A' : '#FF4D9D';
+  /* 取色按「皮肤」而非「明暗」判断。
+     竹林幽语是浅宣纸底（tone=ink 只表示它不跟随奶油微调），
+     若按 tone!=='light' 落进深色分支，会在浅底上画出近乎看不见的白线。 */
+  const root = document.documentElement;
+  const skin = root.getAttribute('data-skin');
+  const isInk = skin === 'zhulin';
+  const light = root.getAttribute('data-tone')==='light' || isInk;
+  const line = isInk ? 'rgba(23,27,29,.20)' : (light ? 'rgba(160,120,100,.20)' : 'rgba(255,255,255,.13)');
+  const lab  = isInk ? '#4C565A' : (light ? '#7C6871' : '#B6AACE');
+  const accent = isInk ? '#B23A2A' : (light ? '#F2786A' : '#FF4D9D');
   const n = labels.length;
   ctx.clearRect(0,0,W,W);
   for(let g=1; g<=4; g++){
@@ -697,7 +703,10 @@ export function initSparks(){
       ctx.globalAlpha = 1;
     } else {
       /* ── 原霓虹粒子（行为完全不变） ── */
-      const light = document.documentElement.getAttribute('data-tone')==='light';
+      /* 竹林幽语有独立的水墨分支，走不到这里；但 tone=ink 不属于 dark，
+         所以显式把非 dark 也归到浅色取色，避免落入 hsla 高饱和色。 */
+      const toneAttr = document.documentElement.getAttribute('data-tone');
+      const light = toneAttr === 'light' || toneAttr === 'ink';
       for(let i=0;i<parts.length;i++){
         const p = parts[i];
         p.x += p.vx; p.y += p.vy; p.tw += .02;

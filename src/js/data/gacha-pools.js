@@ -18,7 +18,7 @@ const COMMON_REWARDS = [
 export const GACHA_POOLS = [
   {
     id:'zhulin',
-    name:'幽篁卡池',
+    name:'竹林卡池',
     emoji:'🎋',
     skin:'zhulin',            // 命中时解锁的皮肤 id（见 data/skins.js）
     cost:12, rate:0.04, pity:80,
@@ -26,7 +26,7 @@ export const GACHA_POOLS = [
     banner:{
       tag:'限 定 皮 肤',
       name:'竹 林 幽 语',
-      desc:'水墨国风 · 竹墨纸朱 · 背景与粒子全重制',
+      desc:'水墨武侠 · 竹墨纸朱 · 竹影剑行',
       accent:'#B23A2A',
     },
     /* 素材键（见 data/assets.js 的 SKIN_IMG） */

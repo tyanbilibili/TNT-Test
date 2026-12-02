@@ -126,7 +126,7 @@ export function renderSkinShop(){
       const k = SKIN_BY_ID[b.dataset.buy];
       if(!k) return;
       /* v1.6.0：卡池限定皮肤不允许走购买通道 */
-      if(k.gachaOnly){ toast('🀄 「' + k.name + '」只能通过幽篁卡池抽取'); return; }
+      if(k.gachaOnly){ toast('🀄 「' + k.name + '」只能通过皮肤卡池抽取'); return; }
       if((mut.saveData.gems||0) < k.price){ toast('💎 钻石不足'); return; }
       mut.saveData.gems -= k.price;
       if(!mut.saveData.skins) mut.saveData.skins = [];
