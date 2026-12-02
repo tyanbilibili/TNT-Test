@@ -1,0 +1,1313 @@
+/* 14-weilu.css
+   v1.6.2 围炉听雪（weilu）— 水墨雪夜 · 四季系列 · 冬
+   ══════════════════════════════════════════════════════════════════
+   设计定位
+     竹林幽语是「浅宣纸 + 墨 + 朱」的昼；围炉听雪是「墨蓝夜 + 雪 + 炉火」的夜。
+     四季系列由此一浅一深，形成节奏。更关键的是——
+     暖光只在深底上才真的「发光」。浅底加亮是看不出来的，
+     所以冬季必须是夜：整片压暗，让那一盏窗火成为画面唯一的心跳。
+
+   UI 语言（与竹林幽语的差异）
+     竹林：宋式直角、细分隔线、宣纸纤维。
+     围炉：**窗棂**——面板像木格窗，边框是双线窗框，
+           悬停时窗格从内侧透出暖光，仿佛有人把灯挪近了一点。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="weilu"]{
+  /* ── 底色：墨蓝夜空 ── */
+  --bg:#0B131B;  --bg-2:#111C26;
+  --surface:rgba(196,220,238,.055);  --surface-2:rgba(196,220,238,.092);  --surface-3:rgba(196,220,238,.135);
+  --line:rgba(186,212,232,.135);     --line-2:rgba(186,212,232,.27);
+  --ink:#EDF5FB;   --ink-2:#B4C7D6;  --ink-3:#7B91A3;
+  /* ── 炉火 / 霜青 ── */
+  --pink:#D9762F;   --cyan:#7FA8C0;  --violet:#5E8199;
+  --accent:#D9762F; --accent-2:#7FA8C0;
+  --gold:#E0A24A;   --ok:#7FA8C0;    --bad:#C9543F;
+  --glow:0 0 34px rgba(217,118,47,.30);
+  --shadow:0 20px 56px rgba(3,8,13,.70);  --shadow-sm:0 9px 26px rgba(3,8,13,.52);
+  /* ── 更小的圆角：纸被裁开的手感，区别于竹林 10/6/3 ── */
+  --r-lg:7px;  --r-md:4px;  --r-sm:2px;  --blur:16px;
+  /* ── 关掉霓虹光斑与追光 ── */
+  --blob-1:#1B2E3E;  --blob-1-pos:42% 30%;  --blob-2:#12212C;  --blob-3:#1E3040;  --blob-4:#0E1A24;
+  --beam-1:rgba(217,118,47,.42);  --beam-2:rgba(127,168,192,.36);  --beam-3:rgba(224,162,74,.30);
+  --title-grad:linear-gradient(100deg,#FFFFFF 0%,#DCEAF4 18%,#E8B478 42%,#D9762F 58%,#9FC2D6 80%,#FFFFFF 100%);
+  --glow-color:rgba(217,118,47,.22);
+  --grid-color:rgba(186,212,232,.022);
+  --grain-opacity:.055;  --blob-blur:110px;  --blob-opacity:0;
+  /* ── 霜纹：极细的结晶噪点 ── */
+  --skin-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.40'/%3E%3C/svg%3E");
+  --skin-pattern-size:240px 240px;
+  --skin-pattern-opacity:.22;
+  --skin-pattern-blend:screen;
+  color-scheme:dark;
+}
+
+[data-skin="weilu"] .blob,
+[data-skin="weilu"] .beam{display:none;}
+
+/* ══════════════════════════════════════════════════════════════════
+   六层背景舞台
+   只在 data-skin="weilu" 时 display:block，其余皮肤为 none（不参与渲染）
+   ══════════════════════════════════════════════════════════════════ */
+#weiluBg{display:none;}
+[data-skin="weilu"] #weiluBg{
+  display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+}
+
+/* ── 层0 · 夜空：上深下浅，地平线附近留一层冷雾 ── */
+.wl-sky{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(120% 62% at 50% 100%, rgba(84,120,146,.30) 0%, transparent 62%),
+    radial-gradient(90% 50% at 50% 0%, rgba(28,52,74,.68) 0%, transparent 70%),
+    linear-gradient(180deg,#070E15 0%,#0B131B 38%,#12202B 68%,#1A2C39 100%);
+}
+
+/* ── 层1 · 远山雪脊 ── */
+.wl-mtn{
+  position:absolute;left:0;right:0;top:16%;height:46%;inset-inline:0;
+  background-repeat:no-repeat;background-position:center 60%;background-size:112% auto;
+  opacity:.30;
+  filter:contrast(1.0) brightness(.50) saturate(.30);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 74%,rgba(0,0,0,.30) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 74%,rgba(0,0,0,.30) 100%);
+  /* 额外压一层：山在后景，不该抢主体 */
+  animation:wlMtn 34s var(--ease) infinite;
+}
+@keyframes wlMtn{
+  0%  {transform:scale(1.03) translate3d(-0.7%,0.5%,0); opacity:.24;}
+  38% {transform:scale(1.075) translate3d(1.1%,-1.4%,0); opacity:.36;}
+  70% {transform:scale(1.045) translate3d(0.2%,1.0%,0);  opacity:.28;}
+  100%{transform:scale(1.03) translate3d(-0.7%,0.5%,0); opacity:.24;}
+}
+
+/* ── 层2 · 雪雾（三层反向漂移，制造纵深） ── */
+.wl-fog{
+  position:absolute;left:-30%;width:160%;height:38%;
+  mix-blend-mode:screen;
+  background:radial-gradient(58% 100% at 50% 50%,
+    rgba(196,222,240,.20) 0%,rgba(160,196,222,.10) 46%,transparent 78%);
+  filter:blur(18px);
+}
+.wl-fog.f1{top:42%;animation:wlFog1 52s linear infinite;}
+.wl-fog.f2{top:52%;height:32%;opacity:.72;
+  background:radial-gradient(52% 100% at 50% 50%,
+    rgba(186,214,236,.15) 0%,rgba(150,188,216,.07) 52%,transparent 80%);
+  animation:wlFog2 68s linear infinite reverse;}
+.wl-fog.f3{top:60%;height:26%;opacity:.44;filter:blur(26px);animation:wlFog1 84s linear infinite;}
+@keyframes wlFog1{
+  0%{transform:translate3d(-8%,0,0) scaleY(1);}
+  50%{transform:translate3d(7%,-2%,0) scaleY(1.07);}
+  100%{transform:translate3d(-8%,0,0) scaleY(1);}
+}
+@keyframes wlFog2{
+  0%{transform:translate3d(10%,1%,0) scaleY(1.04);}
+  50%{transform:translate3d(-6%,-2.6%,0) scaleY(.96);}
+  100%{transform:translate3d(10%,1%,0) scaleY(1.04);}
+}
+
+/* ── 层3 · 松林剪影 ── */
+.wl-forest{
+  position:absolute;left:0;right:0;bottom:0;height:40%;
+  background-repeat:no-repeat;background-position:center 100%;background-size:cover;
+  opacity:.30;
+  filter:brightness(.62) contrast(1.06) saturate(.34);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 34%,#000 82%,rgba(0,0,0,.45) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 34%,#000 82%,rgba(0,0,0,.45) 100%);
+  animation:wlForest 28s ease-in-out infinite;
+}
+@keyframes wlForest{
+  0%,100%{transform:translate3d(0,0,0) scale(1.02);}
+  50%{transform:translate3d(-1.2%,0,0) scale(1.055);}
+}
+
+/* ── 层4 · 屋舍（素材是白底墨屋，这里压成夜色：
+       天空 → 墨蓝；雪地 → 冷灰蓝；屋 → 深剪影。
+       暖光不靠这张图，见下一层。
+       ⚠️ 素材自带白底天空，直接贴会在夜色上露出一块亮矩形。
+       掩膜必须同时做「椭圆收边」和「底部快速淡出」，
+       让雪地自然融进 .wl-ground 的地平线光带。 ── */
+.wl-house{
+  position:absolute;right:4%;bottom:-2%;width:min(46vw,620px);height:min(46vw,620px);
+  background-repeat:no-repeat;background-size:contain;background-position:right bottom;
+  opacity:.92;
+  filter:brightness(.38) contrast(1.24) saturate(.24) sepia(.06);
+  /* ⚠️ 不要用两层 mask + mask-composite。
+     Chrome 里 `-webkit-mask-composite:source-in` 会覆盖 `mask-composite:intersect`，
+     计算值变成 "source-in, source-in" —— 两层遮罩互相取交集反而全漏，
+     素材自带的白底天空就会在深色场景上露成一块亮矩形（踩过）。
+     单层椭圆遮罩即可：中心压在下半部的屋舍上，顶部天空落在透明区外。 */
+  mask-image:radial-gradient(ellipse 52% 46% at 54% 74%,
+    #000 0%,#000 46%,rgba(0,0,0,.88) 62%,rgba(0,0,0,.42) 78%,transparent 94%);
+  -webkit-mask-image:radial-gradient(ellipse 52% 46% at 54% 74%,
+    #000 0%,#000 46%,rgba(0,0,0,.88) 62%,rgba(0,0,0,.42) 78%,transparent 94%);
+  animation:wlHouse 16s ease-in-out infinite;
+}
+@keyframes wlHouse{
+  0%,100%{transform:translate3d(0,0,0);}
+  50%{transform:translate3d(-0.6%,0.4%,0);}
+}
+/* 窗户提亮：屋舍整体压暗后，窗也会跟着暗。
+   这里叠一层同图、只保留窗户区域、用 screen 混合 —— 让窗从压暗的屋子中「透」出来。
+   窗户在素材内的相对位置约为 (0.56, 0.70)。 */
+.wl-house::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:inherit;background-repeat:no-repeat;
+  background-size:contain;background-position:right bottom;
+  mix-blend-mode:screen;
+  filter:brightness(1.5) saturate(1.9) sepia(.55) hue-rotate(-16deg);
+  mask-image:
+    radial-gradient(ellipse 5.2% 7.4% at 56% 70%, #000 40%, rgba(0,0,0,.35) 75%, transparent 100%);
+  -webkit-mask-image:
+    radial-gradient(ellipse 5.2% 7.4% at 56% 70%, #000 40%, rgba(0,0,0,.35) 75%, transparent 100%);
+  animation:wlWin 5.5s ease-in-out infinite;
+}
+@keyframes wlWin{
+  0%,100%{opacity:.72;}
+  24%{opacity:1;}
+  48%{opacity:.80;}
+  70%{opacity:.96;}
+}
+
+/* ── 层5 · 炉火光晕（唯一暖源；程序化径向图，能摇曳）
+       位置与 .wl-house 同一套尺寸公式，再用 background-position 对准窗户，
+       这样换分辨率/缩放时两者永远对齐。 */
+.wl-lamp{
+  position:absolute;right:4%;bottom:-2%;width:min(46vw,620px);height:min(46vw,620px);
+  background-repeat:no-repeat;
+  background-size:26% 26%;
+  background-position:57% 68%;
+  mix-blend-mode:screen;opacity:.92;
+  filter:blur(3px) saturate(1.2) brightness(1.15);
+  animation:wlLamp 3.2s ease-in-out infinite;
+}
+@keyframes wlLamp{
+  0%  {opacity:.70;filter:blur(3px) saturate(1.2) brightness(1.05);transform:scale(.985);}
+  18% {opacity:1;  filter:blur(2.4px) saturate(1.26) brightness(1.26);transform:scale(1.015);}
+  34% {opacity:.78;filter:blur(3.2px) saturate(1.18) brightness(1.10);transform:scale(.995);}
+  52% {opacity:1;  filter:blur(2.2px) saturate(1.30) brightness(1.30);transform:scale(1.025);}
+  70% {opacity:.76;filter:blur(3px) saturate(1.2) brightness(1.08);transform:scale(.99);}
+  86% {opacity:.96;filter:blur(2.6px) saturate(1.24) brightness(1.22);transform:scale(1.01);}
+  100%{opacity:.70;filter:blur(3px) saturate(1.2) brightness(1.05);transform:scale(.985);}
+}
+
+/* ── 层6 · 雪松枝（三个位置，各自摇曳） ── */
+.wl-deco{
+  position:absolute;background-repeat:no-repeat;background-size:contain;
+  will-change:transform;pointer-events:none;
+}
+.wl-deco.d1{
+  left:-8%;bottom:-6%;width:min(30vw,420px);height:52%;background-position:left bottom;
+  opacity:.56;transform-origin:100% 100%;
+  filter:brightness(.72) contrast(1.1);
+  animation:wlDecoL 13s ease-in-out infinite;
+}
+.wl-deco.d2{
+  right:-10%;top:-10%;width:min(24vw,330px);height:44%;background-position:right top;
+  opacity:.34;transform-origin:0% 0%;
+  transform:scaleX(-1);
+  filter:brightness(.62) contrast(1.08);
+  animation:wlDecoR 16.5s ease-in-out infinite;
+}
+.wl-deco.d3{
+  left:6%;top:2%;width:min(16vw,220px);height:32%;background-position:left top;
+  opacity:.20;transform-origin:0% 0%;
+  filter:brightness(.55);
+  animation:wlDecoL 19s ease-in-out infinite reverse;
+}
+@keyframes wlDecoL{
+  0%,100%{transform:rotate(-.6deg) translate3d(0,0,0);}
+  34%{transform:rotate(.55deg) translate3d(.4%,-.35%,0);}
+  68%{transform:rotate(-.3deg) translate3d(-.25%,.28%,0);}
+}
+@keyframes wlDecoR{
+  0%,100%{transform:scaleX(-1) rotate(.8deg) translate3d(0,0,0);}
+  40%{transform:scaleX(-1) rotate(-.5deg) translate3d(.5%,.4%,0);}
+  72%{transform:scaleX(-1) rotate(.3deg) translate3d(-.3%,-.25%,0);}
+}
+
+/* ── 地平线雪光：一条极淡的冷白光带，把天地分开 ── */
+.wl-ground{
+  position:absolute;left:0;right:0;bottom:0;height:26%;
+  background:linear-gradient(180deg,transparent 0%,rgba(150,184,210,.05) 34%,rgba(186,214,236,.11) 100%);
+  animation:wlGround 11s ease-in-out infinite;
+}
+@keyframes wlGround{
+  0%,100%{opacity:.72;}
+  50%{opacity:1;}
+}
+
+/* ── 墨点（偶发，低频事件） ── */
+.wl-ink{
+  position:absolute;background-repeat:no-repeat;background-size:contain;background-position:center;
+  mix-blend-mode:screen;opacity:0;pointer-events:none;
+  filter:brightness(.55) contrast(1.2);
+  mask-image:radial-gradient(circle at 50% 50%,#000 28%,rgba(0,0,0,.5) 60%,transparent 82%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 28%,rgba(0,0,0,.5) 60%,transparent 82%);
+}
+.wl-ink.i1{left:-6%;top:44%;width:min(26vw,340px);height:min(26vw,340px);animation:wlInk 21s ease-out infinite;}
+@keyframes wlInk{
+  0%{opacity:0;transform:scale(.6) rotate(-6deg);}
+  7%{opacity:.13;transform:scale(.9) rotate(-3deg);}
+  16%{opacity:.075;transform:scale(1.02) rotate(0deg);}
+  30%{opacity:.03;transform:scale(1.07) rotate(2deg);}
+  44%,100%{opacity:0;transform:scale(1.12) rotate(3deg);}
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   UI 语言 · 窗棂
+   围炉听雪的界面是一间木格窗的屋子：
+     · 每块面板是一扇窗 —— 外框是「木条夹玻璃」的双线，
+       四角有窗铰，横竖格线把玻璃分成小块
+     · 悬停时格子内侧透出暖光，像有人把灯挪近了一点
+   这不只是换色，而是换了一种「边界」的表达方式：
+   竹林幽语的边界是纸（直边、细分隔线），围炉听雪的边界是木与玻璃。
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── 窗身（仅模式卡用；.panel 的薄玻璃定义见下方「场景优先」一节）──
+   ⚠️ 这里不要再写 .panel —— 后面有一份更完整的覆盖，
+   两处同时定义 .panel 会在层叠上互相打架，排查困难。 */
+[data-skin="weilu"] .mode-card{
+  position:relative;
+  background:linear-gradient(168deg,rgba(26,41,54,.90),rgba(12,21,29,.94));
+  border:0;
+  border-radius:2px;
+  box-shadow:
+    0 22px 58px rgba(2,6,10,.66),
+    inset 0 0 0 1px rgba(150,186,214,.13),
+    inset 0 1px 0 rgba(228,178,110,.14);
+  transition:box-shadow .55s var(--ease), transform .4s var(--ease);
+}
+
+/* ── 玻璃：极淡的冷色反光斜带，让面板有体积 ──
+   ⚠️ .mode-card 的 ::after 在 04-home.css 里被「推荐」徽章占用，
+   不能被这里抢走，所以反光只给 .panel；mode-card 的反光并进 background 层。 */
+[data-skin="weilu"] .panel::after{
+  content:'';position:absolute;inset:4px;pointer-events:none;z-index:0;border-radius:3px;
+  background:linear-gradient(146deg,rgba(196,224,244,.055) 0%,transparent 34%,transparent 72%,rgba(196,224,244,.028) 100%);
+  transition:background .55s var(--ease);
+}
+[data-skin="weilu"] .panel:hover::after{
+  background:linear-gradient(146deg,rgba(232,178,124,.085) 0%,transparent 40%,transparent 74%,rgba(217,118,47,.05) 100%);
+}
+
+/* ── 窗格线：3A 界面不该有网格纹理 ──
+   前一版 152px 的十字格在大面积上会读成「坐标纸」，
+   反而把玻璃弄脏了。这里整条移除，只保留顶部金线。 */
+[data-skin="weilu"] .panel::before,
+[data-skin="weilu"] .mode-card::before{
+  content:none;
+}
+
+/* ── 窗铰：四角各一小段木榫，强化「这是一扇窗」的实体感 ──
+   用 background 的四个角画短线，不新增 DOM。 */
+[data-skin="weilu"] .panel > .p-head,
+[data-skin="weilu"] .mode-card > .mode-name{
+  position:relative;
+}
+[data-skin="weilu"] .panel > .p-head::after{
+  content:'';position:absolute;left:-18px;right:-18px;top:-14px;height:1px;
+  background:linear-gradient(90deg,rgba(217,118,47,.55),rgba(150,186,214,.20) 22%,rgba(150,186,214,.20) 78%,rgba(217,118,47,.55));
+  pointer-events:none;
+}
+
+/* 内容层压在玻璃之上 */
+[data-skin="weilu"] .panel > *,
+[data-skin="weilu"] .mode-card > *{position:relative;z-index:1;}
+
+/* ── 成员列表：3A 式信息密度 ──
+   七种高饱和色头像在深色雪夜上会读成「贴纸」，破坏氛围。
+   这里把头像压成「冷灰底 + 细金环」，只在悬停时透出本人本色，
+   颜色从「装饰」变成「选中反馈」—— 这是 3A 常用的克制手法。 */
+[data-skin="weilu"] .member{
+  border-radius:2px;
+  padding:10px 10px;
+  transition:background .3s var(--ease), transform .3s var(--ease);
+}
+[data-skin="weilu"] .member:hover{
+  background:linear-gradient(90deg,rgba(224,162,74,.10),rgba(196,220,238,.045));
+}
+[data-skin="weilu"] .member .m-avatar{
+  border-radius:3px;
+  width:44px;height:44px;
+  background:linear-gradient(168deg,rgba(58,84,106,.92),rgba(22,36,48,.96));
+  box-shadow:
+    inset 0 0 0 1px rgba(224,162,74,.30),
+    inset 0 1px 0 rgba(230,196,150,.16),
+    0 6px 18px rgba(2,6,10,.55);
+  filter:grayscale(.85) brightness(1.06);
+  transition:filter .38s var(--ease), box-shadow .38s var(--ease), transform .3s var(--ease-back);
+}
+[data-skin="weilu"] .member:hover .m-avatar{
+  filter:none;
+  transform:none;
+  box-shadow:
+    inset 0 0 0 1px rgba(224,162,74,.62),
+    inset 0 1px 0 rgba(246,214,170,.26),
+    0 8px 24px rgba(2,6,10,.60);
+}
+/* 头像上的流动高光在 3A 语境里太「卡通」，关掉 */
+[data-skin="weilu"] .m-avatar::after{display:none;}
+[data-skin="weilu"] .m-name{
+  font-size:13.5px;letter-spacing:.10em;font-weight:700;
+}
+[data-skin="weilu"] .m-slot-tag{
+  border-radius:2px;
+  color:rgba(224,162,74,.92);
+  background:rgba(224,162,74,.10);
+  border:1px solid rgba(224,162,74,.22);
+}
+[data-skin="weilu"] .m-fans{
+  border-top:1px solid rgba(150,186,214,.12);
+  letter-spacing:.04em;
+}
+[data-skin="weilu"] .m-stat .lb{letter-spacing:.04em;}
+
+/* ── 档位：从「7 个堆叠的框」改成一条时间轴 ──
+   这是排布格局上最关键的一处改动。
+   原来是 7 个等大的圆角框上下堆叠，读起来像一张表单；
+   3A 的日程/任务列表是「一条有刻度的轴」——
+   左侧一个半透明的巨大序号当刻度，内容区没有边框，
+   只用一条极细的底部分隔线。眼睛扫过去看到的是「一天的流向」，
+   而不是「7 个待填的格子」。 */
+[data-skin="weilu"] .slots{
+  gap:0;padding:0 18px;
+  position:relative;
+}
+/* 轴：一条贯穿的竖线，把 7 个档位串成一条时间 */
+[data-skin="weilu"] .slots::before{
+  content:'';position:absolute;left:52px;top:6px;bottom:6px;width:1px;
+  background:linear-gradient(180deg,transparent,rgba(224,162,74,.24) 12%,rgba(224,162,74,.24) 88%,transparent);
+  pointer-events:none;
+}
+[data-skin="weilu"] .slot,
+[data-skin="weilu"] .slot.empty{
+  border:0;
+  border-radius:0;
+  background:transparent;
+  border-bottom:1px solid rgba(150,186,214,.075);
+  min-height:62px;
+  padding:12px 12px 12px 0;
+  transition:background .32s var(--ease);
+}
+[data-skin="weilu"] .slot:last-child{border-bottom:0;}
+/* 刻度：序号变成轴上的一枚标记 */
+[data-skin="weilu"] .slot-num,
+[data-skin="weilu"] .slot.empty .slot-num{
+  position:relative;
+  width:54px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  font-size:19px;font-weight:300;
+  letter-spacing:.04em;
+  color:rgba(150,186,214,.34);
+  transition:color .32s var(--ease), font-size .32s var(--ease);
+}
+/* 轴上的节点圆点 */
+[data-skin="weilu"] .slot-num::after{
+  content:'';position:absolute;right:-1px;top:50%;width:5px;height:5px;
+  transform:translate(50%,-50%) rotate(45deg);
+  background:#0B1620;
+  border:1px solid rgba(150,186,214,.30);
+  transition:border-color .32s var(--ease), background .32s var(--ease), box-shadow .32s var(--ease);
+}
+[data-skin="weilu"] .slot.empty:hover{
+  background:linear-gradient(90deg,rgba(224,162,74,.055),rgba(224,162,74,.015) 40%,transparent);
+}
+[data-skin="weilu"] .slot.empty:hover .slot-num{color:rgba(224,162,74,.72);}
+[data-skin="weilu"] .slot.empty:hover .slot-num::after{
+  border-color:rgba(224,162,74,.72);
+  background:rgba(224,162,74,.16);
+  box-shadow:0 0 12px rgba(224,162,74,.5);
+}
+[data-skin="weilu"] .slot.empty.active{
+  border:0;border-bottom:1px solid rgba(224,162,74,.30);
+  background:linear-gradient(90deg,rgba(224,162,74,.10),rgba(224,162,74,.02) 46%,transparent);
+  box-shadow:inset 2px 0 0 rgba(224,162,74,.60);
+}
+[data-skin="weilu"] .slot.empty.active .slot-num{color:rgba(240,196,126,.95);font-size:21px;}
+[data-skin="weilu"] .slot.empty.active .slot-num::after{
+  border-color:#E0A24A;background:#E0A24A;box-shadow:0 0 16px rgba(224,162,74,.8);
+}
+/* 已填档位：点亮刻度 */
+[data-skin="weilu"] .slot[data-filled="1"] .slot-num{color:rgba(224,162,74,.78);font-size:21px;}
+[data-skin="weilu"] .slot[data-filled="1"] .slot-num::after{
+  border-color:rgba(224,162,74,.80);background:rgba(224,162,74,.85);
+  box-shadow:0 0 14px rgba(224,162,74,.6);
+}
+[data-skin="weilu"] .slot[data-filled="1"]{
+  background:linear-gradient(90deg,rgba(224,162,74,.055),transparent 52%);
+}
+/* 已填档位的扫光压到几乎不可见 */
+[data-skin="weilu"] .slot[data-filled="1"]::before{
+  background:linear-gradient(100deg,transparent,rgba(224,162,74,.05),transparent);
+  animation-duration:16s;
+}
+[data-skin="weilu"] .slot-title{letter-spacing:.09em;font-size:13.5px;}
+[data-skin="weilu"] .slot-del{border-radius:2px;}
+[data-skin="weilu"] .slot-hint{
+  letter-spacing:.10em;font-size:10px;
+  color:rgba(150,186,214,.46);
+  padding:14px 18px 0;margin-top:0;
+  border-top:1px solid rgba(150,186,214,.07);
+}
+
+/* ── 行动卡：4 列网格，卡片矮而宽，信息横排 ── */
+[data-skin="weilu"] .act-grid{
+  grid-template-columns:repeat(auto-fill,minmax(176px,1fr));
+  gap:8px;padding:0 18px 6px;
+}
+[data-skin="weilu"] .act-card{
+  border-radius:2px;
+  border:1px solid rgba(150,186,214,.11);
+  background:linear-gradient(168deg,rgba(196,220,238,.035),rgba(196,220,238,.012));
+  padding:12px 14px;
+  transition:transform .3s var(--ease), border-color .3s var(--ease), box-shadow .3s var(--ease);
+}
+[data-skin="weilu"] .act-card:hover{
+  transform:translateY(-2px);
+  border-color:rgba(224,162,74,.46);
+  box-shadow:0 14px 34px -16px rgba(2,6,10,.8), 0 0 24px -12px rgba(224,162,74,.5);
+  background:linear-gradient(168deg,rgba(224,162,74,.075),rgba(196,220,238,.018));
+}
+/* 行动卡的彩色 emoji 光晕去掉 */
+[data-skin="weilu"] .act-emoji{filter:grayscale(.75) brightness(1.1) sepia(.2);}
+[data-skin="weilu"] .act-name{letter-spacing:.07em;font-size:12.5px;}
+[data-skin="weilu"] .act-eff .chip{border-radius:2px;}
+[data-skin="weilu"] .act-tab{border-radius:2px;letter-spacing:.10em;}
+[data-skin="weilu"] .act-tab.on{
+  background:rgba(224,162,74,.13);
+  border-color:rgba(224,162,74,.40);
+  color:#F2E6D2;
+  box-shadow:none;
+}
+
+/* ── 收益预估：大字报式数字 ──
+   3A 的数值面板特点：一个巨大的数字 + 一排小标签，靠尺寸差制造气势。 */
+[data-skin="weilu"] .pred-coins .v{
+  font-size:34px;font-weight:600;letter-spacing:-.02em;
+  color:#F2F8FC;
+  text-shadow:0 0 34px rgba(224,162,74,.26);
+}
+[data-skin="weilu"] .pred-coins .lb{
+  letter-spacing:.22em;font-size:9px;color:rgba(224,162,74,.66);
+}
+[data-skin="weilu"] .pred-note{
+  border-radius:2px;
+  background:rgba(224,162,74,.055);
+  border:1px solid rgba(224,162,74,.18);
+}
+[data-skin="weilu"] .pred-row .pav{
+  border-radius:2px;
+  filter:grayscale(.8) brightness(1.1);
+}
+
+/* ── 日志：细线分隔，去掉圆角气泡感 ── */
+[data-skin="weilu"] .lg{
+  border-radius:2px;
+  background:transparent;
+  border:0;
+  border-left:1px solid rgba(150,186,214,.14);
+  padding:6px 10px 6px 12px;
+}
+[data-skin="weilu"] .lg.good{border-left-color:rgba(127,168,192,.62);background:rgba(127,168,192,.035);}
+[data-skin="weilu"] .lg.bad{border-left-color:rgba(201,84,63,.70);background:rgba(201,84,63,.045);}
+[data-skin="weilu"] .lg.warn{border-left-color:rgba(224,162,74,.62);background:rgba(224,162,74,.038);}
+[data-skin="weilu"] .lg .t{color:rgba(224,162,74,.55);letter-spacing:.06em;}
+
+/* ── 按钮：炉火实心 / 窗棂描边 ── */
+[data-skin="weilu"] .btn.primary{
+  background:linear-gradient(150deg,#E8903F,#D9762F 46%,#A9521E);
+  box-shadow:
+    0 12px 34px rgba(160,74,26,.36),
+    inset 0 1px 0 rgba(255,214,168,.34),
+    inset 0 -2px 8px rgba(72,26,8,.35);
+  border-color:rgba(255,200,150,.22);
+}
+[data-skin="weilu"] .btn.primary:hover{
+  box-shadow:
+    0 16px 44px rgba(180,86,30,.46),
+    0 0 26px rgba(217,118,47,.24),
+    inset 0 1px 0 rgba(255,220,180,.44);
+}
+[data-skin="weilu"] .btn{
+  border-color:rgba(186,212,232,.20);
+  background:rgba(196,220,238,.055);
+}
+[data-skin="weilu"] .btn:hover{
+  border-color:rgba(217,118,47,.40);
+  background:rgba(217,118,47,.10);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   UI 语言 · 场景优先（3A 式）
+   ──────────────────────────────────────────────────────────────────
+   看了参考游戏（黑神话悟空）的做法后，我推翻了前一版的思路：
+   3A 的界面不是「把卡片排整齐」，而是——
+
+     ① 场景优先：雪夜是主角，UI 是浮在场景上的薄玻璃片
+     ② 极简 HUD：顶栏压扁，信息散到两端，中间大量留白
+     ③ 大字号留白：数字大、标签小、间距宽 —— 气势来自尺寸差
+     ④ 金色细线：黑神话的识别符号，用 1px 金线替代粗边框
+     ⑤ 景深分层：靠外的面板更淡，靠中的更实，形成前后
+
+   所以这一节不再只是「配色覆盖」，而是重排布局。
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── 整页：留白撑开，让场景呼吸 ── */
+[data-skin="weilu"] #game{
+  padding:22px 30px 64px;
+  max-width:1660px;
+  position:relative;
+}
+/* 电影暗角：压暗四周、保住中心，是 3A 画面「有镜头感」的核心。
+   fixed 定位，不随滚动移动，像一层永远罩在镜头前的暗角。 */
+[data-skin="weilu"] #game::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:
+    radial-gradient(140% 96% at 50% 46%,transparent 34%,rgba(3,7,11,.30) 72%,rgba(2,5,9,.62) 100%),
+    linear-gradient(180deg,rgba(2,5,9,.42) 0%,transparent 16%,transparent 82%,rgba(2,5,9,.48) 100%);
+}
+[data-skin="weilu"] .layout{
+  grid-template-columns:264px minmax(0,1fr) 306px;
+  gap:24px;
+  position:relative;z-index:2;
+}
+[data-skin="weilu"] .rail{gap:20px;}
+
+/* ── 面板：薄玻璃 + 金线描边 ──
+   3A 的界面片是「浮在场景上的一层薄玻璃」：
+   不透明度压到 .48 附近，背景的雪夜墨山会隐隐从面板里透出来，
+   可读性靠 backdrop-blur（把透出的场景糊成色块，而不是细节）。
+   这是「场景优先」与「信息清晰」之间唯一可行的解法。 */
+[data-skin="weilu"] .panel{
+  background:linear-gradient(168deg,rgba(12,24,34,.54),rgba(5,11,17,.68));
+  backdrop-filter:blur(28px) saturate(1.15) brightness(.92);
+  -webkit-backdrop-filter:blur(28px) saturate(1.15) brightness(.92);
+  border-radius:2px;
+  box-shadow:
+    0 30px 80px rgba(2,6,10,.50),
+    inset 0 0 0 1px rgba(150,186,214,.11),
+    inset 0 1px 0 rgba(228,178,110,.14);
+}
+/* 金线：贴面板顶边的一道极细金线，黑神话的标志性装饰 */
+[data-skin="weilu"] .panel > .p-head::before{
+  content:'';position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(224,162,74,.58) 18%,rgba(240,196,126,.82) 50%,rgba(224,162,74,.58) 82%,transparent);
+  pointer-events:none;
+}
+/* 面板标题：大字号、宽字距，压过内容 */
+[data-skin="weilu"] .panel .p-title{
+  font-size:13px;letter-spacing:.20em;font-weight:700;color:var(--ink);
+}
+[data-skin="weilu"] .panel .p-idx{
+  font-size:9px;letter-spacing:.16em;color:rgba(224,162,74,.72);
+  font-weight:700;
+}
+[data-skin="weilu"] .panel .p-head{
+  padding:18px 18px 14px;gap:10px;
+}
+
+/* ── 顶栏：极简 HUD ──
+   压到一条，几乎透明，只有底部一道金线。
+   信息推到两端，中间空出来 —— 让雪夜从顶栏后面透出来。 */
+[data-skin="weilu"] .topbar{
+  padding:10px 20px;
+  border-radius:3px;
+  background:linear-gradient(180deg,rgba(14,26,36,.80),rgba(9,17,24,.72));
+  backdrop-filter:blur(22px) saturate(1.1);
+  -webkit-backdrop-filter:blur(22px) saturate(1.1);
+  border:0;
+  box-shadow:
+    0 10px 30px rgba(2,6,10,.48),
+    inset 0 1px 0 rgba(228,178,110,.20);
+  margin-bottom:22px;
+}
+[data-skin="weilu"] .topbar::after{
+  content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(224,162,74,.55) 22%,rgba(240,196,126,.80) 50%,rgba(224,162,74,.55) 78%,transparent);
+  pointer-events:none;
+}
+/* 品牌：字距拉开，像一枚题字 */
+[data-skin="weilu"] .brand b{
+  font-size:14px;letter-spacing:.22em;
+  background:linear-gradient(100deg,#F2F8FC,#E8C48A 52%,#D9762F);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+[data-skin="weilu"] .brand small{
+  letter-spacing:.32em;font-size:8.5px;color:rgba(224,162,74,.60);
+}
+/* 天数：做成印章感 —— 方框 + 细金边 */
+[data-skin="weilu"] .day-dial{
+  border-radius:2px;
+  background:linear-gradient(168deg,rgba(224,162,74,.10),rgba(217,118,47,.04));
+  border:1px solid rgba(224,162,74,.30);
+  box-shadow:inset 0 1px 0 rgba(240,196,126,.16);
+  padding:6px 14px 6px 8px;
+}
+[data-skin="weilu"] .day-txt b{letter-spacing:.06em;}
+/* 资源块：去掉方块感，只留细竖线与留白 */
+[data-skin="weilu"] .hstat-box{
+  background:transparent;
+  border:0;
+  border-left:1px solid rgba(150,186,214,.16);
+  border-radius:0;
+  padding:2px 16px;
+}
+[data-skin="weilu"] .hstat-box b{
+  font-size:15px;letter-spacing:.02em;
+  color:#F2F8FC;
+}
+[data-skin="weilu"] .hstat-box span:not(.ico){
+  font-size:9px;letter-spacing:.18em;color:rgba(150,186,214,.62);
+}
+/* 顶栏图标：彩色 emoji 在深夜场景里会跳成彩色贴纸，破坏氛围。
+   压成暖灰单色，让它退到「标签」的位置，文字和数值才是主体。
+   ⚠️ 这条规则在重写顶栏样式时被漏掉过一次，改这里时注意别删。 */
+[data-skin="weilu"] .tb-ico,
+[data-skin="weilu"] .hstat-box .ico,
+[data-skin="weilu"] .topbar .icon-btn{
+  filter:grayscale(1) brightness(.90) sepia(.42) saturate(1.5) contrast(.94);
+  opacity:.66;
+}
+[data-skin="weilu"] .topbar .icon-btn:hover,
+[data-skin="weilu"] .topbar .btn:hover .tb-ico{
+  opacity:1;
+  filter:grayscale(.35) sepia(.5) saturate(1.7) brightness(1.08);
+}
+/* 顶栏按钮：细线描边，无填充 */
+[data-skin="weilu"] .topbar .btn,
+[data-skin="weilu"] .topbar .icon-btn{
+  background:transparent;
+  border:1px solid rgba(150,186,214,.14);
+  border-radius:2px;
+  color:rgba(196,220,238,.78);
+  font-size:11px;
+  letter-spacing:.10em;
+}
+[data-skin="weilu"] .topbar .btn:hover,
+[data-skin="weilu"] .topbar .icon-btn:hover{
+  border-color:rgba(224,162,74,.48);
+  background:rgba(224,162,74,.07);
+  color:#F2F8FC;
+}
+/* 执行按钮：唯一的实心元素 —— 全场唯一的暖色重量 */
+[data-skin="weilu"] .topbar .btn.primary{
+  background:linear-gradient(150deg,#E8903F,#D9762F 48%,#A9521E);
+  border:0;
+  border-radius:2px;
+  letter-spacing:.14em;
+  box-shadow:
+    0 10px 30px rgba(160,74,26,.44),
+    inset 0 1px 0 rgba(255,214,168,.36),
+    inset 0 -2px 8px rgba(72,26,8,.30);
+}
+[data-skin="weilu"] .topbar .btn.primary:hover{
+  box-shadow:
+    0 14px 38px rgba(180,86,30,.54),
+    0 0 28px rgba(217,118,47,.26),
+    inset 0 1px 0 rgba(255,220,180,.46);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   首页 · 3A 主菜单式排布（排布格局重做，不只是换色）
+   ──────────────────────────────────────────────────────────────────
+   原来的首页是「网页落地页」：
+     标题居中 → 七人横排 → 三张卡横排 → 选项条 → 按钮行，全居中堆叠。
+   问题是画面被压成背景板，主角是那几张卡。
+
+   3A 主菜单反过来：**场景是主角，菜单是配角**。
+     · 左栏：标题（大、竖排气质）+ 模式菜单（竖排）+ 难度（行内小字）
+     · 右侧：整块让给雪夜 —— 木屋、窗火、远山，不被任何卡片遮挡
+     · 底部：一行极简的次级入口，退到最暗处
+
+   这样一眼看过去是「一幅雪夜图，左边压着几行字」，
+   而不是「一个网页，背后有张图」。
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── 整页：改成一栏为主、右侧留空的布局 ── */
+[data-skin="weilu"] #home{
+  padding:0;
+  display:block;
+  min-height:100vh;
+  overflow:hidden;
+}
+[data-skin="weilu"] .home-inner{
+  width:100%;
+  max-width:none;
+  min-height:100vh;
+  display:grid;
+  /* 两列：左栏放全部菜单，右列刻意留空给场景。
+     行不显式声明，让 auto-placement 按 DOM 顺序自然堆叠 ——
+     显式写 grid-row:1..6 而 template-rows 只有两行，
+     会生成隐式行并导致错位（前一版踩过）。 */
+  grid-template-columns:minmax(400px,38%) minmax(0,1fr);
+  align-content:center;
+  align-items:start;
+  gap:0;
+  column-gap:clamp(40px,5vw,90px);
+  padding:clamp(24px,3.4vh,42px) clamp(28px,4.2vw,72px) 30px;
+  position:relative;
+}
+/* ── 场景可读性：左侧压暗 ──
+   山景横跨整屏，如果不管，菜单文字会直接压在山体上读不清。
+   这里加一层「从左到右由暗转透明」的渐变：
+   左 42% 几乎全暗（保证文字），右 55% 起完全放开（保住画面）。
+   这是 3A 主菜单的通用做法 —— 不是把图调暗，而是给文字让出通道。 */
+[data-skin="weilu"] .home-inner::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(96deg,
+    rgba(4,10,16,.88) 0%,
+    rgba(4,10,16,.80) 26%,
+    rgba(5,12,19,.52) 44%,
+    rgba(6,14,22,.16) 58%,
+    transparent 72%);
+}
+/* 顶部与底部各一条极淡的压暗，让标题和底部入口不漂在亮处 */
+[data-skin="weilu"] .home-inner::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    linear-gradient(180deg,rgba(3,8,13,.42) 0%,transparent 14%),
+    linear-gradient(0deg,rgba(3,8,13,.52) 0%,transparent 18%);
+}
+/* 左侧所有内容固定在第 1 列，并压在暗化遮罩之上 */
+[data-skin="weilu"] .htitle-wrap,
+[data-skin="weilu"] .idol-strip,
+[data-skin="weilu"] .mode-grid,
+[data-skin="weilu"] .home-opts{grid-column:1;position:relative;z-index:2;}
+/* 跨满整行的只有底部那一组 */
+[data-skin="weilu"] .home-foot,
+[data-skin="weilu"] .fold,
+[data-skin="weilu"] .save-box{grid-column:1 / -1;position:relative;z-index:2;}
+/* 标题：左对齐、更收敛的字号，像一枚题字压在上方 */
+[data-skin="weilu"] .htitle{
+  font-size:clamp(40px,5.4vw,74px);
+  font-weight:800;
+  letter-spacing:.10em;
+  line-height:1.05;
+}
+[data-skin="weilu"] .hsub{
+  margin-top:10px;
+  font-size:clamp(9px,0.82vw,11px);
+  letter-spacing:.54em;
+  text-indent:0;
+  color:rgba(224,162,74,.72);
+}
+[data-skin="weilu"] .hline{
+  margin:14px 0 0;
+  width:min(320px,60%);
+  height:1px;
+  background:linear-gradient(90deg,rgba(224,162,74,.62),rgba(224,162,74,.10) 60%,transparent);
+}
+[data-skin="weilu"] .htitle-wrap::before{
+  left:0;top:38%;
+  transform:translate(0,-50%);
+  width:min(420px,70vw);height:min(180px,22vw);
+  background:radial-gradient(ellipse at 30% center,rgba(217,118,47,.20),transparent 68%);
+}
+
+/* 七人：一行极小的署名，退到标题下方。
+   ⚠️ 不要用负 margin-top 去「贴近」标题 —— 会直接压到副标题上（踩过）。
+   正常间距 + 更小的字号，让 7 个 pill 尽量排成一行。 */
+[data-skin="weilu"] .idol-strip{
+  grid-column:1;
+  justify-content:flex-start;
+  flex-wrap:nowrap;
+  gap:3px;
+  max-width:none;
+  margin:14px 0 0;
+  align-self:start;
+  padding-bottom:4px;
+  overflow:hidden;
+}
+[data-skin="weilu"] .idol-pill{
+  padding:2px 5px;
+  font-size:9px;
+  letter-spacing:0;
+  background:transparent;
+  border:1px solid rgba(150,186,214,.13);
+  border-radius:2px;
+  color:rgba(150,186,214,.66);
+  box-shadow:none;
+  backdrop-filter:none;
+  white-space:nowrap;
+  flex:none;
+}
+[data-skin="weilu"] .idol-pill .dot{
+  width:11px;height:11px;font-size:7px;
+  margin-right:2px;
+  background:transparent;
+}
+[data-skin="weilu"] .idol-pill:hover{
+  color:#F2F8FC;
+  border-color:rgba(224,162,74,.52);
+  background:rgba(224,162,74,.07);
+}
+
+/* ── 模式菜单：三张卡改成三行竖排菜单 ──
+   这一处是 3A 与网页感的分水岭：
+   横向并排的卡片像「商品展示」，竖排的菜单像「开始游戏」。
+   每行只有：细序号 + 名字 + 一行说明，右端一个箭头。 */
+[data-skin="weilu"] .mode-grid,
+[data-skin="weilu"] .mode-grid.mode-grid-3{
+  grid-column:1;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  width:100%;
+  align-self:start;
+  margin-top:26px;
+}
+[data-skin="weilu"] .mode-card{
+  position:relative;
+  display:grid;
+  grid-template-columns:1fr auto;
+  grid-template-areas:
+    "name  ico"
+    "desc  ico"
+    "meta  go";
+  align-items:center;
+  gap:2px 14px;
+  padding:17px 4px 17px 20px;
+  min-height:0;
+  border:0;
+  border-bottom:1px solid rgba(150,186,214,.10);
+  border-radius:0;
+  background:transparent;
+  backdrop-filter:none;
+  box-shadow:none;
+  overflow:visible;
+  text-align:left;
+  transition:padding-left .38s var(--ease), background .38s var(--ease);
+}
+/* 左侧金线：悬停时从左边生长出来 —— 菜单被选中的信号 */
+[data-skin="weilu"] .mode-card::after{
+  content:'';position:absolute;left:0;top:14%;bottom:14%;width:1px;
+  background:linear-gradient(180deg,transparent,rgba(224,162,74,.90),transparent);
+  transform:scaleY(0);transform-origin:center;
+  transition:transform .42s var(--ease);
+}
+[data-skin="weilu"] .mode-card:hover::after{transform:scaleY(1);}
+[data-skin="weilu"] .mode-card:hover{
+  padding-left:30px;
+  background:linear-gradient(90deg,rgba(224,162,74,.075),transparent 62%);
+  border-bottom-color:rgba(224,162,74,.26);
+  box-shadow:none;
+  transform:none;
+}
+/* 主推项：不是「发光的卡」，而是「默认亮着的那一行」 */
+[data-skin="weilu"] .mode-card.featured{
+  border-bottom-color:rgba(224,162,74,.26);
+  background:linear-gradient(90deg,rgba(224,162,74,.045),transparent 56%);
+  box-shadow:none;
+}
+[data-skin="weilu"] .mode-card.featured::after{transform:scaleY(1);}
+[data-skin="weilu"] .mode-card.featured:hover{
+  background:linear-gradient(90deg,rgba(224,162,74,.11),transparent 64%);
+  padding-left:30px;
+}
+/* 序号：由 .mode-ico 承担，做成克制的细数字 */
+[data-skin="weilu"] .mode-ico{
+  grid-area:ico;
+  align-self:start;
+  justify-self:end;
+  font-size:15px;
+  line-height:1;
+  opacity:.42;
+  filter:grayscale(1) sepia(.3) saturate(1.4);
+  transition:opacity .38s var(--ease), filter .38s var(--ease);
+}
+[data-skin="weilu"] .mode-card:hover .mode-ico{
+  opacity:.92;
+  filter:grayscale(.2) sepia(.4) saturate(1.6) drop-shadow(0 0 10px rgba(224,162,74,.6));
+}
+[data-skin="weilu"] .mode-name{
+  grid-area:name;
+  font-size:clamp(18px,1.55vw,22px);
+  font-weight:700;
+  letter-spacing:.16em;
+  color:rgba(237,245,251,.90);
+  transition:color .38s var(--ease), letter-spacing .42s var(--ease);
+}
+[data-skin="weilu"] .mode-card:hover .mode-name{
+  color:#FFF8EE;
+  letter-spacing:.22em;
+}
+[data-skin="weilu"] .mode-desc{
+  grid-area:desc;
+  font-size:11px;
+  line-height:1.7;
+  letter-spacing:.04em;
+  color:rgba(150,186,214,.62);
+}
+[data-skin="weilu"] .mode-desc b{
+  color:rgba(224,162,74,.92);
+  font-weight:700;
+}
+/* 标签条：从胶囊改成斜杠分隔的注脚，去掉「网页感」 */
+[data-skin="weilu"] .mode-meta{
+  grid-area:meta;
+  gap:0;
+  margin-top:5px;
+  font-size:9.5px;
+  letter-spacing:.12em;
+  color:rgba(150,186,214,.40);
+}
+[data-skin="weilu"] .mode-meta span{
+  padding:0;
+  border:0;
+  border-radius:0;
+  font-size:9.5px;
+  font-weight:500;
+  color:inherit;
+  background:none;
+}
+[data-skin="weilu"] .mode-meta span + span::before{
+  content:' / ';
+  color:rgba(150,186,214,.26);
+  padding:0 6px;
+}
+/* 「开始运营 →」：右下的细箭头，不抢标题 */
+[data-skin="weilu"] .mode-go{
+  grid-area:go;
+  justify-self:end;
+  margin:0;
+  padding:0;
+  font-size:10px;
+  letter-spacing:.22em;
+  color:rgba(224,162,74,.72);
+  opacity:0;
+  transform:translateX(-8px);
+  transition:opacity .38s var(--ease), transform .38s var(--ease);
+}
+[data-skin="weilu"] .mode-card:hover .mode-go,
+[data-skin="weilu"] .mode-card.featured .mode-go{
+  opacity:1;
+  transform:none;
+  gap:8px;
+}
+/* 快速天数按钮：细线方角，排在同一行 */
+[data-skin="weilu"] .quickdays{
+  grid-column:1 / -1;
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:8px;
+}
+[data-skin="weilu"] .qdbtn{
+  border-radius:2px;
+  border:1px solid rgba(150,186,214,.16);
+  background:transparent;
+  color:rgba(150,186,214,.72);
+  font-size:10px;
+  letter-spacing:.08em;
+  padding:3px 10px;
+  transition:all .28s var(--ease);
+}
+[data-skin="weilu"] .qdbtn:hover{
+  border-color:rgba(224,162,74,.56);
+  color:#FFF3E4;
+  background:rgba(224,162,74,.12);
+}
+/* 推荐徽章：改成行内极小的一枚印，不再浮在角落 */
+[data-skin="weilu"] .mode-card.featured::before{
+  content:none;
+}
+
+/* ── 选项条：难度/单人并入左栏底部，做成两行细密的小字 ── */
+[data-skin="weilu"] .home-opts{
+  grid-column:1;
+  align-self:start;
+  width:100%;
+  margin-top:22px;
+  padding:0;
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  gap:8px;
+}
+[data-skin="weilu"] .opt-row{gap:10px;}
+[data-skin="weilu"] .opt-lb{
+  width:56px;
+  font-size:9px;
+  letter-spacing:.22em;
+  color:rgba(150,186,214,.42);
+}
+[data-skin="weilu"] .diffbtn,
+[data-skin="weilu"] .soloPick{
+  border-radius:2px;
+  border:1px solid transparent;
+  background:transparent;
+  padding:3px 11px;
+  font-size:10.5px;
+  letter-spacing:.10em;
+  color:rgba(150,186,214,.55);
+}
+[data-skin="weilu"] .diffbtn:hover,
+[data-skin="weilu"] .soloPick:hover{
+  color:rgba(237,245,251,.92);
+  border-color:rgba(224,162,74,.36);
+}
+[data-skin="weilu"] .diffbtn.on{
+  background:rgba(224,162,74,.14);
+  border-color:rgba(224,162,74,.58);
+  color:#FFF3E4;
+  box-shadow:none;
+}
+[data-skin="weilu"] .soloPick.on{
+  color:#FFF3E4;
+  border-color:rgba(224,162,74,.52);
+  background:rgba(224,162,74,.10);
+}
+[data-skin="weilu"] .diff-panel{
+  margin-top:10px;
+  padding:12px 14px;
+  border-radius:2px;
+  background:rgba(224,162,74,.045);
+  border:1px solid rgba(224,162,74,.20);
+}
+
+/* ── 底部次级入口：压到最暗处的一行 ── */
+[data-skin="weilu"] .home-foot{
+  grid-column:1 / -1;
+  justify-content:flex-start;
+  gap:8px 14px;
+  padding-top:26px;
+  margin-top:8px;
+  border-top:1px solid rgba(150,186,214,.08);
+  font-size:10px;
+}
+[data-skin="weilu"] .home-foot .btn.ghost.tiny{
+  border-radius:2px;
+  border:1px solid transparent;
+  background:transparent;
+  /* 底部入口虽然要「退到暗处」，但必须可读 ——
+     .46 在 0.88 的暗化遮罩上几乎看不见（踩过），抬到 .72。 */
+  color:rgba(186,208,226,.72);
+  font-size:10px;
+  letter-spacing:.10em;
+  padding:4px 10px;
+}
+[data-skin="weilu"] .home-foot .btn.ghost.tiny:hover{
+  border-color:rgba(224,162,74,.42);
+  color:#FFF8EE;
+  background:rgba(224,162,74,.09);
+}
+[data-skin="weilu"] .sk-open-btn{
+  border-radius:2px;
+  border:1px solid rgba(150,186,214,.16);
+  background:transparent;
+  padding:4px 12px;
+  font-size:10px;
+  letter-spacing:.10em;
+  color:rgba(150,186,214,.72);
+}
+[data-skin="weilu"] .sk-open-btn:hover{
+  border-color:rgba(224,162,74,.46);
+  color:#FFF3E4;
+}
+[data-skin="weilu"] .seed-box{
+  font-size:10px;
+  color:rgba(150,186,214,.42);
+}
+[data-skin="weilu"] .seed-box input{
+  background:transparent;
+  border:0;
+  border-bottom:1px solid rgba(150,186,214,.18);
+  border-radius:0;
+  font-size:10px;
+  letter-spacing:.08em;
+  padding:3px 4px;
+  width:88px;
+  color:rgba(237,245,251,.86);
+}
+[data-skin="weilu"] .seed-box input:focus{
+  border-bottom-color:rgba(224,162,74,.62);
+}
+[data-skin="weilu"] .seed-btn{
+  border-radius:2px;
+  border:1px solid rgba(150,186,214,.16);
+  background:transparent;
+  font-size:10px;
+  padding:3px 9px;
+  color:rgba(150,186,214,.62);
+}
+/* 更新公告：收成一条可点开的细线 */
+[data-skin="weilu"] .fold{
+  grid-column:1;
+  align-self:start;
+  margin-top:6px;
+  font-size:10px;
+  color:rgba(150,186,214,.40);
+  letter-spacing:.10em;
+}
+[data-skin="weilu"] .fold summary{
+  padding:6px 0;
+  border:0;
+  background:none;
+}
+[data-skin="weilu"] .fold summary::before{color:rgba(224,162,74,.62);}
+
+/* ── 存档摘要：移到第 2 列，与左侧「更新公告」左右并列 ──
+   原来它和 .fold 同在 column 1，会因为自动行高挤在一起重叠。
+   放到右列不仅是修 bug，也符合 3A 主菜单的信息架构：
+   左边是「开始游戏」的主线，右边是「我的履历」的旁白。 */
+[data-skin="weilu"] .save-box{
+  grid-column:2;
+  justify-self:end;
+  align-self:start;
+  max-width:330px;
+  margin-top:6px;
+  padding:0;
+  background:transparent;
+  border:0;
+  opacity:.42;
+  font-size:9.5px;
+  letter-spacing:.06em;
+  transition:opacity .4s var(--ease);
+}
+[data-skin="weilu"] .save-box:hover{opacity:.92;}
+[data-skin="weilu"] .save-box .save-grid{
+  gap:3px 18px;
+  font-size:9.5px;
+  color:rgba(150,186,214,.58);
+}
+[data-skin="weilu"] .save-box .save-grid b{color:rgba(224,162,74,.78);}
+
+/* ── 进度条：霜青 → 炉火，按数值类型分 ── */
+[data-skin="weilu"] .bar{background:rgba(186,212,232,.10);}
+[data-skin="weilu"] .bar > i.b-stam{background:linear-gradient(90deg,#5E8FA8,#9FC2D6);}
+[data-skin="weilu"] .bar > i.b-mood{background:linear-gradient(90deg,#D9762F,#E8B478);}
+[data-skin="weilu"] .bar > i.b-skill{background:linear-gradient(90deg,#7FA8C0,#B6D2E2);}
+[data-skin="weilu"] .bar > i.b-fame{background:linear-gradient(90deg,#C9543F,#E08A6E);}
+
+/* ── 标签：冷底暖字 ── */
+[data-skin="weilu"] .chip{
+  background:rgba(196,220,238,.10);
+  border-color:rgba(186,212,232,.20);
+}
+[data-skin="weilu"] .chip.up{
+  color:#9FC2D6;background:rgba(127,168,192,.14);border-color:rgba(127,168,192,.30);
+}
+[data-skin="weilu"] .chip.down{
+  color:#E8A06E;background:rgba(217,118,47,.13);border-color:rgba(217,118,47,.30);
+}
+
+/* ── 浮层：夜色更深，边缘一圈暖光 ── */
+[data-skin="weilu"] .overlay{background:rgba(4,9,14,.76);}
+[data-skin="weilu"] .sheet{
+  background:linear-gradient(172deg,rgba(22,36,48,.97),rgba(12,21,29,.985));
+  border:1px solid rgba(186,212,232,.18);
+  box-shadow:
+    0 34px 90px rgba(2,6,10,.80),
+    0 0 60px rgba(217,118,47,.09),
+    inset 0 1px 0 rgba(214,234,248,.09);
+}
+
+/* ⚠️ 首页相关样式全部集中在上面「3A 主菜单式排布」一节。
+   这里不要再写 .home-opts / .sk-open-btn / .home-foot / .seed-box ——
+   后定义的规则会覆盖前面那套重排，导致版面错位（踩过一次）。 */
+
+/* ── 日志区：像刻在木框上的字 ── */
+[data-skin="weilu"] .logbox{
+  background:linear-gradient(180deg,rgba(11,20,28,.90),rgba(8,15,21,.94));
+  border:1px solid rgba(186,212,232,.13);
+}
+
+/* ── 卡池入口：炉火徽记 ── */
+[data-skin="weilu"] .zl-gacha-entry{
+  border-color:rgba(217,118,47,.34);
+  color:#E8B478;
+}
+[data-skin="weilu"] .zl-gacha-entry::after{
+  background:linear-gradient(102deg,transparent 38%,rgba(232,168,106,.30) 50%,transparent 62%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   卡池专属形态（围炉卡池）
+   ══════════════════════════════════════════════════════════════════ */
+#zlPullStage[data-pool="weilu"]{
+  background:radial-gradient(circle at 50% 46%,#0B1621,#03070C 76%);
+}
+/* 演出背景：素材是白底墨屋，放大铺满后天空会糊成一大片脏白。
+   这里必须重压：亮度 .22、对比拉高、去饱和，再叠一层中心径向暗角，
+   让画面退成「隐约的屋舍轮廓」，把注意力留给卡片。 */
+#zlPullStage[data-pool="weilu"] .zl-pull-bg{
+  mix-blend-mode:normal;
+  filter:blur(5px) brightness(.20) contrast(1.55) saturate(.18) sepia(.22);
+  opacity:0;
+}
+#zlPullStage[data-pool="weilu"].reveal .zl-pull-bg{
+  opacity:.46;
+  filter:blur(2px) brightness(.26) contrast(1.5) saturate(.20) sepia(.24);
+}
+/* 前景卡片：从深蓝换成「墨夜 + 暖金边」，与皮肤同调 */
+#zlPullStage[data-pool="weilu"] .zl-pri-card{
+  background:linear-gradient(168deg,rgba(24,38,50,.92),rgba(10,18,26,.95));
+  border:1px solid rgba(150,186,214,.22);
+  box-shadow:0 18px 46px rgba(2,6,10,.62), inset 0 1px 0 rgba(214,234,248,.08);
+}
+#zlPullStage[data-pool="weilu"] .zl-pri-card.hit{
+  background:linear-gradient(168deg,#2E1C0C,#160E06);
+  border:1px solid #D9762F;
+  box-shadow:0 18px 54px rgba(217,118,47,.42), 0 0 0 1px rgba(217,118,47,.34);
+}
+#zlPullStage[data-pool="weilu"] .zl-pri-card.hit::before{
+  background:conic-gradient(from 0deg,transparent,rgba(217,118,47,.26),transparent 42%);
+}
+#zlPullStage[data-pool="weilu"] .zl-pri-ico{color:var(--ink);}
+#zlPullStage[data-pool="weilu"] .zl-pri-nm{color:#EAF3FA;}
+#zlPullStage[data-pool="weilu"] .zl-pri-tag{color:rgba(150,186,214,.62);}
+#zlPullStage[data-pool="weilu"] .zl-pri-card.hit .zl-pri-ico{
+  color:#F6D8B8;text-shadow:0 0 16px rgba(217,118,47,.9),0 0 34px rgba(217,118,47,.5);
+}
+#zlPullStage[data-pool="weilu"] .zl-pri-card.hit .zl-pri-nm{color:#FBEAD8;}
+#zlPullStage[data-pool="weilu"] .zl-pri-card.hit .zl-pri-tag{color:#E8A06E;}
+#zlPullStage[data-pool="weilu"] .zl-rare-beam::before{
+  background:linear-gradient(180deg,transparent,rgba(217,118,47,.9),rgba(255,238,214,.96),rgba(217,118,47,.9),transparent);
+}
+#zlPullStage[data-pool="weilu"] .zl-pr-title{color:rgba(214,232,244,.72);}
+#zlPullStage[data-pool="weilu"] .zl-pr-title b{color:#F0C9A8;}
+#zlPullStage[data-pool="weilu"] .zl-pull-skip{
+  color:rgba(214,232,244,.46);border-color:rgba(150,186,214,.20);
+}
+#zlPullStage[data-pool="weilu"] .zl-pull-skip:hover{
+  color:rgba(240,196,126,.92);border-color:rgba(224,162,74,.46);
+}
+
+/* 卡池横幅：跟随当前池的暖色 */
+#zlGachaSheet[data-pool] .zl-banner{border-color:rgba(186,212,232,.20);}
+
+/* ⚠️ 横幅素材是「白底墨屋」，直接铺进深色卡池会露出一大块亮天空（踩过）。
+   这里压暗 + 染夜色，并用遮罩把顶部天空柔化掉，只留屋舍与雪地。 */
+[data-skin="weilu"] #zlGachaSheet .zl-banner-img{
+  filter:brightness(.44) contrast(1.22) saturate(.34) sepia(.14);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.28) 0%,#000 46%,#000 100%);
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.28) 0%,#000 46%,#000 100%);
+}
+[data-skin="weilu"] #zlGachaSheet .zl-banner-glow{
+  background:
+    radial-gradient(24% 38% at 76% 70%,rgba(217,118,47,.36),transparent 72%),
+    radial-gradient(34% 54% at 20% 90%,rgba(16,32,46,.50),transparent 74%),
+    linear-gradient(96deg,rgba(4,9,14,.94) 2%,rgba(4,9,14,.66) 32%,rgba(8,15,21,.12) 62%,transparent 84%);
+}
+
+/* ── 皮肤商店里 weilu 卡片的角标 ── */
+.sk-card[data-skin-card="weilu"] .sk-pv::after{
+  content:'四 季 · 冬';position:absolute;right:8px;bottom:7px;
+  font-size:9px;letter-spacing:.18em;color:#D9762F;
+  padding:2px 6px;border:1px solid rgba(217,118,47,.40);border-radius:2px;
+  background:rgba(14,24,33,.86);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   响应式：小屏收敛装饰层，保住可读性
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 760px){
+  .wl-house{width:min(66vw,420px);height:min(66vw,420px);right:-6%;opacity:.62;}
+  .wl-lamp{width:min(34vw,190px);height:min(34vw,190px);right:calc(6% + min(16vw,120px));bottom:calc(4% + min(10vw,66px));}
+  .wl-deco.d2,.wl-deco.d3{display:none;}
+  .wl-mtn{top:20%;height:36%;opacity:.34;}
+}
+@media (prefers-reduced-motion: reduce){
+  .wl-mtn,.wl-fog,.wl-forest,.wl-house,.wl-lamp,.wl-deco,.wl-ground,.wl-ink{animation:none;}
+}

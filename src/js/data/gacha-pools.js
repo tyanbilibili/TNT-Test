@@ -1,0 +1,72 @@
+/* data/gacha-pools.js
+   限定卡池配置表（v1.6.2）
+   —— 纯数据表：不导入任何业务模块
+
+   背景：v1.6.0 的「幽篁卡池」把池参数（12 💎 / 4% / 80 保底 / 奖励池）
+   全部写死在 game/gacha.js 里。四季系列要开四个池，若继续照抄，
+   一份卡池逻辑会变成四份复制粘贴。这里把「一个池是什么」抽成一行数据，
+   game/gacha.js 只负责「怎么抽」。
+
+   新增一个池 = 往这张表里加一项 + 一份素材 + 一套 CSS，不动引擎。
+*/
+
+/* 每个池的非命中补偿。id 仅用于展示，目前不参与库存计算。 */
+const COMMON_REWARDS = [
+  { id:'gems',  name:'钻石 ×2', ico:'💎', addGems:2, tag:'补偿' },
+];
+
+export const GACHA_POOLS = [
+  {
+    id:'zhulin',
+    name:'幽篁卡池',
+    emoji:'🎋',
+    skin:'zhulin',            // 命中时解锁的皮肤 id（见 data/skins.js）
+    cost:12, rate:0.04, pity:80,
+    season:'秋',              // 四季系列的归位；竹林幽语是四季之前的老池，单独标注
+    banner:{
+      tag:'限 定 皮 肤',
+      name:'竹 林 幽 语',
+      desc:'水墨国风 · 竹墨纸朱 · 背景与粒子全重制',
+      accent:'#B23A2A',
+    },
+    /* 素材键（见 data/assets.js 的 SKIN_IMG） */
+    assets:'zhulin',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'seal',  name:'朱印 ×1', ico:'印', tag:'素材' },
+      { id:'paper', name:'宣纸 ×1', ico:'📜', tag:'素材' },
+    ],
+  },
+  {
+    id:'weilu',
+    name:'围炉卡池',
+    emoji:'🏮',
+    skin:'weilu',
+    cost:12, rate:0.04, pity:80,
+    season:'冬',
+    banner:{
+      tag:'四 季 限 定 · 冬',
+      name:'围 炉 听 雪',
+      desc:'水墨雪夜 · 雪白墨夜 · 炉火为唯一暖源',
+      accent:'#D9762F',
+    },
+    assets:'weilu',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'pine',  name:'松枝 ×1', ico:'🌲', tag:'素材' },
+      { id:'letter',name:'雪笺 ×1', ico:'✉️', tag:'素材' },
+    ],
+  },
+];
+
+export const POOL_BY_ID = GACHA_POOLS.reduce((o,p)=>{ o[p.id] = p; return o; }, {});
+
+/* 池 id → 存档键。存档里 pools 用池 id 做键，便于将来增减池。 */
+export const poolState = (sd, poolId) => {
+  if(!sd.pools) sd.pools = {};
+  if(!sd.pools[poolId]) sd.pools[poolId] = { pulls:0, pity:0 };
+  const s = sd.pools[poolId];
+  if(typeof s.pulls !== 'number' || !isFinite(s.pulls) || s.pulls < 0) s.pulls = 0;
+  if(typeof s.pity  !== 'number' || !isFinite(s.pity)  || s.pity  < 0) s.pity  = 0;
+  return s;
+};

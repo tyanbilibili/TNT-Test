@@ -25,7 +25,7 @@ import { initTheme, applySkin, onSkinApplied, openSkinShop } from './ui/skin.js'
 import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui/home.js';
 import { initSparks, toast } from './ui/fx.js';
 import { showTutorial, closeTutorial, tutNext, tutPrev } from './ui/tutorial.js';
-import { openZlGacha, paintZlinAssets } from './game/gacha.js';
+import { openGacha, openZlGacha, paintSkinAssets } from './game/gacha.js';
 import { clearSlots, executeDay, quickRest } from './game/play.js';
 import { openAssets } from './game/asset.js';
 import { switchEncycTab, toggleEncyc } from './game/event.js';
@@ -49,12 +49,14 @@ Object.assign(window, {
   settleFinal,
   closeCodeModal, confirmCodeImport, copyCode, saveHistoryImg, openSaveMgr,
   closeTutorial, tutNext, tutPrev,
-  openZlGacha,
+  openZlGacha, openGacha,
 });
 
-/* ══════════ 3. 竹林幽语素材 ══════════ */
-paintZlinAssets();
-onSkinApplied((id) => { if (id === 'zhulin') paintZlinAssets(); });
+/* ══════════ 3. 限定皮肤素材 ══════════
+   v1.6.2：素材按皮肤分包，切到哪套就补画哪套 */
+paintSkinAssets('zhulin');
+paintSkinAssets('weilu');
+onSkinApplied((id) => paintSkinAssets(id));
 const gachaBtn = document.getElementById('btnZlGacha');
 if (gachaBtn) gachaBtn.onclick = openZlGacha;
 

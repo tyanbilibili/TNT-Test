@@ -24,6 +24,9 @@ export const SKINS = [
   /* v1.6.0 竹林幽语：限定超级皮肤，只能从幽篁卡池获得（price 设为 0 表示不可直接购买） */
   { id:'zhulin',  name:'竹林幽语', emoji:'🎋', price:0,   tone:'light', desc:'水墨国风 · 竹墨纸朱', tag:'限定 · 卡池', gachaOnly:true,
     pv:{ bg:'#EDE7D9', bg2:'#E2DAC8', ink:'#171B1D', accent:'#B23A2A', accent2:'#5E8058', sub:'#4C565A' } },
+  /* v1.6.2 围炉听雪：四季系列 · 冬。同样走卡池限定 */
+  { id:'weilu',   name:'围炉听雪', emoji:'🏮', price:0,   tone:'dark',  desc:'水墨雪夜 · 雪白墨夜炉火', tag:'四季 · 冬', gachaOnly:true,
+    pv:{ bg:'#0B131B', bg2:'#111C26', ink:'#EDF5FB', accent:'#D9762F', accent2:'#7FA8C0', sub:'#7B91A3' } },
 ];
 
 export const SKIN_BY_ID = SKINS.reduce((o,k)=>{ o[k.id]=k; return o; }, {});

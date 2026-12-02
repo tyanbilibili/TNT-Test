@@ -57,9 +57,10 @@ export function defaultSave(){
            gems:0,                  // 💎 钻石余额（局外，跨局累积）
            skins:['neon','cream'],  // 已拥有的皮肤 ID
            skin:'neon',             // 当前使用的皮肤
-           /* v1.6.0 幽篁卡池 */
-           zlPulls:0,               // 累计抽数
-           zlPity:0,                // 距上次出「竹林幽语」已抽次数（80 保底）
+           /* v1.6.2 卡池：按池 id 存进度，新增池不必再加字段 */
+           pools:{},                // { zhulin:{pulls,pity}, weilu:{pulls,pity} }
+           zlPulls:0,               // 旧字段，仅迁移用
+           zlPity:0,                // 旧字段，仅迁移用
            lastDaily:'',            // 上次领取每日奖励的日期
            gags:true };             // 谐音彩蛋开关（对战用，预留）
 }
@@ -100,6 +101,21 @@ export function loadGame(){
       }
       d.lastDaily = d.lastDaily || '';
       if(typeof d.gags !== 'boolean') d.gags = true;
+
+      /* v1.6.2：卡池进度从扁平字段迁到 pools.<poolId>
+         老存档的 zlPulls / zlPity 就是竹林幽语的进度，必须继承，否则老玩家的保底清零。 */
+      if(!d.pools || typeof d.pools !== 'object' || Array.isArray(d.pools)) d.pools = {};
+      const legacyPulls = (typeof d.zlPulls === 'number' && d.zlPulls >= 0) ? Math.floor(d.zlPulls) : 0;
+      const legacyPity  = (typeof d.zlPity  === 'number' && d.zlPity  >= 0) ? Math.floor(d.zlPity)  : 0;
+      if(!d.pools.zhulin && (legacyPulls || legacyPity))
+        d.pools.zhulin = { pulls: legacyPulls, pity: legacyPity };
+      for(const k of Object.keys(d.pools)){
+        const st = d.pools[k];
+        if(!st || typeof st !== 'object'){ delete d.pools[k]; continue; }
+        st.pulls = (typeof st.pulls === 'number' && st.pulls >= 0) ? Math.floor(st.pulls) : 0;
+        st.pity  = (typeof st.pity  === 'number' && st.pity  >= 0) ? Math.floor(st.pity)  : 0;
+      }
+      delete d.zlPulls; delete d.zlPity;
       return d;
     }
   }catch(e){}

@@ -343,7 +343,123 @@ export function initSparks(){
     };
   }
 
-  /* ── 水墨粒子 ── */
+  /* ── v1.6.2 冬季「围炉听雪」粒子 ──
+     三类分工，缺一不可：
+       ① 雪：常驻基础运动，保证画面永远有东西在动
+       ② 火星：0.3~0.8s 一颗，是「生命感」的最低频率保底
+       ③ 风阵 / 落雪：低频事件，制造节奏，避免匀速导致催眠
+     另外雪花分三种形态（颗粒 / 六角 / 团簇），避免整齐划一的假感。 */
+  let wFlakes=[], wEmbers=[], wClumps=[];
+  let wSeeded=false, wGustT=0, wGustAmp=0, wGustCd=0, wGusting=0;
+  const W_GUST_LEN = 120;   // 风阵持续帧数 ≈ 2s @60fps
+  let wEmberTimer=0, wFallTimer=0;
+
+  function wSeed(){
+    const n = W<640 ? 42 : 74;
+    wFlakes = Array.from({length:n}, ()=>wFlake(true));
+    wEmbers = [];
+    wClumps = [];
+    wGustT = 0; wGustAmp = 0; wGustCd = rnd(180,420);
+    wEmberTimer = 0; wFallTimer = rnd(320,560);
+    wSeeded = true;
+  }
+  function wFlake(init){
+    /* kind: 0 细颗粒 1 六角 2 团簇 */
+    const r = Math.random();
+    const kind = r < 0.62 ? 0 : (r < 0.87 ? 1 : 2);
+    return {
+      x: rnd(-40,W+40), y: init ? rnd(-H*0.2,H) : rnd(-70,-14),
+      kind,
+      r: kind===0 ? rnd(0.7,1.5) : kind===1 ? rnd(1.8,3.0) : rnd(2.6,4.6),
+      vy: kind===0 ? rnd(0.22,0.55) : kind===2 ? rnd(0.42,0.85) : rnd(0.30,0.62),
+      vx: rnd(-0.12,0.12),
+      rot: rnd(0,TAU), vr: rnd(-0.012,0.012),
+      sway: rnd(0.004,0.014), swayPh: rnd(0,TAU), swayAmp: rnd(6,20),
+      alpha: kind===0 ? rnd(0.30,0.62) : rnd(0.42,0.82)
+    };
+  }
+  function wEmber(){
+    return {
+      x: 0, y: 0,       // 由 emberAnchor() 按实际布局赋值，见 frame
+      vx: rnd(-0.16,0.16), vy: rnd(-0.85,-0.38),
+      r: rnd(0.7,1.9), life: 0, max: rnd(46,104),
+      ph: rnd(0,TAU), vph: rnd(0.05,0.11), alpha: rnd(0.45,0.95)
+    };
+  }
+  /* 火星源点：读 .wl-lamp 的包围盒中心。
+     布局一变（响应式、换分辨率）火星自动跟过去，不会跑到画面中央。
+     元素不可见时退回右下角，保持行为可预期。 */
+  function emberAnchor(){
+    const el = document.getElementById('wlLamp');
+    if(el){
+      const r = el.getBoundingClientRect();
+      if(r.width > 4 && r.height > 4)
+        return { x: r.left + r.width*0.5, y: r.top + r.height*0.5, rx: Math.max(6, r.width*0.16) };
+    }
+    return { x: W*0.74, y: H*0.72, rx: W*0.05 };
+  }
+  function drawWFlake(F){
+    const a = F.alpha * (F.kind===2 ? 0.86 : 1);
+    ctx.save();
+    ctx.translate(F.x, F.y);
+    ctx.globalAlpha = a;
+    if(F.kind === 0){
+      ctx.fillStyle = 'rgba(255,255,255,1)';
+      ctx.beginPath(); ctx.arc(0,0,F.r,0,TAU); ctx.fill();
+    } else if(F.kind === 1){
+      /* 六角：六根短枝 + 中心点，笔画轻，远景不会被喧宾夺主 */
+      ctx.rotate(F.rot);
+      ctx.strokeStyle = 'rgba(255,255,255,1)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      for(let k=0;k<6;k++){
+        const ang = (k/6)*TAU;
+        ctx.moveTo(0,0);
+        ctx.lineTo(Math.cos(ang)*F.r, Math.sin(ang)*F.r);
+      }
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0,F.r*0.30,0,TAU);
+      ctx.fillStyle = 'rgba(255,255,255,1)'; ctx.fill();
+    } else {
+      /* 团簇：三团叠加的边缘柔光，像一片被风卷起的雪沫 */
+      const g = ctx.createRadialGradient(0,0,0,0,0,F.r*1.9);
+      g.addColorStop(0,'rgba(255,255,255,.92)');
+      g.addColorStop(0.5,'rgba(244,250,255,.42)');
+      g.addColorStop(1,'rgba(244,250,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0,0,F.r*1.9,0,TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawWEmber(E){    const t = E.life/E.max;
+    const a = E.alpha * (0.5+0.5*Math.sin(E.ph)) * (1-t*0.75);
+    const rr = E.r * (1-t*0.35);
+    const g = ctx.createRadialGradient(E.x,E.y,0,E.x,E.y,rr*5.2);
+    g.addColorStop(0,'rgba(255,214,150,.95)');
+    g.addColorStop(0.30,'rgba(236,146,60,.62)');
+    g.addColorStop(0.62,'rgba(205,96,34,.24)');
+    g.addColorStop(1,'rgba(205,96,34,0)');
+    ctx.globalAlpha = Math.max(0,a);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(E.x,E.y,rr*5.2,0,TAU); ctx.fill();
+  }
+  function drawWClump(C){
+    const t = C.life/C.max;
+    const a = C.alpha * Math.sin(Math.PI*Math.min(1,t*1.15)) * (1-t*0.2);
+    ctx.save();
+    ctx.translate(C.x, C.y);
+    ctx.globalAlpha = Math.max(0,a);
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    for(let k=0;k<4;k++){
+      const ang = C.seed + k*1.7;
+      const d = C.r*(0.5 + 0.4*Math.sin(C.life*0.07+k));
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang)*d, Math.sin(ang)*d*0.6 + k*C.r*0.5, C.r*(0.42+0.18*Math.cos(k*2.1)), 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function zSeed(){
     zLeaves = Array.from({length: W<640?34:58}, ()=>zLeaf(true));
     zMotes  = Array.from({length: W<640?26:48}, ()=>zMote(true));
@@ -450,9 +566,82 @@ export function initSparks(){
 
   function frame(){
     ctx.clearRect(0,0,W,H);
-    const isZL = document.documentElement.getAttribute('data-skin') === 'zhulin';
+    const skin = document.documentElement.getAttribute('data-skin');
+    const isZL = skin === 'zhulin';
+    const isWL = skin === 'weilu';
 
-    if(isZL){
+    if(isWL){
+      /* ── v1.6.2 围炉听雪 ──
+         雪是底噪，火星是心跳，风阵与落雪是节奏。三者分工不可互相替代。 */
+      if(!wSeeded) wSeed();
+
+      /* 风阵：蓄势 → 峰值 → 消散，把匀速下落打断成有呼吸的段落 */
+      wGustT++;
+      if(wGusting > 0){
+        wGusting--;
+        wGustAmp = Math.sin((1 - wGusting/W_GUST_LEN) * Math.PI);
+      } else {
+        wGustAmp = 0;
+        if(--wGustCd <= 0){ wGusting = W_GUST_LEN; wGustCd = rnd(220, 520); }
+      }
+
+      /* 雪花 */
+      for(let i=0;i<wFlakes.length;i++){
+        const F = wFlakes[i];
+        F.y += F.vy * (1 + wGustAmp*0.55);
+        F.x += F.vx + Math.sin(F.swayPh + F.y*0.008) * F.swayAmp * 0.045 + wGustAmp*2.4;
+        F.swayPh += F.sway;
+        F.rot += F.vr;
+        if(F.y > H+50 || F.x < -80 || F.x > W+80) wFlakes[i] = wFlake(false);
+        drawWFlake(F);
+      }
+
+      /* 火星：从炉火位置升起，是「生命感」的最低频率保底。
+         位置不硬编码，而是读 .wl-lamp 的实际包围盒 ——
+         这样改布局、换分辨率、响应式收缩时火星都不会跑到别处。 */
+      if(--wEmberTimer <= 0){
+        wEmberTimer = rnd(20, 46);
+        if(wEmbers.length < 26){
+          const box = emberAnchor();
+          const e = wEmber();
+          e.x = box.x + rnd(-box.rx, box.rx);
+          e.y = box.y + rnd(-4, 14);
+          wEmbers.push(e);
+        }
+      }
+      for(let i=wEmbers.length-1;i>=0;i--){
+        const E = wEmbers[i];
+        E.life++;
+        E.x += E.vx + Math.sin(E.ph)*0.28 + wGustAmp*0.9;
+        E.y += E.vy;
+        E.ph += E.vph;
+        drawWEmber(E);
+        if(E.life >= E.max) wEmbers.splice(i,1);
+      }
+
+      /* 落雪团：低频事件，每 6~10 秒一簇，最能提「活」 */
+      if(--wFallTimer <= 0){
+        wFallTimer = rnd(360, 600);
+        const n = 1 + Math.floor(Math.random()*2);
+        for(let k=0;k<n;k++){
+          wClumps.push({
+            x: rnd(W*0.08, W*0.92), y: rnd(-60, H*0.05),
+            r: rnd(2.4, 5.2), vx: rnd(-0.35, 0.35), vy: rnd(0.55, 1.15),
+            life: 0, max: rnd(90, 190), alpha: rnd(0.30, 0.62),
+            seed: rnd(0, TAU)
+          });
+        }
+      }
+      for(let i=wClumps.length-1;i>=0;i--){
+        const C = wClumps[i];
+        C.life++;
+        C.x += C.vx + wGustAmp*1.8;
+        C.y += C.vy;
+        drawWClump(C);
+        if(C.life >= C.max || C.y > H+40) wClumps.splice(i,1);
+      }
+      ctx.globalAlpha = 1;
+    } else if(isZL){
       if(!zSeeded) zSeed();
 
       /* 竹叶 */

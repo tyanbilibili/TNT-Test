@@ -29,6 +29,7 @@ export const mut = {
   tutPending:       false,
   zlPulling:        false,
   zlTimers:         [],
+  gachaPool:        'zhulin',   // 当前打开的卡池 id（v1.6.2 四季并列）
   gameRng:          null,   // 由 main.js 引导（依赖 makeRng）
   saveData:         null,   // 由 main.js 引导（依赖 loadGame）
 };
