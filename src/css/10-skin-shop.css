@@ -1,0 +1,205 @@
+/* 10-skin-shop.css
+   v1.4.0 皮肤商店与迷你预览
+   —— 由 v1.6.1 架构重构从单文件切出，内容与 v1.6.0 逐字节一致 */
+/* ═══════════════════════════════════════════════════════════
+   v1.4.0 皮肤商店
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── 首页入口按钮 ── */
+.sk-open-btn{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:7px 8px 7px 14px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);
+  font-size:11.5px;font-weight:700;color:var(--ink-2);
+  transition:all .28s var(--ease-back);white-space:nowrap;
+}
+.sk-open-btn:hover{
+  color:var(--ink);border-color:var(--line-2);
+  transform:translateY(-2px);
+  box-shadow:0 10px 26px -12px color-mix(in srgb,var(--accent),transparent 40%);
+}
+.sk-open-btn .skb-ico{font-size:13px;}
+.sk-open-btn .skb-cur{
+  color:var(--ink);font-weight:800;max-width:7em;overflow:hidden;
+  text-overflow:ellipsis;
+}
+.sk-open-btn .skb-go{
+  padding:4px 11px;border-radius:999px;font-size:10.5px;
+  color:#fff;background:linear-gradient(120deg,var(--pink),var(--violet));
+}
+
+/* ── 弹窗容器 ── */
+.skin-sheet{width:min(920px,100%);}
+/* 页脚常驻：弹窗内容高于视口时可滚动，但「完成」按钮不能被滚出可视区 */
+.skin-sheet .sheet-foot{
+  position:sticky;bottom:-24px;margin:0 -26px -24px;padding:14px 26px 18px;
+  background:linear-gradient(to top,
+    color-mix(in srgb,var(--bg-2) 97%, transparent) 62%,
+    color-mix(in srgb,var(--bg-2) 88%, transparent) 88%,
+    transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);z-index:5;
+}
+[data-tone="light"] .skin-sheet .sheet-foot{
+  background:linear-gradient(to top, rgba(255,252,248,.98) 62%, rgba(255,252,248,.9) 88%, transparent);
+}
+
+/* ── 钻石余额条 ── */
+.sk-wallet{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  margin-bottom:18px;padding:12px 18px;border-radius:var(--r-md);
+  background:linear-gradient(100deg,
+    color-mix(in srgb,var(--cyan),transparent 90%),
+    color-mix(in srgb,var(--violet),transparent 93%));
+  border:1px solid color-mix(in srgb,var(--cyan),transparent 78%);
+}
+.sk-wallet .skw-ico{font-size:19px;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--cyan),transparent 45%));}
+.sk-wallet .skw-num{
+  font-family:var(--mono);font-size:23px;font-weight:900;color:var(--ink);
+  letter-spacing:-.01em;line-height:1;
+}
+.sk-wallet .skw-lb{font-size:11px;font-weight:700;color:var(--ink-2);}
+.sk-wallet .skw-hint{
+  margin-left:auto;font-size:10px;color:var(--ink-3);font-weight:600;
+}
+
+/* ── 卡片网格 ── */
+.sk-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));
+  gap:14px;margin-bottom:18px;
+}
+
+/* ── 皮肤卡片 ── */
+.sk-card{
+  position:relative;display:flex;flex-direction:column;gap:0;
+  border-radius:var(--r-md);overflow:hidden;
+  background:var(--surface-2);border:1px solid var(--line);
+  transition:transform .3s var(--ease-back),border-color .3s,box-shadow .3s;
+}
+.sk-card:hover{
+  transform:translateY(-4px);border-color:var(--line-2);
+  box-shadow:0 16px 40px -18px rgba(0,0,0,.5);
+}
+.sk-card.active{
+  border-color:color-mix(in srgb,var(--accent),transparent 45%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--accent),transparent 65%),
+             0 16px 40px -18px color-mix(in srgb,var(--accent),transparent 55%);
+}
+.sk-card.active::after{
+  content:'使用中';position:absolute;top:10px;right:10px;z-index:3;
+  padding:3px 9px;border-radius:999px;font-size:9.5px;font-weight:800;
+  letter-spacing:.06em;color:#fff;
+  background:linear-gradient(120deg,var(--pink),var(--violet));
+  box-shadow:0 4px 14px color-mix(in srgb,var(--accent),transparent 55%);
+}
+
+/* ═══ 迷你预览：用该皮肤的真实配色渲染一个「界面缩略图」 ═══ */
+.sk-pv{
+  position:relative;height:104px;overflow:hidden;
+  background:var(--p-bg);
+  border-bottom:1px solid var(--line);
+}
+.sk-pv::before{
+  content:'';position:absolute;inset:-40% -20% auto -20%;height:120%;
+  background:radial-gradient(ellipse at 30% 20%,
+    color-mix(in srgb,var(--p-ac),transparent 55%), transparent 62%),
+    radial-gradient(ellipse at 80% 70%,
+    color-mix(in srgb,var(--p-ac2),transparent 62%), transparent 60%);
+  opacity:.75;filter:blur(6px);
+}
+.sk-pv-bar{
+  position:absolute;top:9px;left:10px;right:10px;height:9px;z-index:2;
+  display:flex;gap:4px;align-items:center;
+}
+.sk-pv-bar i{
+  display:block;height:100%;border-radius:3px;opacity:.85;
+}
+.sk-pv-bar i:nth-child(1){flex:0 0 26%;}
+.sk-pv-bar i:nth-child(2){flex:0 0 14%;}
+.sk-pv-body{
+  position:absolute;inset:24px 10px 10px 10px;z-index:2;
+  display:flex;gap:5px;
+}
+.sk-pv-side{
+  flex:0 0 26%;display:flex;flex-direction:column;gap:4px;
+}
+.sk-pv-side span{
+  display:block;height:13px;border-radius:4px;
+  background:color-mix(in srgb,var(--p-ink),transparent 86%);
+  border:1px solid color-mix(in srgb,var(--p-ink),transparent 92%);
+}
+.sk-pv-side span:nth-child(1){height:17px;}
+.sk-pv-main{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;}
+.sk-pv-hero{
+  height:15px;border-radius:4px;
+  background:linear-gradient(90deg,
+    color-mix(in srgb,var(--p-ac),transparent 20%),
+    color-mix(in srgb,var(--p-ac2),transparent 30%));
+}
+.sk-pv-row{display:flex;gap:4px;}
+.sk-pv-row i{
+  flex:1;display:block;height:11px;border-radius:3px;
+  background:color-mix(in srgb,var(--p-ink),transparent 89%);
+}
+.sk-pv-glow{
+  position:absolute;right:-16px;bottom:-22px;width:78px;height:78px;
+  border-radius:50%;filter:blur(20px);opacity:.5;z-index:1;
+}
+
+/* ── 卡片信息区 ── */
+.sk-meta{padding:11px 13px 8px;flex:1;}
+.sk-name{
+  display:flex;align-items:center;gap:6px;
+  font-size:13px;font-weight:800;color:var(--ink);
+}
+.sk-name .sk-emoji{font-size:15px;}
+.sk-tag{
+  margin-left:auto;padding:1px 7px;border-radius:999px;
+  font-size:9px;font-weight:800;letter-spacing:.06em;
+  color:var(--ok);background:color-mix(in srgb,var(--ok),transparent 88%);
+  border:1px solid color-mix(in srgb,var(--ok),transparent 74%);
+}
+.sk-desc{
+  margin-top:4px;font-size:10.5px;color:var(--ink-3);line-height:1.5;
+}
+
+/* ── 操作区 ── */
+.sk-act{
+  margin:0 13px 13px;padding:8px 12px;border-radius:999px;
+  font-size:11.5px;font-weight:800;text-align:center;
+  transition:all .25s var(--ease-back);
+}
+.sk-act.use{
+  color:var(--ink);background:var(--surface-3);border:1px solid var(--line-2);
+  cursor:pointer;
+}
+.sk-act.use:hover{transform:translateY(-2px);border-color:var(--accent);color:var(--accent);}
+.sk-act.buy{
+  color:#fff;border:none;cursor:pointer;
+  background:linear-gradient(120deg,var(--pink),var(--violet));
+  background-size:180% 180%;animation:gradShift 7s var(--ease) infinite;
+  box-shadow:0 8px 22px -10px color-mix(in srgb,var(--accent),transparent 30%);
+}
+.sk-act.buy:hover{transform:translateY(-2px);}
+.sk-act.using{
+  color:var(--accent);background:color-mix(in srgb,var(--accent),transparent 90%);
+  border:1px solid color-mix(in srgb,var(--accent),transparent 70%);
+}
+.sk-act.lack{
+  color:var(--ink-3);background:transparent;border:1px dashed var(--line-2);
+}
+
+/* 窄屏 */
+@media (max-width:640px){
+  .sk-grid{grid-template-columns:repeat(2,1fr);gap:10px;}
+  .sk-pv{height:88px;}
+  .sk-meta{padding:9px 10px 6px;}
+  .sk-name{font-size:12px;}
+  .sk-desc{font-size:10px;}
+  .sk-act{margin:0 10px 10px;padding:7px 10px;font-size:11px;}
+  .sk-wallet .skw-hint{display:none;}
+}
+@media (max-width:420px){
+  .sk-grid{grid-template-columns:1fr;}
+}
+

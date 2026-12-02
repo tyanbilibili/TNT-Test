@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-skin="neon" data-tone="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>时代少年团 · 经纪人模拟器</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <!-- 样式：按原内联 <style> 的分节顺序加载，层叠结果与单文件版一致 -->
+  <link rel="stylesheet" href="./src/css/01-base.css">
+  <link rel="stylesheet" href="./src/css/02-background.css">
+  <link rel="stylesheet" href="./src/css/03-common.css">
+  <link rel="stylesheet" href="./src/css/04-home.css">
+  <link rel="stylesheet" href="./src/css/05-topbar.css">
+  <link rel="stylesheet" href="./src/css/06-grid.css">
+  <link rel="stylesheet" href="./src/css/07-overlay.css">
+  <link rel="stylesheet" href="./src/css/08-settle.css">
+  <link rel="stylesheet" href="./src/css/09-panels.css">
+  <link rel="stylesheet" href="./src/css/10-skin-shop.css">
+  <link rel="stylesheet" href="./src/css/11-skins.css">
+  <link rel="stylesheet" href="./src/css/12-zhulin.css">
+  <link rel="stylesheet" href="./src/css/13-gacha.css">
+</head>
+<body>
+
+<!-- 背景层 -->
+<div class="bg-layer">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+  <div class="beam k1"></div>
+  <div class="beam k2"></div>
+  <div class="beam k3"></div>
+  <div class="grid-veil"></div>
+  <div class="grain"></div>
+</div>
+<canvas id="sparkCanvas"></canvas>
+
+<!-- v1.6.0 竹林幽语 · 水墨背景舞台（仅 data-skin="zhulin" 时显示） -->
+<div id="zlinBg">
+  <div class="zl-mtn" id="zlMtn"></div>
+  <div class="zl-fog f1"></div>
+  <div class="zl-fog f2"></div>
+  <div class="zl-fog f3"></div>
+  <div class="zl-forest" id="zlForest"></div>
+  <div class="zl-moon" id="zlMoon"></div>
+  <div class="zl-blot i1" id="zlBlot1"></div>
+  <div class="zl-blot i2" id="zlBlot2"></div>
+  <div class="zl-bam b1" id="zlBam1"></div>
+  <div class="zl-bam b2" id="zlBam2"></div>
+  <div class="zl-bam b3" id="zlBam3"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="dialGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF4D9D"/>
+      <stop offset="100%" stop-color="#38E8E0"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- ══════════ 首页 ══════════ -->
+<div id="home">
+  <div class="home-inner">
+    <div class="htitle-wrap">
+      <h1 class="htitle">时代少年团</h1>
+      <div class="hsub fade-up" style="animation-delay:.18s">经 纪 人 养 成 模 拟 器</div>
+      <div class="hline fade-up" style="animation-delay:.24s"></div>
+    </div>
+
+    <div class="idol-strip fade-up" style="animation-delay:.3s" id="idolStrip"></div>
+
+    <div class="mode-grid fade-up" style="animation-delay:.4s" id="modeGrid"></div>
+
+    <!-- 难度 / 单人选择 -->
+    <div class="home-opts fade-up" style="animation-delay:.46s">
+      <div class="opt-row">
+        <span class="opt-lb">难度</span>
+        <div class="diff-row" id="diffRow"></div>
+      </div>
+      <div class="opt-row" id="soloRow">
+        <span class="opt-lb">单人特训</span>
+        <div class="solo-picks" id="soloPicks"></div>
+      </div>
+      <div class="diff-panel" id="diffPanel" style="display:none"></div>
+    </div>
+
+    <div class="home-foot fade-up" style="animation-delay:.52s">
+      <button class="sk-open-btn" id="btnSkinHome" title="打开皮肤商店">
+        <span class="skb-ico">💎</span>
+        <span class="skb-cur" id="skbCur">舞台霓虹</span>
+        <span class="skb-go">皮肤商店 →</span>
+      </button>
+      <div class="seed-box">
+        <label for="seedInput">种子</label>
+        <input id="seedInput" maxlength="8" placeholder="留空随机" spellcheck="false" autocomplete="off">
+        <button class="seed-btn" id="seedRand">🎲 随机</button>
+      </div>
+      <button class="btn ghost tiny zl-gacha-entry" id="btnZlGacha">🎋 幽篁卡池</button>
+      <button class="btn ghost tiny" id="btnCodexHome">📖 图鉴 · 成就 · 结局</button>
+      <button class="btn ghost tiny" id="btnSaveMgr">💾 存档与战绩</button>
+      <button class="btn ghost tiny" id="btnTut">? 玩法说明</button>
+    </div>
+
+    <details class="fold fade-up" id="updFold">
+      <summary>更新公告 · v1.6.0</summary>
+      <div class="fold-body updbox" id="updBody">
+        <b>v1.6.0 更新 · 竹林幽语</b><br>
+        · 新增超级皮肤<b>🎋 竹林幽语</b>：中式水墨武侠风格，<b>竹 / 墨 / 纸 / 朱</b>四色写意，整套界面重新配色与描边；<br>
+        · <b>专属背景舞台</b>：远山云海持续推移，三层雾气反向漂移，竹枝随风摇曳，月晕呼吸，墨点偶落——画面任何时刻都在变化；<br>
+        · <b>水墨粒子系统</b>：飘落竹叶、上升浮尘、偶尔掠过的飞鸟、偶发的墨滴晕染（其余皮肤仍走原有霓虹粒子，互不影响）；<br>
+        · <b>幽篁卡池</b>：<b>12 💎 一抽</b>，<b>4%</b> 概率获得皮肤，<b>80 抽保底</b>；含墨爆、墨泼揭晓、命中光柱与卡片弹入演出；<br>
+        · 未命中时补偿 <b>钻石 ×2</b> 或素材（朱印 / 宣纸）；钻石与抽卡进度<b>存入存档</b>，跨局保留；<br>
+        · 顺带修复：粒子画布此前只有 300×150 的内在尺寸，粒子被裁在左上角，现按视口铺满；<br>
+        · 顺带修复：皮肤商店里限定皮肤因 `price:0` 会渲染出「0 💎 购买」且点一下真能白嫖，现已堵死——限定皮肤只显示「🀄 卡池限定 · 仅抽取」，购买通道双重拦截。<br>
+        <br>
+        <b>—— v1.5.0 更新 · 周榜对战 ——</b><br>
+        · 新增<b>🏆 周榜回合制对战</b>：每周结束时与其它偶像团体打榜 PK，<b>三局两胜</b>；<br>
+        · 玩法：每回合从 <b>3 张手牌里选 1 张</b>，双方各掷 1 个骰子，<b>手牌点数 + 骰子点数</b> 高者赢下该回合；<br>
+        · <b>手牌点数直接由成员状态换算</b>：`(实力×0.5 + 名气×0.3 + 体力×0.1 + 心情×0.1) / 10` —— 练出来的实力与养好的状态，直接变成战斗力；<br>
+        · 每张手牌还附带<b>由成员特性派生的战斗技能</b>（共 8 种）：<b>稳守</b>（骰子保底 3）、<b>爆发</b>（骰子翻倍）、<b>强攻</b>（手牌 +1）、<b>人气</b>（对手 -1）、<b>磐石</b>（平局判胜）、<b>逆袭</b>（落后时 +2）、<b>巧辩</b>（开局多 1 点曝光度）、<b>精进</b>（碾压阈值 -1）—— 这解决了「战力都差不多、选哪张都一样」的问题；<br>
+        · <b>曝光度</b>：每场 2 点，可消耗 1 点让本回合骰子<b>掷两次取较大值</b>；<br>
+        · <b>连击</b>：以 3 点以上优势赢下回合，下回合骰子 +1（「精进」技能把阈值降到 2）；<br>
+        · <b>场地联动</b>：每周随机一个场地（音乐节 / 打歌舞台 / 颁奖礼 / 综艺棚 / 户外公演），带对应特性的成员手牌 +1；<br>
+        · <b>12 组对手团体</b>：6 组虚构名（星辰计划 / 逆光男团 / 蓝图少年 / 夜航星 / 白昼乐队 / 潮汐社）+ 6 组谐音梗，各有性格（强攻 / 均衡 / 稳健 / 黑马 / 随机），出牌策略不同；<br>
+        · <b>胜负奖励</b>：胜——资金 `15000×(1+周数×0.15)`、全员名气 +2、涨粉 ×1.3（3 天）、经纪人评分 +2；负——资金 -8000（不超过 20%）、全员心情 -3、评分 -1；<br>
+        · 实测平衡：标准模式<b>胜率约 50~60%</b>，各周曲线平缓（不会后期突然变难）；同种子结果<b>完全可复现</b>，不破坏种子挑战。<br>
+        <b>—— v1.4.0 钻石与皮肤 ——</b><br>
+        <br>
+        · 新增<b>💎 钻石</b>（局外货币，跨局累积、存进存档）：打完一局按「得分 + 天数 + 难度」发放，30 天标准 60 分约 <b>22 💎</b>、80 分约 <b>34 💎</b>；破产也有 <b>3 💎</b> 安慰奖励；<br>
+        · 新增<b>每日登录奖励</b>：每个自然日首次进入 <b>+10 💎</b>，纯签到 15 天可换一套皮肤；<br>
+        · 新增<b>皮肤商店</b>（首页「💎 当前皮肤」按钮 / 顶栏皮肤按钮进入）：7 套皮肤，每套 <b>150 💎</b>，带迷你界面预览；<br>
+        · <b>5 套全新付费皮肤</b>：<b>🌸 樱花季</b>（五瓣樱花纹）、<b>🌊 深海电台</b>（水波与气泡）、<b>🍂 秋日丝绒</b>（经纬丝绒与落叶）、<b>⚡ 赛博舞台</b>（电路走线与节点）、<b>🏮 赛博国风</b>（回纹描金）——每套都有<b>独立配色 + 专属纹理层</b>，不只是换颜色；<br>
+        · 「舞台霓虹」「温柔奶油」作为<b>初始免费皮肤</b>保留，老存档外观不变；<br>
+        · 皮肤<b>只影响外观</b>，不改动任何玩法数值；<br>
+        · 旧存档自动迁移：钻石置 0、仅拥有两套初始皮肤，原本的主题偏好会被继承；<br>
+        · 修复：预估面板里残留的「赶场 +12%」提示（该机制已在 v1.3.0 移除）。<br>
+        <b>—— v1.3.0 平衡性调整 ——</b><br>
+        <br>
+        · <b>周目标数值 ×5</b>：冲刺营收 30 万 / 扩大声量 15 万 / 实力 +70 / 名气 +30 / 满档营业 30 场 / 养精蓄锐 25 次（原为 6 万 / 3 万 / +14 / +6 / 6 场 / 5 次）；<br>
+        · <b>周目标不再修正最终总分</b>：达成只发 2 天演出赚钱 ×1.2，未达成只扣全员心情 5 点，<b>不再加减经纪人评分</b>（原为 +4 / -3）；<br>
+        · <b>修正体力消耗重复计算</b>：原先同一成员同一天连跑多场演出会同时吃到「每场 +25% 连排递增」与「每场 +12% 赶场惩罚」两套机制，3 场演出体力消耗高达 1.86 倍。现<b>只保留每场 +25%</b>，3 场为 1.50 倍；<br>
+        · <b>上调结算标准</b>（赚钱与涨粉能力增强后同步收紧）：<b>名气 +5%</b>、<b>粉丝 +20%</b>、<b>财富 +20%</b>（实力与状态标准不变）；<br>
+        · <b>雇员调价</b>：专职助理 6 万 → <b>12 万</b>，随队医 4 万 → <b>2.5 万</b>；<br>
+        · <b>结算速度整体 ×4</b>：1×/2×/4× 现在的实际节奏相当于旧版的 4×/8×/16×，赶时间可以直接跳过动画；<br>
+        · <b>执行日程时右栏「经纪人日志」不再被幕布遮住</b>，可以一边看结算一边读日志；<br>
+        · <b>修复主题切换</b>：深色可以切到浅色，但浅色切不回去（判断用了已废弃的 class）；<br>
+        · <b>修复新手教程卡片被压扁</b>：教程框此前只按竖向避让，被左右两栏的按钮「挤」到没有高度，现在改为二维避让，能完整显示「下一步」按钮。<br>
+        <b>—— v1.2.2 视觉重置 ——</b><br>
+        <b>v1.2.2 更新 · 视觉重置</b><br>
+        · 以 <b>v1.2.1 为游戏数值与算法唯一基准</b>，仅移植 v1.2.3 的视觉风格（舞台霓虹 / 温柔奶油双主题、毛玻璃面板、霓虹渐变、粒子背景）；<br>
+        · 玩法、数值、评分公式与 v1.2.1 <b>完全一致</b>：经纪人评分（事件 player 选项、周目标 +4/-3）照常计入总分，赶场体力叠加、周目标数值、雇员价格、结算标准均未改动；<br>
+        · 界面重排为 v1.2.3 布局：顶栏环形天数盘、三栏工作台、资产中心弹窗（投资 / 基建 / 商业运作 / 周目标）、执行幕布与结算页；<br>
+        · 修复：首页模式卡的小时按钮点不动（装饰性伪元素拦截点击）；新手教程卡片被限高导致「下一步」点不到；<br>
+        · 更新公告回到首页，图鉴 / 成就 / 结局与存档战绩仍可从底部按钮进入。<br>
+        <b>—— v1.2.1 更新（沿用） ——</b><br>
+· 今日档期上<b>显示成员名字</b>（原来只显示 01/02 序号，需要反复对照名单）；<br>
+        · <b>「查看图鉴」统一为一个入口</b>：事件图鉴 / 成就 / 结局图鉴合并在弹窗内用标签页切换，存档面板不再重复铺开三面墙；<br>
+        · 新增 <b>A 组成员特性</b>：每人开局随机获得 1~2 个特性（如「能言善辩」「铁人体质」），<b>只显示名字、效果保密</b>，需要自己在实战中摸索 —— 特性只修正演出收益、体力消耗、事故/暴击概率、训练成果与事件判定，<b>不改动体力/心情/实力/名气数值条</b>，结算档案会列出获得过的特性。<br>
+        <b>—— v1.2.0 玩法扩展 ——</b><br>
+        <b>🎮 玩法扩展 · B 组：节奏与规划</b><br>
+        · 新增<b>周目标</b>：每 7 天一个考核周期（营收/涨粉/实力/名气/演出场次/休息次数 6 类轮换），达成评分为 +4 并给 2 天演出赚钱加成，未达成 -3 且全员心情 -5，状态面板顶部实时显示进度条；<br>
+        · 新增<b>档期连携/互斥</b>：同一成员连跑 2 场以上演出触发「🏃 赶场」（每多一场体力 +12%），全天只训练或只休息 2 档以上触发「🎯 专注」（对应效果 ×1.12），预估面板与实战完全一致。<br>
+        <b>💰 玩法扩展 · C 组：钱的去处</b><br>
+        · <b>投资再平衡</b>：稳健基金日收益 1%→0.4%（30 天复利 +34.8%→+12.7%，不再是零风险最优解），全部资产新增<b>买卖双向手续费</b>（0.4%~1.0%）；<br>
+        · 新增<b>影视股舆情联动</b>：突发事件按粉丝/名气变化折算舆情（-1~+1），直接叠加影视股涨跌，每日衰减 40%，投资面板显示舆情条；<br>
+        · 新增<b>宣发投放</b>（1.5/4/8 万三档，换 3 天涨粉 ×1.4/1.9/2.6）；<br>
+        · 新增<b>作品发行</b>：训练档期累计专辑进度（满 8 点）→ 付 3 万制作费发行，质量按平均实力，之后 10 天持续产出长尾收益；<br>
+        · 新增<b>雇佣团队</b>：专职助理（每日档期 +1）/随队队医（住院费 5000→1500、出院 +25 体力）/公关顾问（负面事件损失减半）；<br>
+        · 右侧新增「08 商业运作」面板集中管理以上内容。<br>
+        <b>🏆 玩法扩展 · D 组：长线与传播</b><br>
+        · 新增<b>随机种子挑战</b>：首页可填种子（留空则随机），整局随机序列完全可复现 —— 分享种子即可和好友从同一起点比拼分数，结算页显示本局种子；<br>
+        · 新增<b>成就系统</b>（9 项：初次掌舵/传奇经纪人/赤手空拳/零伤病/目标全勤/发片成功/百年基建/班底齐整/随心所欲），结算与破产时自动判定；<br>
+        · 新增<b>结局图鉴</b>：S/A/B/C/D 五个段位记录解锁次数与历史最高分，存档面板可见成就墙与结局墙。<br>
+        <b>🔧 v1.1.2 代码审查修复（保留）</b><br>
+        · 修复执行日程<b>资金不足自动续贷时贷款未入账</b>（现金被清零又扣成本 → 资金直接变负、几乎必然破产）；<br>
+        · 修复「明天股市必涨」事件特效<b>完全失效</b>（剩余天数递减写在循环内，一天减 4 次且首支基金被排除）；<br>
+        · 修复存档编号<b>编码失败时的脚本错误</b>（catch 块外引用变量，导致提示无法弹出）；<br>
+        · 修复<b>浅色主题（默认）</b>下日志数值、破产弹窗、历史回顾的硬编码亮色看不清（改用主题变量）；<br>
+        · 修复导入存档文件字段<b>未转义</b>（恶意文件可注入页面，已统一转义）；<br>
+        · 修复事件结果<b>庆祝特效判定混合不同量纲</b>（原把资金与心情直接相加，花钱选项永不庆祝，改为按利好/利空项数计数）。<br>
+        <b>✨ v1.1.2 新增</b><br>
+        · 执行结算动画支持<b>倍速 1×/2×/4×</b>与「⏭ 跳过本日」按钮（动画保留，节奏自己定）。<br>
+        <b>♻️ v1.1.2 重构与优化</b><br>
+        · <b>预估面板与实际结算合并为同一套公式</b>（消除两套实现漂移，粉丝上限对齐）；<br>
+        · 执行逻辑拆分为<b>时间轴构建 / 单档结算 / 日末结算</b>三段，单函数 240 行瘦身；<br>
+        · 成员与行情开局重置收敛到 <b>resetMembers / resetMarket</b>，默认难度参数收敛为 <b>DEFAULT_DIFF</b>；<br>
+        · 存档图鉴键改为<b>索引</b>（改事件标题不再丢进度，旧存档自动迁移）；<br>
+        · 结算截图公共流程抽取（历史截图补上 overlay 处理），通知类 alert 改为<b>轻量 toast</b>；<br>
+        · 清理重复 CSS 规则。<br>
+        <b>—— v1.1.1 历史 ——</b><br>
+        · 视觉切换为<b>票根 / 后台通行证 Y2K</b>：方角、硬阴影、打孔色带、票号、条形码与荧光油墨；<br>
+        · 保留<b>三栏工作台</b>排版：左侧成员与状态，中间档期与行动，右侧投资、日志与基建；<br>
+        · 删除执行日程后<b>强制滚动到日志</b>的行为，日志固定在右栏首屏；<br>
+        · 手机端顶栏压缩为三行，执行与操作按钮同排，档期与行动优先进入首屏；<br>
+        · 深色 / 浅色共用一套票根 token，文字对比度实测 ≥ 4.5。<br>
+        · 默认主题改为<b>浅色</b>，深色仍可在首页切换；<br>
+        · 成员属性恢复<b>体力 / 心情 / 实力 / 名气</b>全称，行动效果同步改为全称；<br>
+        · 首页成员条与单人特训改为<b>成员全名</b>，游戏内名单保持编号。<br>
+        <b>—— v1.1.0 历史 ——</b><br>· 随机事件 buff/debuff 倍率<b>更激进</b>：训练加成最高可达 <b>3 倍</b>（赚钱/涨粉/休息同理），并按事件性质区分<b>短效/长效</b>（效果越强持续越短）；<br>
+      · 新增强力但<b>带代价</b>的复杂事件（分成制收益、双代言、魔鬼教官、站姐内斗、暗雷条款等）；<br>
+      · 事件保底调整为<b>连续 2 天无事件则第 3 天必出现</b>；<br>
+      · 成员初始<b>实力/名气/粉丝全部随机</b>（实力 ±7、名气 ±5、粉丝 85%~115%），每局开局不同；<br>
+      · 首页改为<b>占满全屏</b>的居中布局（参考花样下棋），不再留有半边空白；<br>
+      · 手机端新手教程卡片<b>自动避让</b>要点的按钮，不再遮挡。<br>
+      · 结算日志成员行补上「钱」字标签（如「钱+20,573 ·粉+2,152」），金额一目了然；<br>
+      · 执行日程资金不足时自动借款<b>按 2万/5万/10万 档位取整</b>（缺 1 万也会借 2 万），不再只借零头；<br>
+      · 事件结果新增<b>玻璃碎裂特效</b>（参考花样下棋，碎片+裂纹+闪光），正向结果时播放；<br>
+      · 「查看图鉴」按钮移到<b>解锁事件与历史回顾之间</b>并加大，入口更醒目。<br>
+      <b>—— v1.0.10 历史 ——</b><br>
+      · 新增<b>手把手新手教程</b>：首次游玩（存档游戏次数为 0）会自动弹出，一步步带你完成最基础的运营操作，首页也能随时点「❓ 新手教程」重新查看；<br>
+      <b>—— v1.0.9 历史 ——</b><br>
+      · 结算过程中<b>实时刷新</b>成员卡片与资金——突发事件的「全员取平均」「资金翻倍」等均基于当天结算后的最新数据；<br>
+      · 修复：流动资金不足但持有股票时不再直接破产，<b>自动卖出部分股票解围</b>；<br>
+      · 首页「更新公告」板块默认折叠；<br>
+      · 删除前面的档期后，后续档期<b>自动前移补位</b>；<br>
+      · 吸金倍率改为 <b>75% 实力 + 25% 名气</b>；<br>
+      · iOS「保存我的战绩」重构：同步打开新窗口展示截图，长按即可保存到相册；<br>
+      · 存档支持<b>编号导出/导入</b>：一键复制一串字母数字编号，跨设备粘贴即可还原完整存档（含全部历史）。<br>
+      <b>—— v1.0.8 历史 ——</b><br>
+      · 修复：点击「回到首页」放弃本局后，存档游戏次数不再 +1（改为完成结算或破产时才计数）；<br>
+      · 成员选择弹窗改为<b>不重绘切换</b>（点选成员不再闪屏、不再跳转，与图鉴折叠一致）；<br>
+      · 历史结算回顾图：若本局并非困难模式默认难度，将显示提示小字；<br>
+      · 首页「更新公告」与「存档数据」板块之间补齐间距；<br>
+      · 突发事件出现率提升至 <b>60%</b>（每 3 天保底一次）；<br>
+      · 突发事件扩充至 <b>102 个</b>（新增 20 个涉及临时效果/状态的事件）；<br>
+      · 新增<b>「一体两面」状态系统</b>：暴击时有概率获得可无限叠加的状态——<br>
+      &nbsp;&nbsp;休息暴击 → 深度睡眠（休息×1.1）/ 过度睡眠（休息×0.9）；<br>
+      &nbsp;&nbsp;舞蹈暴击 → 舞感迸发（训练×1.1）/ 肌肉酸痛（训练×0.9）；<br>
+      &nbsp;&nbsp;演出大成功 → 高光时刻（赚钱×1.1）/ 用力过猛（赚钱×0.9）；<br>
+      &nbsp;&nbsp;巡演暴击 → 巡演神迹（涨粉×1.1）/ 巡演透支（涨粉×0.9）；<br>
+      &nbsp;&nbsp;每次暴击最多出现 1 个状态，状态在「✨ 状态」板块显示层数与剩余天数（天气除外，可无限叠加）。<br>
+      <b>—— v1.0.7-fix2 历史 ——</b><br>
+      · 图鉴事件改为<b>公告式折叠/展开</b>（可同时展开多个事件，带箭头指示）；<br>
+      · 首页改为<b>全屏界面</b>（不再透出下层游戏界面），开始游戏后才进入游戏界面。<br>
+      · 图鉴改为<b>独立界面</b>（首页「查看图鉴」进入，图鉴内「回到首页」返回），重新排版、增加解锁进度条；<br>
+      · 修复历史结算回顾弹窗被首页遮挡的问题（打开回顾时自动关闭首页，并增加「回到首页」按钮）。<br>
+      <b>—— v1.0.7 历史 ——</b><br>
+      · 新增<b>💾 存档系统</b>：记录游戏次数/各模式均分/最爱成员/历史结算回顾/事件图鉴，支持导出导入；<br>
+      · 首页新增<b>📖 图鉴</b>：收录全部突发事件，遇到才能解锁查看；<br>
+      · 「快速模式」更名为<b>「团体模式」</b>；玩法说明精简；更新公告支持折叠。<br>
+      <b>—— v1.0.6 历史 ——</b><br>
+      · 贷款/还款按钮移入<b>投资市场</b>板块，顶栏大幅瘦身（修复移动端顶栏占半屏问题）；<br>
+      · 新增<b>「🏗️ 基建」后期花钱玩法</b>：练习室/休息区/录音棚/场馆合作 4 类设施各 5 级，永久加成训练/休息/演出赚钱/涨粉，造价 5000→150万 逐级递增；<br>
+      · 快速模式与单人特训新增<b>「♾️ 无尽模式」</b>：无天数限制，运营超过 5 天后出现「🏁 结算本局」按钮，随时可结束并进入最终结算。<br>
+      <b>—— v1.0.5-fix2 历史 ——</b><br>
+      · 修复声乐/舞蹈训练在经纪人日志中显示 <b>+0</b> 的问题（改为显示实际实力提升，如 🎯+15）；<br>
+      · 训练浮动数字同步改为显示实力提升。<br>
+      <b>—— v1.0.5-fix1 历史 ——</b><br>
+      · 新增<b>负面 buff（debuff）</b>事件与「先投入再得 buff」选项，buff 前置投入整体下调；事件总数增至 <b>80+</b>；<br>
+      · buff/debuff 从顶栏移到独立的<b>「✨ 状态」板块</b>（成员卡片与今日档期预览之间）；<br>
+      · 新增<b>天气系统</b>：每局开局随机一个天气，持续影响全局；困难/随心所欲可调<b>天气周期</b>（3~20 天，默认 8 天）；<br>
+      · 结算界面隐藏「现金 / 持仓市值」两项，标题改为「🏆 xx 天养成结束！」。<br>
+      <b>—— v1.0.5 历史 ——</b><br>
+      · 突发事件扩充至 <b>60+ 个</b>（原 13 个），新增大量<b>赚钱/亏钱/养成/整活</b>事件；<br>
+      · 事件效果支持<b>暂时性 buff</b>：演出赚钱×、涨粉×、成本×、训练效果×、休息效果× 等（持续数天，顶栏可见）；<br>
+      · 新增<b>特殊效果</b>：全员属性取均值、明天股市必涨、金币翻倍/减半、全员状态拉满等；<br>
+      · 声乐/舞蹈训练改为稳定成长（不再随机事故），训练 buff 直接作用于实力提升；<br>
+      · 修复 iOS 上「保存我的战绩」不可用的问题。<br>
+      <b>—— v1.0.4 历史 ——</b><br>
+      · 贷款改为<b>三档固定额度 2万/5万/10万</b>，有欠款时必须还清才能再次借贷（防止无上限梭哈股市）；<br>
+      · 事故改为<b>先按正常收益结算、再额外扣钱</b>（扣款加大，更符合实际）；<br>
+      · 困难/随心所欲模式下活动卡片直接显示<b>倍率后</b>的体力/心情消耗；<br>
+      · 结算五维评分分两栏：左侧分数条 + 右侧<b>五维雷达图</b>；<br>
+      · 训练系统调整：声乐训练改<b>1~7 人</b>，舞蹈训练 <b>+15</b> 且 25% 概率 <b>×1.5 暴击</b>；<br>
+      · 除休息外所有行动<b>心情均为负</b>（容易触发心情低谷机制）；<br>
+      · 休息板块新增「调整心情」行动（1~5 人，总恢复 30 点均分）；<br>
+      · 预测面板直接显示模拟后的<b>最终数值</b>（如 20（-60））；<br>
+      · 大幅精简游戏界面小字说明，改为定位式描述。<br>
+      <b>—— v1.0.3 历史 ——</b><br>
+      · 最终结算界面显示<b>难度模式与具体参数</b>（标准 / 困难 / 随心所欲；困难/随心所欲若为默认值则标注「默认难度」）；<br>
+      · 「保存我的战绩」改为<b>长截图</b>，移动端不再截不全。<br>
+      <b>—— v1.0.2-fix1 历史 ——</b><br>
+      · 新增 3 个<b>赚钱型突发事件</b>（品牌续约 / 单曲爆火 / 综艺高价邀约）；<br>
+      · 最后一天行程结算后<b>自动卖出全部股票、还清贷款</b>，再进入最终结算；<br>
+      · 修复持仓不足时点「-5」无法卖出的问题（改为卖出全部持仓）；<br>
+      · 股票机制重设计：影视股随团体平均名气提高<b>上涨概率</b>；稳健基金每天<b>稳赚 1%</b>；黄金<b>总体看涨</b>、中等波动；科技股波动约 <b>±10%~20%</b>。<br>
+      · 平衡赚钱事件金额：全部控制在 <b>5 万</b> 以下，与亏钱事件量级相当；<br>
+      <b>—— v1.0.2 历史 ——</b><br>
+      · 新增<b>心情影响机制</b>：心情 &lt;30 时实力/名气<b>永久 -5</b> 且表现 <b>×0.5</b>（恢复后不再返还 -5）；心情归零时吸金率与吸粉率<b>固定 50%</b>；<br>
+      · 新增 4 个突发事件（共 10 个），事件数值整体加大；<br>
+      · 困难/随心所欲模式新增<b>「成本随时间增加」</b>滑块（0.00~2.00x，默认 0.20x）：第 y 天每人开销 = 基础值 ×(1+p×(y-1))；<br>
+      · 结算界面新增显示「突发事件总分修正」。<br>
+      <b>—— v1.0.1-fix3 历史 ——</b><br>
+      · 修复快速模式「12 天」「15 天」按钮实际开启 10 天的问题（事件冒泡冲突）；<br>
+      · 新增<b>「随心所欲模式」</b>：体力/心情消耗倍率 <b>0.1~4.0 倍</b>、行动收益倍率 <b>0.1~20 倍</b>、每日档期 <b>1~20 个</b> 自由调节；<br>
+      · 修复标准模式收益被困难模式收益倍率误伤的问题（标准模式收益恢复恒 1 倍）。<br>
+      <b>—— v1.0.1-fix2 历史 ——</b><br>
+      · 修复浅色模式下「清空安排」「主题」按钮与投资市场现价白字看不清的问题；<br>
+      · 点击「执行本日行程」后<b>先自动滚动到日志区</b>，再开始逐条结算；<br>
+      · 日期进度条在浅色模式下加深色描边，天数数字改为可读的深金色。<br>
+      <b>—— v1.0.1-fix1 历史 ——</b><br>
+      · 修复困难模式下成员体力/心情/实力/名气出现小数的问题（一律取整显示）；<br>
+      · 突发事件改为<b>每 3 天保底出现一个</b>；事件选项只显示黄字标题，详细说明改为选择后展示；<br>
+      · 结算界面不再显示「经纪人评分揭晓」与「总分调整」两行；<br>
+      · 修复「保存我的战绩」图片里大字评分过小的问题；<br>
+      · 浅色主题下亮色文字（黄/亮绿/亮青/浅紫等）改为更清晰的深色。<br>
+      <b>—— v1.0.1 历史 ——</b><br>
+      · 新增<b>浅色/深色主题</b>切换（首页与游戏顶栏均可切，自动记忆选择）；<br>
+      · 新增<b>困难模式</b>：可调体力/心情消耗倍率（1.2~3 倍）、行动收益倍率（0.5~1 倍，对钱与涨粉最终乘算）、每日档期次数（4~7 个）；<br>
+      · 国际巡演收入调整为 <b>12000</b>/人；各团体活动提升实力改为 +1~+2；<br>
+      · 重新平衡各团体活动：商演最赚钱但最耗体力、见面会涨粉最多但倒贴钱、广告省体力赚小钱、团播便宜但收益低、巡演赌暴击换高名气——<b>各有长短，不再有通杀选择</b>；<br>
+      · 股票价格整体 <b>×10</b>、每日波动加大；<br>
+      · 结算页<b>财富评分标准上调</b>（目标金额翻倍），金额项更难拿高分；<br>
+      · 修复「保存我的战绩」图片灰蒙、大字评分丢失的问题；修复日志自动滚动失效的问题。<br>
+      <b>—— v1.0.0 历史 ——</b><br>
+      · 演出类活动改为 <b>1~3 人同台</b>；舞蹈训练实力提升改为 <b>+9</b>；<br>
+      · 个人行动（声乐/舞蹈训练）的体力与心情消耗倍数<b>恒定为 1</b>，不再随连排递增；团体演出维持连排递增；<br>
+      · 国际巡演收益随机化：<b>25%×1.5 / 25%×0.8 / 50% 正常</b>；<br>
+      · 任何暴击（休息暴击 / 演出大成功 / 巡演暴击）都会<b>弹出动画</b>提示；<br>
+      · 每天结算后界面<b>自动滚动到日志区</b>，方便查看当天结果；<br>
+      · 每名成员初始实力、粉丝、名气加入<b>小幅随机浮动</b>，每局开局不再完全一样；<br>
+      · 经纪人评分<b>全程保密</b>，只有最终结算才揭晓（60 分为及格线）；<br>
+      · 贷款改为<b>5 天内必须还清</b>，逾期直接破产；公司资金归零也直接破产；<br>
+      · 新增<b>医院机制</b>：当天结束体力为 0 的成员会被送医（花 5000 元），第二天只能安排休息（卡片变黑白、选项不可选）；<br>
+      · 「休息」单独作为一栏板块；修复国际巡演角标与「多人同台」角标重叠的问题；<br>
+      · 新增「回到主页」按钮与「保存我的战绩」（结算页一键截图）；<br>
+      · 评分参考：30 天标准模式正常运营约 <b>60~80 分</b>；完美运营可达 95+（100 分需五维几乎全满，极难）；开局基础分约 35 分，除非刻意摆烂或破产，否则很难跌破 30 分。
+      </div>
+    </details>
+
+    <div class="save-box fade-up" style="animation-delay:.58s" id="saveBox"></div>
+  </div>
+</div>
+
+<!-- ══════════ 游戏 ══════════ -->
+<div id="game">
+  <header class="topbar" id="topbar"></header>
+
+  <div class="layout">
+    <!-- 左栏 -->
+    <aside class="rail left">
+      <section class="panel">
+        <div class="p-head"><span class="p-idx">01</span><span class="p-title">成员状态</span><span class="p-meta" id="rosterMeta"></span></div>
+        <div class="member-list" id="memberList"></div>
+      </section>
+      <section class="panel">
+        <div class="p-head"><span class="p-idx">02</span><span class="p-title">今日运势</span><span class="p-meta">周目标 · 天气</span></div>
+        <div class="predict" id="luckBox" style="padding-top:0"></div>
+      </section>
+    </aside>
+
+    <!-- 中栏 -->
+    <main class="col-main">
+      <section class="panel board">
+        <div class="p-head"><span class="p-idx">03</span><span class="p-title">今日档期</span><span class="p-meta" id="planMeta"></span></div>
+        <div class="slots" id="slots"></div>
+        <div class="slot-hint" id="slotHint">点击任意行动卡开始排期 · 空档可设为插入位</div>
+        <div class="exec-line" id="execLine" style="display:none">
+          <span id="execLabel">执行中</span>
+          <div class="bar"><i id="execBar" style="width:0%"></i></div>
+          <span id="execPct">0%</span>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="p-head"><span class="p-idx">04</span><span class="p-title">可选行动</span><span class="p-meta" id="actMeta"></span></div>
+        <div class="act-tabs" id="actTabs"></div>
+        <div class="act-grid" id="actGrid"></div>
+      </section>
+    </main>
+
+    <!-- 右栏 -->
+    <aside class="rail right">
+      <section class="panel">
+        <div class="p-head"><span class="p-idx">05</span><span class="p-title">收益预估</span><span class="p-meta" id="predMeta"></span></div>
+        <div class="predict" id="predict"></div>
+      </section>
+      <section class="panel">
+        <div class="p-head"><span class="p-idx">06</span><span class="p-title">经纪人日志</span></div>
+        <div class="logbox" id="log"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- 弹窗：行动选人 -->
+<div class="overlay" id="addOverlay">
+  <div class="sheet" id="addSheet"></div>
+</div>
+
+<!-- 弹窗：事件 -->
+<div class="overlay" id="evOverlay">
+  <div class="sheet" id="evSheet" style="--ac:#FF4D9D"></div>
+</div>
+
+<!-- 弹窗：资产中心（投资 / 基建 / 商业运作 / 周目标） -->
+<div class="overlay" id="assetOverlay">
+  <div class="sheet wide" id="assetSheet"></div>
+</div>
+
+<!-- 弹窗：图鉴 -->
+<div class="overlay" id="codexOverlay">
+  <div class="sheet wide" id="codexSheet"></div>
+</div>
+
+<!-- 弹窗：存档与战绩 -->
+<div class="overlay" id="saveOverlay">
+  <div class="sheet wide" id="saveSheet"></div>
+</div>
+
+<!-- 弹窗：皮肤商店 -->
+<div class="overlay" id="skinOverlay">
+  <div class="sheet wide skin-sheet" id="skinSheet"></div>
+</div>
+
+<!-- 弹窗：新手教程 -->
+<div class="overlay" id="tutOverlay">
+  <div class="sheet tut-sheet" id="tutSheet"></div>
+</div>
+
+<!-- 弹窗：通用确认 -->
+<div class="overlay" id="confirmOverlay">
+  <div class="sheet confirm-sheet" id="confirmSheet"></div>
+</div>
+
+<!-- 执行幕布 -->
+<div class="curtain" id="curtain">
+  <div class="curtain-stage">
+    <div class="curtain-ring"></div>
+    <div class="curtain-ring r2"></div>
+    <div class="curtain-ring r3"></div>
+    <div class="curtain-emoji" id="curEmoji">🎬</div>
+  </div>
+  <div class="curtain-title" id="curTitle">正在执行今日行程</div>
+  <div class="curtain-sub" id="curSub">DAY 01 · 0 / 7</div>
+  <div class="curtain-prog"><i id="curBar" style="width:0%"></i></div>
+  <div style="display:flex;gap:8px">
+    <button class="curtain-skip" id="curSpeed">⏩ 1×</button>
+    <button class="curtain-skip" id="curSkip">⏭ 跳过动画</button>
+  </div>
+</div>
+
+<!-- 结算 -->
+<!-- ══════════ 周榜对战 ══════════ -->
+<div class="battle" id="battle">
+  <div class="battle-bg"><i></i><i></i><i></i></div>
+  <div class="battle-wrap" id="battleWrap"></div>
+</div>
+
+<div id="settle"><div class="settle-inner" id="settleInner"></div></div>
+
+<!-- v1.2.2：1.2.1 的图鉴 / 存档 / 教程 / 结算弹窗挂载点 -->
+<div id="modalRoot"></div>
+
+<div class="toast" id="toast"></div>
+<script type="module" src="./src/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,538 @@
+/* ui/fx.js
+   视觉反馈：提示、飘字、彩带、幕布、雷达图、粒子
+   —— v1.6.1 架构重构从单文件拆出，逻辑与 v1.6.0 一致
+*/
+import { mut } from '../core/store.js';
+import { state } from '../core/store.js';
+import { $, esc, fmtM, rnd } from '../core/util.js';
+import { cycleExecSpeed, skipDay } from '../game/play.js';
+import { awardGems, checkAchievements, countSettle, renderSaveBox, saveGame } from '../persist/save.js';
+import { fmtN } from '../core/util.js';
+
+/* ================= 动画工具 ================= */
+/* 通知 toast（v1.1.2：替代阻塞式 alert，不打断操作流；错误类用 cls='bad'） */
+export function toast(msg, cls){
+  const d = document.createElement('div');
+  d.className = 'gtoast ' + (cls||'');
+  d.innerHTML = msg;
+  document.body.appendChild(d);
+  setTimeout(()=>{ d.style.opacity='0'; setTimeout(()=>d.remove(), 320); }, 2600);
+}
+
+export function floatText(txt, cls){
+  const d=document.createElement('div');
+  d.className='floatbox '+cls; d.innerHTML=txt;
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),1200);
+}
+
+export function showCritPopup(title, msg, cls){
+  const d=document.createElement('div');
+  d.className='critpop '+cls;
+  d.innerHTML=`<div class="critp-title">${title}</div><div class="critp-msg">${msg}</div>`;
+  document.body.appendChild(d);
+  if(cls==='good') burstConfetti(28);
+  setTimeout(()=>d.remove(),1450);
+}
+
+export function burstConfetti(n=55){
+  const colors=['#FF5A1F','#F0C75E','#F4EFE4','#4FD18B','#8FA8FF'];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div');
+    c.className='confetti';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(1.6+Math.random()*1.4)+'s';
+    c.style.animationDelay=(Math.random()*0.5)+'s';
+    c.style.borderRadius=Math.random()>.5?'50%':'2px';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),3600);
+  }
+}
+
+export function shatterFX(){
+  /* v1.1.0：事件结果「吃子」粒子散射特效（参照花样下棋 FX.burst ring 粒子，金色小粒子以不同速度向四周散射，不带文字） */
+  try{
+    const c = document.createElement('canvas');
+    c.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:360;';
+    c.width = window.innerWidth||document.documentElement.clientWidth;
+    c.height = window.innerHeight||document.documentElement.clientHeight;
+    document.body.appendChild(c);
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    const cx = W/2, cy = H*0.4;
+    /* 吃子特效：多层 ring 粒子，各自不同速度散开 + 阻尼 + 由大变小，无重力 */
+    const layers = [
+      { count:36, color:[244,224,176], spd:5.0, spdVar:1.4, life:3.5, size:20, sizeEnd:5 },
+      { count:24, color:[231,201,110], spd:4.5, spdVar:1.2, life:4.0, size:24, sizeEnd:6 },
+      { count:14, color:[255,246,226], spd:4.8, spdVar:1.5, life:3.8, size:16, sizeEnd:4 }
+    ];
+    const parts = [];
+    layers.forEach(ly=>{
+      for(let i=0;i<ly.count;i++){
+        const ang = Math.random()*Math.PI*2;
+        const spd = (ly.spd + (Math.random()-0.5)*2*ly.spdVar) * 46;   // 像素/帧；不同速度散射
+        const totalLife = ly.life;
+        parts.push({ x:cx, y:cy, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd, life:totalLife, maxLife:totalLife, size:ly.size, sizeEnd:ly.sizeEnd, color:ly.color, drag:0.985 });
+      }
+    });
+    const t0 = performance.now();
+    function frame(t){
+      const dt = Math.min(0.05, (t-t0)/1000);
+      ctx.clearRect(0,0,W,H);
+      for(let i=parts.length-1;i>=0;i--){
+        const p = parts[i];
+        p.life -= dt;
+        if(p.life<=0){ parts.splice(i,1); continue; }
+        p.vx *= Math.pow(p.drag, dt*60); p.vy *= Math.pow(p.drag, dt*60);
+        p.x += p.vx*dt; p.y += p.vy*dt;
+        const k = p.life/p.maxLife;
+        const r = p.sizeEnd + (p.size-p.sizeEnd)*k;
+        ctx.globalAlpha = Math.min(1, k*1.6);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(0.5, r), 0, Math.PI*2);
+        ctx.fillStyle = 'rgba('+p.color[0]+','+p.color[1]+','+p.color[2]+',0.9)';
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if(parts.length) requestAnimationFrame(frame);
+      else setTimeout(()=>c.remove(), 50);
+    }
+    requestAnimationFrame(frame);
+  }catch(e){}
+}
+
+export function showExecToast(txt){
+  const d=document.createElement('div');
+  d.className='exectoast'; d.id='execToast';
+  d.innerHTML=`<div class="spinner"></div><span>${txt}</span>`;
+  document.body.appendChild(d);
+}
+
+export function hideExecToast(){ const d=$('execToast'); if(d) d.remove(); }
+
+
+/* v1.2.0：商业运作面板——宣发投放 + 作品发行 */
+/* ================= 日志 ================= */
+export function addLog(msg, cls='normal'){
+  const box = $('log');
+  if(!box) return;
+  const div = document.createElement('div');
+  div.className = 'lg ' + (cls||'normal');
+  div.innerHTML = `<span class="t">D${String(state.day).padStart(2,'0')}</span><span>${msg}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  while(box.children.length > 150) box.removeChild(box.firstChild);
+}
+
+
+/* v1.0.4：五维雷达图（canvas） */
+export function drawRadar(id, ratios){
+  mut.lastRadarRatios = ratios;
+  const cv = document.getElementById(id);
+  if(!cv || !cv.getContext) return;
+  const ctx = cv.getContext('2d');
+  const dpr = 2;
+  cv.width = 230*dpr; cv.height = 230*dpr;
+  cv.style.width = '230px'; cv.style.height = '230px';
+  ctx.scale(dpr,dpr);
+  const W = 230, cx = W/2, cy = W/2, R = 82;
+  const labels = ['名气','实力','状态','粉丝','财富'];
+  const light = document.documentElement.getAttribute('data-tone')==='light';
+  const line = light ? 'rgba(160,120,100,.20)' : 'rgba(255,255,255,.13)';
+  const lab  = light ? '#7C6871' : '#B6AACE';
+  const accent = light ? '#F2786A' : '#FF4D9D';
+  const n = labels.length;
+  ctx.clearRect(0,0,W,W);
+  for(let g=1; g<=4; g++){
+    const r = R*g/4;
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const a = -Math.PI/2 + i*2*Math.PI/n;
+      const x = cx + r*Math.cos(a), y = cy + r*Math.sin(a);
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.closePath(); ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.stroke();
+  }
+  for(let i=0;i<n;i++){
+    const a = -Math.PI/2 + i*2*Math.PI/n;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+R*Math.cos(a), cy+R*Math.sin(a));
+    ctx.strokeStyle = line; ctx.stroke();
+  }
+  ctx.beginPath();
+  for(let i=0;i<n;i++){
+    const a = -Math.PI/2 + i*2*Math.PI/n;
+    const r = R * Math.max(0, Math.min(1, ratios[i]));
+    const x = cx + r*Math.cos(a), y = cy + r*Math.sin(a);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = accent; ctx.globalAlpha = .24; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.stroke();
+  for(let i=0;i<n;i++){
+    const a = -Math.PI/2 + i*2*Math.PI/n;
+    const r = R * Math.max(0, Math.min(1, ratios[i]));
+    const x = cx + r*Math.cos(a), y = cy + r*Math.sin(a);
+    ctx.beginPath(); ctx.arc(x,y,3.5,0,2*Math.PI); ctx.fillStyle = accent; ctx.fill();
+  }
+  ctx.fillStyle = lab; ctx.font = '600 11px "Microsoft YaHei",sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(let i=0;i<n;i++){
+    const a = -Math.PI/2 + i*2*Math.PI/n;
+    const x = cx + (R+20)*Math.cos(a), y = cy + (R+20)*Math.sin(a);
+    ctx.fillText(labels[i], x, y);
+  }
+}
+
+
+/* ───────── 破产 ───────── */
+
+export function showRuin(title, sub, txt){
+  state.over = true;
+  countSettle();
+  /* v1.4.0：破产也给少量钻石，避免挫败感 */
+  const _g = awardGems(0, state.day, state.difficulty);
+  const newlyAch = checkAchievements(0);
+  const achLine = newlyAch.length
+    ? `<div class="ach-line">🏅 新解锁：${newlyAch.map(a=>`<span class="ach-chip">${a.icon} ${a.name}</span>`).join('')}</div>`
+    : '';
+  const inner = $('settleInner');
+  if(!inner) return;
+  inner.innerHTML = `
+    <div class="settle-hero">
+      <div class="settle-eyebrow">GAME OVER · 运营终止</div>
+      <div class="ruin">💥</div>
+      <div class="rank-seal" style="--seal:#FF6B8A"><span style="font-size:20px">💥</span>${esc(title)}</div>
+      <div class="settle-meta">${esc(sub)}</div>
+      <div class="gem-reward show">
+        <span class="gr-ico">💎</span>
+        <span class="gr-txt">安慰奖励</span>
+        <b class="gr-num">${_g}</b>
+        <span class="gr-txt">钻石</span>
+        <span class="gr-total">（共 ${fmtN(mut.saveData.gems || 0)} 💎）</span>
+      </div>
+      ${achLine}
+    </div>
+    <div class="settle-body">
+      <section class="panel">
+        <div class="p-head"><span class="p-idx">01</span><span class="p-title">运营终局</span></div>
+        <div class="score-note" style="font-size:12.5px;line-height:2;color:var(--ink-2)">
+          ${esc(txt)}<br><br>
+          坚持了 <b>${state.day}</b> 天 · 最终资金 <b>${fmtM(state.coins)}</b> · 欠款 <b>${fmtM(state.debt)}</b>
+        </div>
+      </section>
+    </div>
+    <div class="settle-actions">
+      <button class="btn primary" id="ruinHome">🔄 重新开始</button>
+    </div>
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.4.0</div>`;
+  $('game').style.display = 'none';
+  $('home').style.display = 'none';
+  $('settle').classList.add('show');
+  const b = $('ruinHome');
+  if(b) b.onclick = ()=>location.reload();
+  saveGame();
+  renderSaveBox();
+}
+
+
+export function prepareCapture(el){
+  /* 临时修复：去掉 overlay 毛玻璃/半透明背景（防灰蒙）；大评分改实色（html2canvas 不支持 background-clip:text） */
+  const saved = [];
+  const ov = el.closest ? el.closest('.overlay') : null;
+  const bs = el.querySelector ? el.querySelector('.bigscore') : null;
+  if(ov){ saved.push([ov,'backdropFilter',ov.style.backdropFilter],[ov,'background',ov.style.background]); ov.style.backdropFilter='none'; ov.style.background='transparent'; }
+  if(bs){ saved.push([bs,'color',bs.style.color],[bs,'webkitTextFillColor',bs.style.webkitTextFillColor],[bs,'backgroundImage',bs.style.backgroundImage],[bs,'animation',bs.style.animation],[bs,'transform',bs.style.transform],[bs,'fontSize',bs.style.fontSize]);
+    bs.style.color='#FF5A1F'; bs.style.webkitTextFillColor='#FF5A1F'; bs.style.backgroundImage='none';
+    bs.style.animation='none'; bs.style.transform='none'; bs.style.fontSize='56px'; }  // 禁用入场动画防 scale 中间态，强制大字号
+  saved.push([el,'animation',el.style.animation]); el.style.animation='none';
+  saved.push([el,'maxHeight',el.style.maxHeight],[el,'overflow',el.style.overflow]);
+  el.style.maxHeight='none'; el.style.overflow='visible';   // 长截图：展开全高，避免移动端截不全
+  return ()=>saved.forEach(([e,k,v])=>{ e.style[k]=v; });    // 截图完成/失败后必须调用恢复
+}
+
+export function renderPanelCanvas(el){
+  const bg = document.body.classList.contains('theme-light') ? '#e6ebf7' : '#12122b';
+  const fullH = Math.max(el.scrollHeight||0, el.offsetHeight||0) + 40;
+  return html2canvas(el,{backgroundColor:bg, scale:2, useCORS:true, height:fullH, windowHeight:fullH});
+}
+
+export function downloadPNG(canvas, fname){
+  const a=document.createElement('a'); a.download=fname; a.href=canvas.toDataURL('image/png'); a.click();
+}
+
+export function animateNum(node, from, to, dur, fmt){
+  if(!node) return;
+  const t0 = performance.now();
+  function step(t){
+    const p = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    node.textContent = fmt(from + (to - from) * e);
+    if(p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+
+/* 破产页：v1.2.3 视觉 */
+
+export function showCurtain(label){
+  const c = $('curtain');
+  if(!c) return;
+  c.classList.add('show');
+  const t = $('curTitle'); if(t) t.textContent = '正在执行今日行程';
+  const s = $('curSub');   if(s) s.textContent = `${label} · 0 / ${state.slotCount}`;
+  const b = $('curBar');   if(b) b.style.width = '0%';
+  const e = $('curEmoji'); if(e) e.textContent = '🎬';
+  const sp = $('curSpeed'); if(sp) sp.textContent = '⏩ ' + mut.execSpeed + '×';
+  const sk = $('curSkip');  if(sk) sk.textContent = '⏭ 跳过动画';
+  if(sp) sp.onclick = cycleExecSpeed;
+  if(sk) sk.onclick = skipDay;
+}
+
+
+export function hideCurtain(){
+  const c = $('curtain');
+  if(c) c.classList.remove('show');
+}
+
+
+export function curtainProgress(emoji, title, done, total){
+  const e = $('curEmoji'); if(e && emoji) e.textContent = emoji;
+  const t = $('curTitle'); if(t && title) t.textContent = title;
+  const pct = total ? done/total : 0;
+  const b = $('curBar'); if(b) b.style.width = (pct*100).toFixed(1)+'%';
+  const bar = $('execBar'); if(bar) bar.style.width = (pct*100).toFixed(1)+'%';
+  const pc = $('execPct');  if(pc) pc.textContent = Math.round(pct*100)+'%';
+  const s = $('curSub'); if(s) s.textContent = `DAY ${String(state.day).padStart(2,'0')} · ${done} / ${total}`;
+  const sp = $('curSpeed'); if(sp) sp.textContent = '⏩ ' + mut.execSpeed + '×';
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   v1.6.0 · 竹林幽语 粒子层
+   替换 initSparks：默认走原霓虹粒子，data-skin="zhulin" 时走水墨粒子
+   保证同一时刻只有一个 raf 循环，不会互相 clearRect
+   ══════════════════════════════════════════════════════════════ */
+export function initSparks(){
+  const cv = $('sparkCanvas');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  let W=0, H=0, parts=[], raf=0;
+  /* 水墨专用容器 */
+  let zLeaves=[], zMotes=[], zBirds=[], zInks=[];
+  let zBirdTimer=0, zInkTimer=0, zSeeded=false;
+  const TAU = Math.PI*2;
+  const rnd = (a,b)=>a+Math.random()*(b-a);
+
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio||1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W*dpr; cv.height = H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    zSeeded = false;   // 尺寸变化后重新播种水墨粒子
+  }
+
+  /* ── 霓虹原逻辑 ── */
+  function spawn(){
+    return {
+      x: Math.random()*W, y: H + Math.random()*80,
+      vy: -.18 - Math.random()*.55, vx: (Math.random()-.5)*.28,
+      r: .7 + Math.random()*1.9, a: .16 + Math.random()*.5,
+      hue: Math.random()<.5 ? 328 : 176, tw: Math.random()*Math.PI*2
+    };
+  }
+
+  /* ── 水墨粒子 ── */
+  function zSeed(){
+    zLeaves = Array.from({length: W<640?34:58}, ()=>zLeaf(true));
+    zMotes  = Array.from({length: W<640?26:48}, ()=>zMote(true));
+    zBirds = []; zInks = [];
+    zBirdTimer = rnd(60, 160);
+    zInkTimer  = rnd(40, 110);
+    zSeeded = true;
+  }
+  function zLeaf(init){
+    return {
+      x: rnd(-60, W+60), y: init ? rnd(-40,H) : rnd(-90,-20),
+      len: rnd(9,21), wid: rnd(2.2,4.6),
+      rot: rnd(0,TAU), vr: rnd(-0.016,0.016),
+      vy: rnd(0.22,0.62),
+      sway: rnd(0.006,0.019), swayPh: rnd(0,TAU), swayAmp: rnd(7,23),
+      alpha: rnd(0.22,0.58),
+      tone: Math.random()<0.72 ? 'green' : 'ink',
+      flip: rnd(0,TAU), vflip: rnd(0.008,0.024)
+    };
+  }
+  function zMote(init){
+    return {
+      x: rnd(0,W), y: init ? rnd(0,H) : rnd(H*0.3,H+30),
+      r: rnd(0.7,2.5), vy: rnd(-0.34,-0.10), vx: rnd(-0.16,0.16),
+      ph: rnd(0,TAU), vph: rnd(0.010,0.030), alpha: rnd(0.14,0.52)
+    };
+  }
+  function zBird(){
+    const left = Math.random()<0.5;
+    const b = {
+      x: left ? -70 : W+70, y: rnd(H*0.12,H*0.52),
+      vx: (left?1:-1)*rnd(0.72,1.45), size: rnd(5,10.5),
+      flap: rnd(0,TAU), vflap: rnd(0.10,0.17), alpha: rnd(0.28,0.62)
+    };
+    // 1/3 概率是贴着山脊的高远鸟群
+    if(Math.random()<0.34){ b.y = rnd(H*0.16,H*0.30); b.size *= rnd(0.6,0.82); b.alpha *= 0.8; }
+    return b;
+  }
+  function zInk(){
+    return {
+      x: rnd(W*0.10,W*0.90), y: rnd(H*0.18,H*0.72),
+      r: rnd(1.4,4.2), grow: rnd(0.10,0.30), alpha: rnd(0.20,0.46),
+      life: 0, max: rnd(52,110), drift: rnd(-0.22,0.22)
+    };
+  }
+  function drawZLeaf(L){
+    const cw = Math.abs(Math.cos(L.flip))*L.wid + 0.6;
+    ctx.save();
+    ctx.translate(L.x, L.y);
+    ctx.rotate(L.rot);
+    ctx.globalAlpha = L.alpha * (0.55 + 0.45*Math.abs(Math.cos(L.flip)));
+    ctx.fillStyle = L.tone==='green' ? 'rgba(61,90,60,1)' : 'rgba(23,27,29,1)';
+    ctx.beginPath();
+    ctx.moveTo(0, -L.len/2);
+    ctx.quadraticCurveTo(cw, -L.len*0.12, 0, L.len/2);
+    ctx.quadraticCurveTo(-cw, -L.len*0.12, 0, -L.len/2);
+    ctx.fill();
+    ctx.globalAlpha *= 0.5;
+    ctx.strokeStyle = 'rgba(246,242,232,.6)';
+    ctx.lineWidth = 0.4;
+    ctx.beginPath(); ctx.moveTo(0,-L.len*0.36); ctx.lineTo(0,L.len*0.34); ctx.stroke();
+    ctx.restore();
+  }
+  function drawZMote(M){
+    const a = M.alpha * (0.42 + 0.58*(0.5+0.5*Math.sin(M.ph)));
+    const g = ctx.createRadialGradient(M.x,M.y,0,M.x,M.y,M.r*3.4);
+    g.addColorStop(0,'rgba(255,252,240,.95)');
+    g.addColorStop(0.45,'rgba(240,232,210,.42)');
+    g.addColorStop(1,'rgba(240,232,210,0)');
+    ctx.globalAlpha = a;
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(M.x,M.y,M.r*3.4,0,TAU); ctx.fill();
+  }
+  function drawZBird(B){
+    const s = B.size;
+    const wing = Math.sin(B.flap)*0.55 + 0.45;
+    ctx.save();
+    ctx.translate(B.x, B.y);
+    ctx.globalAlpha = B.alpha;
+    ctx.strokeStyle = 'rgba(23,27,29,1)';
+    ctx.lineWidth = Math.max(1, s*0.16);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-s, -s*0.34*wing);
+    ctx.quadraticCurveTo(-s*0.42, s*0.20*wing, 0, 0);
+    ctx.quadraticCurveTo(s*0.42, s*0.20*wing, s, -s*0.34*wing);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawZInk(I){
+    const t = I.life/I.max;
+    const rr = I.r + I.grow*I.life*(1-t*0.55);
+    const a = I.alpha*Math.sin(Math.PI*Math.min(1,t))*(1-t*0.3);
+    ctx.globalAlpha = Math.max(0,a);
+    ctx.fillStyle = 'rgba(23,27,29,1)';
+    ctx.beginPath(); ctx.arc(I.x,I.y,rr,0,TAU); ctx.fill();
+    ctx.globalAlpha = Math.max(0, a*0.5);
+    for(let k=0;k<3;k++){
+      const ang = (k/3)*TAU + I.life*0.04;
+      const d = rr*(1.5 + Math.sin(I.life*0.09+k)*0.5);
+      ctx.beginPath(); ctx.arc(I.x+Math.cos(ang)*d, I.y+Math.sin(ang)*d, rr*0.30, 0, TAU); ctx.fill();
+    }
+  }
+
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    const isZL = document.documentElement.getAttribute('data-skin') === 'zhulin';
+
+    if(isZL){
+      if(!zSeeded) zSeed();
+
+      /* 竹叶 */
+      for(let i=0;i<zLeaves.length;i++){
+        const L = zLeaves[i];
+        L.y += L.vy; L.swayPh += L.sway;
+        L.x += Math.sin(L.swayPh)*L.swayAmp*0.030;
+        L.rot += L.vr; L.flip += L.vflip;
+        if(L.y > H+60) zLeaves[i] = zLeaf(false);
+        drawZLeaf(L);
+      }
+      /* 浮尘 */
+      for(let i=0;i<zMotes.length;i++){
+        const M = zMotes[i];
+        M.y += M.vy; M.x += M.vx; M.ph += M.vph;
+        if(M.y < -30) zMotes[i] = zMote(false);
+        drawZMote(M);
+      }
+      /* 飞鸟 */
+      zBirdTimer--;
+      if(zBirdTimer <= 0){
+        zBirdTimer = rnd(210,360);
+        const n = Math.random()<0.45 ? 1 : (Math.random()<0.7 ? 2 : 3);
+        const base = zBird();
+        for(let k=0;k<n;k++){
+          const b = Object.assign({}, base);
+          b.x += (base.vx>0?-1:1)*rnd(8,44)*k;
+          b.y += rnd(-22,22)*k*0.6;
+          b.size *= rnd(0.78,1.0);
+          b.flap += rnd(0,TAU);
+          zBirds.push(b);
+        }
+      }
+      for(let i=zBirds.length-1;i>=0;i--){
+        const B = zBirds[i];
+        B.x += B.vx; B.flap += B.vflap;
+        B.y += Math.sin(B.flap*0.34)*0.20;
+        drawZBird(B);
+        if(B.x < -110 || B.x > W+110) zBirds.splice(i,1);
+      }
+      /* 墨滴 */
+      zInkTimer--;
+      if(zInkTimer <= 0){
+        zInkTimer = rnd(96,190);
+        if(zInks.length < 6) zInks.push(zInk());
+      }
+      for(let i=zInks.length-1;i>=0;i--){
+        const I = zInks[i];
+        I.life++; I.x += I.drift;
+        drawZInk(I);
+        if(I.life > I.max) zInks.splice(i,1);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      /* ── 原霓虹粒子（行为完全不变） ── */
+      const light = document.documentElement.getAttribute('data-tone')==='light';
+      for(let i=0;i<parts.length;i++){
+        const p = parts[i];
+        p.x += p.vx; p.y += p.vy; p.tw += .02;
+        const alpha = p.a * (.62 + .38*Math.sin(p.tw));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fillStyle = light
+          ? `rgba(${p.hue===328?242:110},${p.hue===328?150:190},${p.hue===328?130:180},${alpha*.5})`
+          : `hsla(${p.hue},90%,68%,${alpha})`;
+        ctx.fill();
+        if(p.y < -20 || p.x < -30 || p.x > W+30){ parts[i] = spawn(); parts[i].y = H + 10; }
+      }
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  resize();
+  parts = Array.from({length: W<640?26:52}, ()=>spawn());
+  parts.forEach(p=>{ p.y = Math.random()*H; });
+  window.addEventListener('resize', resize);
+  frame();
+  document.addEventListener('visibilitychange', ()=>{
+    cancelAnimationFrame(raf);
+    if(!document.hidden) frame();
+  });
+}
+

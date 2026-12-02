@@ -1,0 +1,14 @@
+{
+  "name": "tnt-manager-simulator",
+  "version": "1.6.1",
+  "description": "时代少年团 · 经纪人模拟器",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "serve": "node scripts/serve.js",
+    "start": "node scripts/serve.js"
+  },
+  "keywords": ["game", "simulator"],
+  "license": "MIT"
+}

@@ -1,0 +1,179 @@
+/* 12-zhulin.css
+   v1.6.0 竹林幽语：四色体系、六层背景、水墨粒子
+   —— 由 v1.6.1 架构重构从单文件切出，内容与 v1.6.0 逐字节一致 */
+/* ══════════════════════════════════════════════════════════════
+   v1.6.0 · 竹林幽语（zhulin）— 中式水墨武侠 · 超级皮肤
+   竹 / 墨 / 纸 / 朱 四色体系
+   ══════════════════════════════════════════════════════════════ */
+[data-skin="zhulin"]{
+  /* ── 底色：宣纸暖白 ── */
+  --bg:#EDE7D9;  --bg-2:#E2DAC8;
+  --surface:rgba(255,253,245,.62);  --surface-2:rgba(255,253,245,.80);  --surface-3:rgba(255,254,249,.94);
+  --line:rgba(23,27,29,.16);  --line-2:rgba(23,27,29,.30);
+  --ink:#171B1D;  --ink-2:#2C3336;  --ink-3:#4C565A;
+  /* ── 竹绿 / 朱红 ── */
+  --pink:#B23A2A;  --cyan:#5E8058;  --violet:#3D5A3C;
+  --accent:#B23A2A;  --accent-2:#5E8058;
+  --gold:#8FAE86;  --ok:#5E8058;  --bad:#B23A2A;
+  --glow:0 0 30px rgba(94,128,88,.30);
+  --shadow:0 18px 52px rgba(23,27,29,.20);  --shadow-sm:0 8px 24px rgba(23,27,29,.14);
+  /* ── 宋式直角 ── */
+  --r-lg:10px;  --r-md:6px;  --r-sm:3px;  --blur:14px;
+  /* ── 水墨晕染替代霓虹光斑 ── */
+  --blob-1:#D8CFB8;  --blob-1-pos:38% 42%;  --blob-2:#C6C9BC;  --blob-3:#DCD4C0;  --blob-4:#BFC4B6;
+  --beam-1:rgba(178,58,42,.55);  --beam-2:rgba(94,128,88,.50);  --beam-3:rgba(44,51,54,.45);
+  --title-grad:linear-gradient(100deg,#0B0D0E 0%,#2C3336 24%,#B23A2A 48%,#3D5A3C 72%,#0B0D0E 100%);
+  --glow-color:rgba(94,128,88,.26);
+  --grid-color:rgba(23,27,29,.030);
+  --grain-opacity:.042;  --blob-blur:100px;  --blob-opacity:0;
+  /* ── 纸纹：细密纤维 ── */
+  --skin-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23p)' opacity='.52'/%3E%3C/svg%3E");
+  --skin-pattern-size:320px 320px;
+  --skin-pattern-opacity:.30;
+  --skin-pattern-blend:multiply;
+  color-scheme:light;
+}
+
+/* ── 关掉霓虹光斑与追光：水墨不需要光束 ── */
+[data-skin="zhulin"] .blob,
+[data-skin="zhulin"] .beam{display:none;}
+
+/* ── 水墨背景舞台（只在本皮肤显示） ── */
+#zlinBg{display:none;}
+[data-skin="zhulin"] #zlinBg{
+  display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  /* 亮宣纸渐变底：主文件 body 只有纯色 #EDE7D9，水墨图叠上去会整体发灰。
+     demo 里这层是 #stage 的 radial-gradient，必须一并带上。 */
+  background:radial-gradient(120% 80% at 50% 0%,#FBF7EE 0%,#F3EEE2 34%,#EDE7D9 62%,#E4DCCC 100%);
+}
+
+/* 层1 · 远山云海 */
+.zl-mtn{
+  position:absolute;inset:0;
+  background-repeat:no-repeat;background-position:center 58%;background-size:118% auto;
+  opacity:.62;
+  filter:contrast(.96) brightness(1.06) saturate(.85);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 78%,rgba(0,0,0,.35) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 78%,rgba(0,0,0,.35) 100%);
+  animation:zlMtn 26s var(--ease) infinite;
+}
+@keyframes zlMtn{
+  0%  {transform:scale(1.02)  translate3d(0.8%,0.6%,0);   filter:contrast(.94) brightness(1.08) saturate(.85);}
+  33% {transform:scale(1.075) translate3d(-1.6%,-2.2%,0); filter:contrast(1.04) brightness(1.14) saturate(.88);}
+  66% {transform:scale(1.035) translate3d(-0.6%,1.4%,0);  filter:contrast(.97) brightness(1.08) saturate(.83);}
+  100%{transform:scale(1.02)  translate3d(0.8%,0.6%,0);   filter:contrast(.94) brightness(1.08) saturate(.85);}
+}
+
+/* 层2 · 云海三层反向漂移 */
+.zl-fog{
+  position:absolute;left:-25%;width:150%;height:64%;
+  mix-blend-mode:screen;
+  background:radial-gradient(60% 100% at 50% 50%,
+    rgba(255,255,252,.86) 0%,rgba(250,248,240,.44) 44%,transparent 76%);
+  filter:blur(14px);
+}
+.zl-fog.f1{top:34%;animation:zlFog1 46s linear infinite;}
+.zl-fog.f2{top:46%;height:52%;opacity:.72;
+  background:radial-gradient(52% 100% at 50% 50%,
+    rgba(255,255,250,.72) 0%,rgba(246,244,236,.34) 50%,transparent 78%);
+  animation:zlFog2 62s linear infinite reverse;}
+.zl-fog.f3{top:56%;height:44%;opacity:.46;filter:blur(24px);animation:zlFog1 78s linear infinite;}
+@keyframes zlFog1{
+  0%{transform:translate3d(-9%,0,0) scaleY(1);}
+  50%{transform:translate3d(6%,-2.2%,0) scaleY(1.08);}
+  100%{transform:translate3d(-9%,0,0) scaleY(1);}
+}
+@keyframes zlFog2{
+  0%{transform:translate3d(11%,1%,0) scaleY(1.05);}
+  50%{transform:translate3d(-7%,-3%,0) scaleY(.96);}
+  100%{transform:translate3d(11%,1%,0) scaleY(1.05);}
+}
+
+/* 层3 · 密林剪影 */
+.zl-forest{
+  position:absolute;inset:0;
+  background-repeat:no-repeat;background-position:center 100%;background-size:cover;
+  opacity:.22;filter:blur(.5px) brightness(1.1) contrast(1.04) saturate(.8);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 30%,#000 74%,rgba(0,0,0,.5) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 30%,#000 74%,rgba(0,0,0,.5) 100%);
+  animation:zlForest 26s ease-in-out infinite;
+}
+@keyframes zlForest{
+  0%,100%{transform:translate3d(0,0,0) scale(1.02);}
+  50%{transform:translate3d(-1.6%,0,0) scale(1.06);}
+}
+
+/* 层4 · 月晕 */
+.zl-moon{
+  position:absolute;right:12%;top:9%;width:min(26vw,300px);height:min(26vw,300px);
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  mix-blend-mode:screen;opacity:.66;filter:blur(.6px);
+  mask-image:radial-gradient(circle at 50% 50%,#000 20%,rgba(0,0,0,.5) 50%,transparent 74%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 20%,rgba(0,0,0,.5) 50%,transparent 74%);
+  animation:zlMoon 7.5s ease-in-out infinite;
+}
+@keyframes zlMoon{
+  0%{opacity:.46;transform:scale(.95) rotate(0deg);}
+  28%{opacity:.82;transform:scale(1.06) rotate(2deg);}
+  55%{opacity:.58;transform:scale(1) rotate(-1.5deg);}
+  78%{opacity:.88;transform:scale(1.09) rotate(1deg);}
+  100%{opacity:.46;transform:scale(.95) rotate(0deg);}
+}
+
+/* 层5 · 竹枝（素材已带椭圆羽化，无需 blend） */
+.zl-bam{
+  position:absolute;background-repeat:no-repeat;background-size:contain;
+  will-change:transform;pointer-events:none;
+}
+.zl-bam.b1{
+  left:-14%;bottom:-12%;width:min(34vw,470px);height:82%;background-position:left bottom;
+  opacity:.62;transform-origin:100% 100%;
+  animation:zlBamL 11s ease-in-out infinite;
+  filter:drop-shadow(2px 0 3px rgba(23,27,29,.08));
+}
+.zl-bam.b2{
+  right:-18%;top:-18%;width:min(30vw,410px);height:74%;background-position:right top;
+  opacity:.52;transform-origin:0% 0%;
+  animation:zlBamR 13.5s ease-in-out infinite;
+  filter:drop-shadow(-2px 0 3px rgba(23,27,29,.06));
+}
+.zl-bam.b3{
+  right:4%;bottom:-24%;width:min(22vw,310px);height:52%;background-position:right bottom;
+  opacity:.34;animation:zlBamL 16s ease-in-out infinite reverse;
+}
+@keyframes zlBamL{
+  0%,100%{transform:rotate(-.7deg) translate3d(0,0,0);}
+  33%{transform:rotate(.5deg) translate3d(.5%,-.4%,0);}
+  66%{transform:rotate(-.35deg) translate3d(-.3%,.3%,0);}
+}
+@keyframes zlBamR{
+  0%,100%{transform:scaleY(-1) rotate(4deg) translate3d(0,0,0);}
+  40%{transform:scaleY(-1) rotate(5.2deg) translate3d(-.6%,.5%,0);}
+  70%{transform:scaleY(-1) rotate(3.3deg) translate3d(.4%,-.3%,0);}
+}
+
+/* 层6 · 墨点偶落 */
+.zl-blot{
+  position:absolute;background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:0;pointer-events:none;
+  mask-image:radial-gradient(circle at 50% 50%,#000 30%,rgba(0,0,0,.55) 62%,transparent 82%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 30%,rgba(0,0,0,.55) 62%,transparent 82%);
+}
+.zl-blot.i1{left:-9%;top:52%;width:min(34vw,430px);height:min(34vw,430px);animation:zlInk 17s ease-out infinite;}
+.zl-blot.i2{right:-6%;bottom:-10%;width:min(28vw,360px);height:min(28vw,360px);animation:zlInk 23s ease-out infinite 7s;}
+@keyframes zlInk{
+  0%{opacity:0;transform:scale(.55) rotate(-8deg);}
+  6%{opacity:.20;transform:scale(.86) rotate(-4deg);}
+  13%{opacity:.13;transform:scale(1) rotate(0deg);}
+  26%{opacity:.055;transform:scale(1.06) rotate(2deg);}
+  40%,100%{opacity:0;transform:scale(1.1) rotate(3deg);}
+}
+
+/* ── 朱红印章 ── */
+.zl-seal{
+  display:inline-block;width:38px;height:38px;
+  background-repeat:no-repeat;background-size:contain;
+  opacity:.74;transform:rotate(-6deg);
+  filter:contrast(1.5) saturate(1.6) brightness(.9);
+}
+

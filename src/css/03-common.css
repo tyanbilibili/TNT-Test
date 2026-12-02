@@ -1,0 +1,76 @@
+/* 03-common.css
+   通用组件：按钮、卡片、进度条、徽章
+   —— 由 v1.6.1 架构重构从单文件切出，内容与 v1.6.0 逐字节一致 */
+/* ════════════ 通用组件 ════════════ */
+#app{position:relative;z-index:2;}
+
+.btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 22px;border-radius:999px;font-size:14px;font-weight:700;letter-spacing:.02em;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+  transition:transform .22s var(--ease-back), background .25s, box-shadow .25s, border-color .25s;
+  white-space:nowrap;overflow:hidden;
+}
+.btn:hover{transform:translateY(-2px);border-color:var(--line-2);}
+.btn:active{transform:translateY(0) scale(.98);}
+.btn.primary{
+  background:linear-gradient(120deg,var(--pink),var(--violet) 55%,var(--cyan));
+  background-size:180% 180%;color:#fff;border:none;
+  box-shadow:0 10px 30px rgba(255,77,157,.30);
+  animation:gradShift 7s var(--ease) infinite;
+}
+.btn.primary:hover{box-shadow:0 14px 40px rgba(255,77,157,.42);}
+[data-tone="light"] .btn.primary{background:linear-gradient(120deg,#F2786A,#E8907F 50%,#F0A878);box-shadow:0 12px 28px rgba(242,120,106,.32);}
+.btn.ghost{background:transparent;}
+.btn:disabled{opacity:.38;cursor:not-allowed;transform:none!important;box-shadow:none;animation:none;filter:grayscale(.5);}
+@keyframes gradShift{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+
+.panel{
+  position:relative;border-radius:var(--r-lg);overflow:hidden;
+  background:var(--surface);
+  border:1px solid var(--line);
+  backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));
+  box-shadow:var(--shadow-sm);
+}
+[data-tone="light"] .panel{background:var(--surface);box-shadow:var(--shadow-sm);}
+/* 面板顶沿一道极慢的呼吸光，避免整块面板死板 */
+.panel::after{content:'';position:absolute;left:0;right:0;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent),transparent 40%),transparent);
+  opacity:.35;animation:edgeBreath 7s ease-in-out infinite;}
+.panel:nth-child(2n)::after{animation-delay:-2.2s;}
+.panel:nth-child(3n)::after{animation-delay:-4.4s;}
+@keyframes edgeBreath{0%,100%{opacity:.12;transform:scaleX(.55);}50%{opacity:.6;transform:scaleX(1);}}
+
+.p-head{display:flex;align-items:center;gap:9px;padding:16px 18px 12px;}
+.p-head .p-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:.1em;}
+.p-head .p-title{font-size:14px;font-weight:800;letter-spacing:.03em;}
+.p-head .p-meta{margin-left:auto;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.04em;}
+
+.chip{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 8px;border-radius:7px;font-size:11px;font-weight:700;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);
+  transition:all .2s;
+}
+.chip.up{color:var(--ok);background:rgba(79,227,163,.10);border-color:rgba(79,227,163,.22);}
+.chip.down{color:var(--bad);background:rgba(255,107,138,.10);border-color:rgba(255,107,138,.22);}
+[data-tone="light"] .chip.up{color:#2E8E68;background:rgba(65,181,137,.12);border-color:rgba(65,181,137,.25);}
+[data-tone="light"] .chip.down{color:#C4506A;background:rgba(222,95,120,.10);border-color:rgba(222,95,120,.24);}
+
+.bar{position:relative;height:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;}
+[data-tone="light"] .bar{background:rgba(160,120,100,.14);}
+.bar > i{display:block;height:100%;border-radius:99px;transition:width .8s var(--ease);}
+.bar > i.b-stam{background:linear-gradient(90deg,#3FD4C4,#38E8E0);}
+.bar > i.b-mood{background:linear-gradient(90deg,#FF9F5A,#FFD166);}
+.bar > i.b-skill{background:linear-gradient(90deg,#9B6BFF,#C89BFF);}
+.bar > i.b-fame{background:linear-gradient(90deg,#FF4D9D,#FF8FC4);}
+[data-tone="light"] .bar > i.b-stam{background:linear-gradient(90deg,#5EBFB6,#8FD9D2);}
+[data-tone="light"] .bar > i.b-mood{background:linear-gradient(90deg,#F0A878,#F7C99B);}
+[data-tone="light"] .bar > i.b-skill{background:linear-gradient(90deg,#9C86E0,#BFB0EC);}
+[data-tone="light"] .bar > i.b-fame{background:linear-gradient(90deg,#F2786A,#F5A397);}
+
+/* 入场通用 */
+.fade-up{animation:fadeUp .62s var(--ease) both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+.pop{animation:popIn .5s var(--ease-back) both;}
+@keyframes popIn{from{opacity:0;transform:scale(.9);}to{opacity:1;transform:scale(1);}}

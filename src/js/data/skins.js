@@ -1,0 +1,29 @@
+/* data/skins.js
+   皮肤表
+   —— v1.6.1 架构重构从单文件拆出，逻辑与 v1.6.0 一致
+*/
+/* ===== 主题 / 难度控制（v1.0.1） ===== */
+/* ═══════ v1.4.0 皮肤系统 ═══════
+   每套皮肤声明固定的明暗（tone），选中皮肤即同时切换配色与明暗。
+   data-skin 承载该皮肤的变量覆盖，data-tone 供所有「浅色微调」规则复用。 */
+export const SKINS = [
+  { id:'neon',    name:'舞台霓虹', emoji:'🌙', price:0,   tone:'dark',  desc:'粉紫青霓虹 · 暗底',  tag:'免费',
+    pv:{ bg:'#0A0712', bg2:'#120C1F', ink:'#F3EEFB', accent:'#FF4D9D', accent2:'#38E8E0', sub:'#7C7194' } },
+  { id:'cream',   name:'温柔奶油', emoji:'🍰', price:0,   tone:'light', desc:'米白暖调 · 浅底',    tag:'免费',
+    pv:{ bg:'#FCF6EF', bg2:'#F6EDE4', ink:'#3E2F35', accent:'#F2786A', accent2:'#5EBFB6', sub:'#A9969E' } },
+  { id:'sakura',  name:'樱花季',   emoji:'🌸', price:150, tone:'light', desc:'樱粉豆沙 · 柔光',    tag:'',
+    pv:{ bg:'#FDF5F3', bg2:'#F8EAE6', ink:'#4A3038', accent:'#E86B8C', accent2:'#8BBFB2', sub:'#B08E97' } },
+  { id:'ocean',   name:'深海电台', emoji:'🌊', price:150, tone:'dark',  desc:'靛蓝青绿 · 冷调',    tag:'',
+    pv:{ bg:'#060D1A', bg2:'#0C1828', ink:'#E6F1FB', accent:'#3EC9D6', accent2:'#6E8FDC', sub:'#6B7F99' } },
+  { id:'autumn',  name:'秋日丝绒', emoji:'🍂', price:150, tone:'dark',  desc:'焦糖酒红 · 暖调',    tag:'',
+    pv:{ bg:'#150C0B', bg2:'#221311', ink:'#F7EBDD', accent:'#D9713C', accent2:'#C4596E', sub:'#8E7566' } },
+  { id:'cyber',   name:'赛博舞台', emoji:'⚡', price:150, tone:'dark',  desc:'酸性绿电紫 · 高对比', tag:'',
+    pv:{ bg:'#05070E', bg2:'#0B1020', ink:'#EAFBFF', accent:'#5CFFB0', accent2:'#A56BFF', sub:'#67738F' } },
+  { id:'guofeng', name:'赛博国风', emoji:'🏮', price:150, tone:'dark',  desc:'朱红描金 · 暗底',    tag:'',
+    pv:{ bg:'#120A0A', bg2:'#1E1010', ink:'#FBF2E2', accent:'#D9452F', accent2:'#E0B44A', sub:'#9C8375' } },
+  /* v1.6.0 竹林幽语：限定超级皮肤，只能从幽篁卡池获得（price 设为 0 表示不可直接购买） */
+  { id:'zhulin',  name:'竹林幽语', emoji:'🎋', price:0,   tone:'light', desc:'水墨国风 · 竹墨纸朱', tag:'限定 · 卡池', gachaOnly:true,
+    pv:{ bg:'#EDE7D9', bg2:'#E2DAC8', ink:'#171B1D', accent:'#B23A2A', accent2:'#5E8058', sub:'#4C565A' } },
+];
+
+export const SKIN_BY_ID = SKINS.reduce((o,k)=>{ o[k.id]=k; return o; }, {});

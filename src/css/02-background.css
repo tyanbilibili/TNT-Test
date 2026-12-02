@@ -1,0 +1,58 @@
+/* 02-background.css
+   背景层：光斑 / 追光 / 网格 / 噪点 / 皮肤纹理
+   —— 由 v1.6.1 架构重构从单文件切出，内容与 v1.6.0 逐字节一致 */
+/* ════════════ 背景层 ════════════ */
+.bg-layer{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+.blob{position:absolute;border-radius:50%;filter:blur(var(--blob-blur));opacity:var(--blob-opacity);will-change:transform;}
+.blob.b1{width:56vw;height:56vw;left:-14vw;top:-20vw;
+  background:radial-gradient(circle at var(--blob-1-pos), var(--blob-1), transparent 68%);
+  animation:drift1 26s var(--ease) infinite alternate;}
+.blob.b2{width:48vw;height:48vw;right:-12vw;top:-8vw;
+  background:radial-gradient(circle at 50% 50%, var(--blob-2), transparent 68%);
+  animation:drift2 31s var(--ease) infinite alternate;}
+.blob.b3{width:44vw;height:44vw;left:32vw;bottom:-24vw;
+  background:radial-gradient(circle at 50% 50%, var(--blob-3), transparent 70%);
+  animation:drift3 24s var(--ease) infinite alternate;}
+.blob.b4{width:32vw;height:32vw;right:14vw;bottom:-14vw;opacity:.42;
+  background:radial-gradient(circle at 50% 50%, var(--blob-4), transparent 70%);
+  animation:drift1 35s var(--ease) infinite alternate-reverse;}
+
+.grid-veil{position:absolute;inset:0;opacity:.5;
+  background-image:linear-gradient(var(--grid-color) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--grid-color) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 90% 70% at 50% 30%, #000 20%, transparent 78%);}
+[data-tone="light"] .grid-veil{opacity:.55;}
+
+.grain{position:absolute;inset:-50%;opacity:var(--grain-opacity);mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grainShift 8s steps(6) infinite;}
+
+@keyframes drift1{0%{transform:translate3d(0,0,0) scale(1);}100%{transform:translate3d(6vw,7vh,0) scale(1.14);}}
+@keyframes drift2{0%{transform:translate3d(0,0,0) scale(1.06);}100%{transform:translate3d(-7vw,9vh,0) scale(.94);}}
+@keyframes drift3{0%{transform:translate3d(0,0,0) scale(.96);}100%{transform:translate3d(5vw,-8vh,0) scale(1.18);}}
+@keyframes grainShift{0%{transform:translate(0,0);}20%{transform:translate(-4%,3%);}
+  40%{transform:translate(3%,-5%);}60%{transform:translate(-6%,-2%);}
+  80%{transform:translate(5%,4%);}100%{transform:translate(0,0);}}
+
+#sparkCanvas{position:fixed;inset:0;z-index:1;pointer-events:none;}
+
+/* 舞台追光：三条斜向光束缓慢巡视，保证画面任何时刻都在变化 */
+.beam{position:absolute;top:-40%;height:180%;width:26vw;
+  mix-blend-mode:screen;opacity:.16;filter:blur(28px);
+  background:linear-gradient(90deg,transparent,var(--beam-1),transparent);
+  transform:rotate(14deg);will-change:transform,opacity;}
+.beam.k1{left:-30vw;animation:beamSweep 17s var(--ease) infinite;}
+.beam.k2{left:-30vw;animation:beamSweep 23s var(--ease) 4s infinite;
+  background:linear-gradient(90deg,transparent,var(--beam-2),transparent);}
+.beam.k3{left:-30vw;animation:beamSweep 29s var(--ease) 9s infinite;
+  background:linear-gradient(90deg,transparent,var(--beam-3),transparent);opacity:.13;}
+[data-tone="light"] .beam{mix-blend-mode:multiply;opacity:.12;filter:blur(36px);}
+[data-tone="light"] .beam.k3{opacity:.1;}
+@keyframes beamSweep{
+  0%{transform:translateX(0) rotate(14deg) scaleY(.9);opacity:0;}
+  12%{opacity:var(--bop,.16);}
+  50%{transform:translateX(95vw) rotate(14deg) scaleY(1.1);opacity:var(--bop,.16);}
+  88%{opacity:var(--bop,.16);}
+  100%{transform:translateX(190vw) rotate(14deg) scaleY(.9);opacity:0;}
+}

@@ -1,0 +1,217 @@
+/* 13-gacha.css
+   v1.6.0 幽篁卡池界面与抽卡演出
+   —— 由 v1.6.1 架构重构从单文件切出，内容与 v1.6.0 逐字节一致 */
+/* ══════ 卡池界面 ══════ */
+.zl-gacha{display:grid;gap:16px;}
+.zl-banner{
+  position:relative;overflow:hidden;border-radius:var(--r-md);aspect-ratio:16/8.4;
+  background:linear-gradient(168deg,#545B54,#2A302C 62%,#1C201E);
+  border:1px solid rgba(23,27,29,.26);
+  box-shadow:inset 0 0 70px rgba(0,0,0,.5);
+}
+.zl-banner-img{
+  position:absolute;inset:0;background-repeat:no-repeat;background-position:center;background-size:cover;
+  opacity:1;filter:contrast(.98) brightness(1.62) saturate(.72);
+  animation:zlBannerPan 26s ease-in-out infinite alternate;
+}
+@keyframes zlBannerPan{
+  0%{transform:scale(1.04) translate3d(-1%,0,0);}
+  100%{transform:scale(1.13) translate3d(1.5%,-1.6%,0);}
+}
+.zl-banner-glow{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(28% 42% at 84% 22%,rgba(178,58,42,.24),transparent 72%),
+    radial-gradient(38% 58% at 20% 86%,rgba(78,110,74,.26),transparent 74%),
+    linear-gradient(96deg,rgba(10,13,11,.86) 2%,rgba(10,13,11,.52) 34%,rgba(10,13,11,.06) 62%,transparent 84%);
+}
+.zl-banner-glow::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(102deg,transparent 36%,rgba(255,255,240,.16) 50%,transparent 64%);
+  transform:translateX(-120%);animation:zlSweep 7.5s ease-in-out infinite;
+}
+@keyframes zlSweep{
+  0%,58%{transform:translateX(-120%);}
+  78%{transform:translateX(120%);}
+  100%{transform:translateX(120%);}
+}
+.zl-banner-info{
+  position:absolute;left:0;top:0;bottom:0;padding:22px 26px;
+  display:flex;flex-direction:column;justify-content:center;color:#F4EEE0;
+}
+.zl-banner-tag{
+  font-size:10.5px;letter-spacing:.40em;color:#D4533C;margin-bottom:9px;
+  text-shadow:0 0 14px rgba(212,83,60,.6);
+}
+.zl-banner-name{
+  font-size:clamp(25px,3.4vw,38px);font-weight:600;letter-spacing:.14em;margin-bottom:8px;
+  background:linear-gradient(100deg,#FFF9EC,#F2E4C8 40%,#D4533C 68%,#FFF9EC);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  background-size:200% auto;animation:zlSheen 6s linear infinite;
+  filter:drop-shadow(0 2px 12px rgba(0,0,0,.5));
+}
+@keyframes zlSheen{0%{background-position:0% center;}100%{background-position:200% center;}}
+.zl-banner-desc{font-size:12px;letter-spacing:.16em;color:rgba(244,238,224,.66);}
+.zl-rate-box{position:absolute;right:24px;bottom:20px;display:flex;align-items:baseline;gap:6px;}
+.zl-rate-num{
+  font-size:38px;font-weight:600;color:#F6C9B4;line-height:1;
+  text-shadow:0 0 24px rgba(212,83,60,.72);
+}
+.zl-rate-num small{font-size:18px;opacity:.8;}
+.zl-rate-txt{font-size:11px;letter-spacing:.22em;color:rgba(246,201,180,.66);}
+
+.zl-stat-row{
+  display:flex;align-items:center;gap:16px;justify-content:center;
+  padding:13px 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+}
+.zl-stat{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.zl-stat-lb{font-size:11px;letter-spacing:.14em;color:var(--ink-3);}
+.zl-stat-val{font-size:19px;font-weight:600;color:var(--ink);}
+.zl-stat-val.gem{color:var(--accent);}
+
+.zl-btns{display:flex;gap:13px;justify-content:center;}
+.zl-note{text-align:center;font-size:11.5px;line-height:1.9;color:var(--ink-3);}
+.zl-note b{color:var(--accent);}
+
+/* 卷轴主按钮 */
+.zl-scroll-btn{
+  position:relative;border:0;cursor:pointer;padding:15px 54px 16px;border-radius:var(--r);
+  font-family:inherit;font-size:17px;letter-spacing:.28em;color:#FBF5E8;
+  background:linear-gradient(160deg,#C24A36,var(--accent) 50%,#7E2317);
+  box-shadow:0 10px 34px rgba(140,42,30,.36),
+             inset 0 1px 0 rgba(255,214,196,.32),
+             inset 0 -2px 8px rgba(60,12,6,.4);
+  transition:all .38s var(--ease);overflow:hidden;
+}
+.zl-scroll-btn::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(120% 60% at 50% -10%,rgba(255,232,214,.32),transparent 62%),
+    repeating-linear-gradient(92deg,rgba(255,255,255,.05) 0 1px,transparent 1px 7px);
+}
+.zl-scroll-btn::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(102deg,transparent 34%,rgba(255,246,232,.44) 50%,transparent 66%);
+  transform:translateX(-140%);
+}
+.zl-scroll-btn:hover::after{animation:zlGlint 1.05s var(--ease);}
+@keyframes zlGlint{0%{transform:translateX(-140%);}100%{transform:translateX(140%);}}
+.zl-scroll-btn:hover{transform:translateY(-2px);box-shadow:0 16px 44px rgba(140,42,30,.48),inset 0 1px 0 rgba(255,214,196,.4);}
+.zl-scroll-btn:active{transform:translateY(0) scale(.985);}
+.zl-scroll-btn:disabled{opacity:.42;cursor:not-allowed;transform:none!important;}
+.zl-scroll-btn:disabled::after{display:none;}
+
+/* ══════ 抽卡演出 ══════ */
+#zlPullStage{
+  position:fixed;inset:0;z-index:400;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 46%,#14181A,#060808 74%);
+  opacity:0;visibility:hidden;transition:opacity .5s var(--ease),visibility .5s;
+}
+#zlPullStage.show{opacity:1;visibility:visible;}
+#zlPullCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.zl-pull-bg{
+  position:absolute;inset:0;background-repeat:no-repeat;background-position:center;background-size:cover;
+  opacity:0;filter:blur(3px) brightness(.6) contrast(1.2);
+  transition:opacity 1.4s var(--ease),filter 1.4s var(--ease),transform 2.6s var(--ease);
+  transform:scale(1.16);mix-blend-mode:screen;
+}
+#zlPullStage.reveal .zl-pull-bg{opacity:.42;filter:blur(0) brightness(.9) contrast(1.1);transform:scale(1.04);}
+.zl-pull-ink{
+  position:absolute;inset:0;
+  background-repeat:no-repeat;background-position:center;background-size:min(120vw,1200px) auto;
+  mix-blend-mode:screen;opacity:0;filter:invert(1) contrast(1.5);
+}
+#zlPullStage.burst .zl-pull-ink{animation:zlInkBurst 1.5s var(--ease) forwards;}
+@keyframes zlInkBurst{
+  0%{opacity:0;transform:scale(.15) rotate(-14deg);}
+  22%{opacity:.92;transform:scale(.72) rotate(-4deg);}
+  52%{opacity:.62;transform:scale(1.06) rotate(2deg);}
+  100%{opacity:0;transform:scale(1.5) rotate(5deg);}
+}
+.zl-pull-result{
+  position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:26px;
+  opacity:0;transform:translateY(22px) scale(.96);
+  transition:opacity .7s var(--ease),transform .8s var(--ease);pointer-events:none;
+}
+#zlPullStage.reveal .zl-pull-result{opacity:1;transform:none;pointer-events:auto;}
+.zl-pr-inner{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:min(94vw,700px);}
+.zl-pr-title{
+  flex:0 0 100%;width:100%;text-align:center;
+  font-size:15px;letter-spacing:.42em;color:rgba(246,240,228,.72);text-indent:.42em;padding-bottom:4px;
+  animation:zlPrTitle .9s var(--ease) both;
+}
+.zl-pr-title b{color:#F0C9A8;font-weight:600;}
+@keyframes zlPrTitle{
+  0%{opacity:0;letter-spacing:.9em;filter:blur(4px);}
+  100%{opacity:1;letter-spacing:.42em;filter:blur(0);}
+}
+.zl-pri-card{
+  width:126px;padding:16px 12px 15px;border-radius:var(--r-md);
+  background:linear-gradient(168deg,rgba(250,246,236,.96),rgba(226,218,200,.9));
+  border:1px solid rgba(250,246,236,.42);text-align:center;position:relative;overflow:hidden;
+  box-shadow:0 14px 40px rgba(0,0,0,.5);animation:zlPriIn .62s var(--ease) both;
+}
+@keyframes zlPriIn{
+  0%{opacity:0;transform:translateY(26px) rotate(-5deg) scale(.86);}
+  100%{opacity:1;transform:none;}
+}
+.zl-pri-card.hit{
+  background:linear-gradient(168deg,#2A1614,#14100D);
+  border:1px solid #D4533C;
+  box-shadow:0 16px 50px rgba(178,58,42,.55),0 0 0 1px rgba(212,83,60,.4);
+}
+.zl-pri-card.hit::before{
+  content:'';position:absolute;inset:-50%;
+  background:conic-gradient(from 0deg,transparent,rgba(212,83,60,.28),transparent 42%);
+  animation:zlPriSpin 3.4s linear infinite;
+}
+@keyframes zlPriSpin{to{transform:rotate(360deg);}}
+.zl-pri-ico{font-size:26px;margin-bottom:8px;position:relative;z-index:2;}
+.zl-pri-card.hit .zl-pri-ico{color:#F6D8B8;text-shadow:0 0 16px rgba(212,83,60,.9),0 0 34px rgba(212,83,60,.5);}
+.zl-pri-nm{font-size:13px;letter-spacing:.1em;color:var(--ink);position:relative;z-index:2;}
+.zl-pri-card.hit .zl-pri-nm{color:#FBEAD8;}
+.zl-pri-tag{font-size:10px;letter-spacing:.16em;margin-top:5px;color:var(--ink-3);position:relative;z-index:2;}
+.zl-pri-card.hit .zl-pri-tag{color:#D4533C;font-weight:600;}
+.zl-pull-skip{
+  position:absolute;right:26px;bottom:22px;z-index:5;
+  font-size:12.5px;letter-spacing:.2em;color:rgba(240,236,226,.5);cursor:pointer;
+  padding:6px 14px;border:1px solid rgba(240,236,226,.18);border-radius:var(--r);
+  transition:all .3s var(--ease);
+}
+.zl-pull-skip:hover{color:rgba(240,236,226,.9);border-color:rgba(240,236,226,.44);}
+.zl-rare-beam{position:absolute;left:50%;top:50%;z-index:2;width:4px;height:4px;pointer-events:none;transform:translate(-50%,-50%);}
+.zl-rare-beam::before{
+  content:'';position:absolute;left:50%;top:50%;width:2px;height:120vh;transform:translate(-50%,-50%);
+  background:linear-gradient(180deg,transparent,rgba(212,83,60,.9),rgba(255,232,200,.94),rgba(212,83,60,.9),transparent);
+  animation:zlBeam 1.5s var(--ease) forwards;filter:blur(1px);
+}
+@keyframes zlBeam{
+  0%{transform:translate(-50%,-50%) scaleY(0) scaleX(14);opacity:0;}
+  40%{opacity:1;}
+  100%{transform:translate(-50%,-50%) scaleY(1) scaleX(1);opacity:0;}
+}
+
+/* ── 皮肤商店里 zhulin 卡片的角标 ── */
+.sk-card[data-skin-card="zhulin"] .sk-pv::after{
+  content:'水 墨';position:absolute;right:8px;bottom:7px;
+  font-size:9.5px;letter-spacing:.22em;color:#B23A2A;
+  padding:2px 6px;border:1px solid rgba(178,58,42,.36);border-radius:2px;
+  background:rgba(250,246,236,.82);
+}
+
+/* ── 卡池入口按钮（首页） ── */
+.zl-gacha-entry{position:relative;overflow:hidden;}
+.zl-gacha-entry::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(102deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%);
+  transform:translateX(-130%);animation:zlEntryGlint 5s ease-in-out infinite;
+}
+@keyframes zlEntryGlint{
+  0%,70%{transform:translateX(-130%);}
+  88%{transform:translateX(130%);}
+  100%{transform:translateX(130%);}
+}
+
+/* ── v1.6.0 修复：canvas 需显式 100% 宽高，否则只有内在尺寸 300x150 ── */
+#sparkCanvas{width:100%;height:100%;display:block;}
+

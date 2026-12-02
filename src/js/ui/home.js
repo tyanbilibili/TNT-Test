@@ -1,0 +1,276 @@
+/* ui/home.js
+   首页：模式、难度、开局、壳层
+   —— v1.6.1 架构重构从单文件拆出，逻辑与 v1.6.0 一致
+*/
+import { mut } from '../core/store.js';
+import { MEMBERS, state } from '../core/store.js';
+import { $, clamp, gRnd, makeRng, seedToText, textToSeed } from '../core/util.js';
+import { MEMBER_DEFS } from '../data/members.js';
+import { DIFF_LABEL, DIFF_RANGES } from '../data/progress.js';
+import { SKINS, SKIN_BY_ID } from '../data/skins.js';
+import { openEncyc } from '../game/event.js';
+import { assignTraits, beginWeek, closeModal, renderAll, resetMarket, resetMembers, rollWeather } from '../game/play.js';
+import { openSaveMgr, renderSaveBox } from '../persist/save.js';
+import { addLog } from './fx.js';
+import { closeSkinShop, openSkinShop } from './skin.js';
+import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
+
+/* 回到主页：放弃本局并刷新 */
+export function backHome(){
+  if(confirm('确定放弃本局游戏并回到主页吗？本局进度将丢失。')) location.reload();
+}
+
+
+export function backToHome(){
+  $('modalRoot').innerHTML='';
+  const h = $('home'); if(h) h.style.display='flex';
+  renderSaveBox();
+}
+
+
+/* 更新公告折叠 */
+export function toggleUpd(){
+  const b = $('updBody'), a = $('updArrow');
+  if(!b) return;
+  const open = b.style.display !== 'none';
+  b.style.display = open ? 'none' : 'block';
+  if(a) a.textContent = open ? '▼' : '▲';
+}
+
+
+/* ================= 启动 ================= */
+/* v1.2.0：首页种子输入 —— seedArg() 读取输入框（留空返回 undefined → 真随机） */
+export function seedArg(){
+  const el = document.getElementById('seedInput');
+  const v = el ? String(el.value||'').trim() : '';
+  return v || undefined;
+}
+
+export function seedRandom(){
+  const el = document.getElementById('seedInput');
+  if(el) el.value = seedToText((Math.random()*0xFFFFFFFF)>>>0);
+}
+
+export function renderHome(){
+  const strip = $('idolStrip');
+  if(strip) strip.innerHTML = MEMBER_DEFS.map((m,i)=>
+    `<span class="idol-pill" style="--mc:${m.color};animation-delay:${(i*0.42).toFixed(2)}s">
+      <span class="dot">${m.emoji}</span>${m.name}</span>`).join('');
+
+  /* v1.2.2：视觉沿用 v1.2.3，模式组合与初始资金一律照抄 v1.2.1 */
+  const modes = [
+    {ico:'🎬', name:'标准模式', featured:true,
+     desc:'团体运营 · <b>30 天</b> · 初始资金 <b>8 万</b> · 每天 <b>7 个档期</b>',
+     meta:['7 名成员','完整养成体验','排满后出预估'],
+     quick:null, go:'开始运营', act:()=>startGame(30, 80000, '标准', seedArg())},
+    {ico:'⚡', name:'团体模式', desc:'<b>10~15 天</b>短局 · 初始资金 <b>6 万</b>',
+     meta:['7 名成员','短局快节奏'],
+     quick:[['10 天',()=>startGame(10, 60000, '团体', seedArg())],
+            ['12 天',()=>startGame(12, 60000, '团体', seedArg())],
+            ['15 天',()=>startGame(15, 60000, '团体', seedArg())],
+            ['无尽',()=>startGame(Infinity, 60000, '无尽', seedArg())]],
+     go:null, act:null},
+    {ico:'🎯', name:'单人特训', desc:'只管理 <b>1 人</b> · 每天 <b>3 个档期</b>',
+     meta:['专注单体养成'],
+     quick:[['标准 30 天',()=>startSolo(30, 40000, '特训·标准', seedArg())],
+            ['10 天',()=>startSolo(10, 30000, '特训·快速', seedArg())],
+            ['12 天',()=>startSolo(12, 30000, '特训·快速', seedArg())],
+            ['15 天',()=>startSolo(15, 30000, '特训·快速', seedArg())],
+            ['无尽',()=>startSolo(Infinity, 30000, '特训·无尽', seedArg())]],
+     go:null, act:null}
+  ];
+  $('modeGrid').classList.add('mode-grid-3');
+  $('modeGrid').innerHTML = modes.map((m,i)=>`
+    <div class="mode-card ${m.featured?'featured':''}" data-i="${i}">
+      <div class="mode-ico">${m.ico}</div>
+      <div class="mode-name">${m.name}</div>
+      <div class="mode-desc">${m.desc}</div>
+      <div class="mode-meta">${m.meta.map(x=>`<span>${x}</span>`).join('')}</div>
+      ${m.quick?`<div class="quickdays">${m.quick.map(([t],j)=>`<button class="qdbtn" data-m="${i}" data-q="${j}">${t}</button>`).join('')}</div>`:''}
+      ${m.go?`<div class="mode-go">${m.go} <span>→</span></div>`:''}
+    </div>`).join('');
+
+  $('modeGrid').querySelectorAll('.mode-card').forEach((card,i)=>{
+    card.addEventListener('mousemove', e=>{
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX-r.left)+'px');
+      card.style.setProperty('--my', (e.clientY-r.top)+'px');
+    });
+    if(modes[i].act) card.addEventListener('click', modes[i].act);
+  });
+  $('modeGrid').querySelectorAll('.qdbtn').forEach(b=>{
+    b.onclick = e=>{
+      e.stopPropagation();
+      const m = modes[+b.dataset.m];
+      if(m && m.quick && m.quick[+b.dataset.q]) m.quick[+b.dataset.q][1]();
+    };
+  });
+
+  renderSoloPicks();
+  renderDiffRow();
+  renderSaveBox();
+
+  /* v1.4.0：首页主题条已替换为「皮肤商店」入口按钮 */
+  const btnSkinHome = $('btnSkinHome');
+  if(btnSkinHome) btnSkinHome.onclick = ()=>openSkinShop();
+  const skbCur = $('skbCur');
+  if(skbCur){
+    const curSkin = SKIN_BY_ID[mut.saveData.skin || 'neon'] || SKINS[0];
+    skbCur.textContent = curSkin.name;
+  }
+  $('seedRand').onclick = seedRandom;
+  $('btnCodexHome').onclick = ()=>openEncyc();
+  const saveMgr = $('btnSaveMgr');
+  if(saveMgr) saveMgr.onclick = ()=>openSaveMgr();
+  const tutBtn = $('btnTut');
+  if(tutBtn) tutBtn.onclick = ()=>showTutorial(true);
+}
+
+export function renderSoloPicks(){
+  const box = $('soloPicks');
+  if(!box) return;
+  box.innerHTML = MEMBER_DEFS.map((m,i)=>
+    `<button class="soloPick ${i===mut.soloPick?'on':''}" style="--mc:${m.color}" data-solo="${i}" title="${m.name}">${m.name}</button>`
+  ).join('');
+  box.querySelectorAll('[data-solo]').forEach(b=>{
+    b.onclick = ()=>{ mut.soloPick = +b.dataset.solo; renderSoloPicks(); };
+  });
+}
+
+
+/* 把数值夹进当前难度的合法区间（与 v1.2.1 setDifficulty 的夹取行为一致） */
+export function clampDiffToRange(d){
+  const cfg = DIFF_RANGES[d];
+  if(!cfg) return;
+  Object.keys(cfg).forEach(k=>{
+    const lo = cfg[k][0], hi = cfg[k][1];
+    const v = state.diff[k];
+    state.diff[k] = (k==='slots'||k==='weatherDays')
+      ? Math.round(Math.min(Math.max(v, lo), hi))
+      : Math.min(Math.max(v, lo), hi);
+  });
+}
+
+export function setDifficulty(d){
+  const prev = state.difficulty;
+  state.difficulty = d;
+  /* v1.2.1 行为：切到非标准难度且确实换了档位时，把参数夹进该难度区间 */
+  if(d!=='标准' && prev!==d) clampDiffToRange(d);
+  renderDiffRow();
+}
+
+export function renderDiffRow(){
+  const box = $('diffRow');
+  if(!box) return;
+  box.innerHTML = ['标准','困难','随心所欲'].map(d=>
+    `<button class="diffbtn ${state.difficulty===d?'on':''}" data-diff="${d}">${d}</button>`
+  ).join('');
+  box.querySelectorAll('[data-diff]').forEach(b=>{
+    b.onclick = ()=>setDifficulty(b.dataset.diff);
+  });
+  renderDiffPanel();
+}
+
+export function renderDiffPanel(){
+  const panel = $('diffPanel');
+  if(!panel) return;
+  if(state.difficulty==='标准'){ panel.style.display='none'; panel.innerHTML=''; return; }
+  panel.style.display = 'block';
+  const cfg = DIFF_RANGES[state.difficulty] || DIFF_RANGES['困难'];
+  const keys = ['stamMult','moodMult','incomeMult','slots','costGrow','weatherDays'];
+  const title = state.difficulty==='困难'
+    ? '⚙️ 难度调节（困难模式专属）'
+    : '⚙️ 难度调节（随心所欲模式 · 范围更广）';
+  const fmtV = (k,v)=> k==='weatherDays' ? v+' 天'
+    : k==='slots' ? v+' 个'
+    : v>=10 ? v.toFixed(0)+'x' : (v>=1 ? v.toFixed(1)+'x' : v.toFixed(2)+'x');
+  panel.innerHTML = `
+    <b class="diff-title">${title}</b>
+    ${keys.map(k=>{
+      const lo = cfg[k][0], hi = cfg[k][1], step = cfg[k][2];
+      return `<div class="diffrow"><span class="dlb">${DIFF_LABEL[k]}</span>
+        <input type="range" data-diffkey="${k}" min="${lo}" max="${hi}" step="${step}" value="${state.diff[k]}">
+        <span class="dval" data-dval="${k}">${fmtV(k, state.diff[k])}</span></div>`;
+    }).join('')}
+    <div class="diffnote">收益倍率最终乘算，作用于演出收入与涨粉；档期次数仅团体模式生效（单人特训固定 3 档）。成本倍率 p：第 y 天开销 = 基础×(1+p×(y-1))；困难封顶 2 倍，随心所欲无上限。</div>`;
+  panel.querySelectorAll('[data-diffkey]').forEach(inp=>{
+    inp.oninput = ()=>{
+      const k = inp.dataset.diffkey;
+      state.diff[k] = (k==='slots'||k==='weatherDays') ? parseInt(inp.value,10) : parseFloat(inp.value);
+      const val = panel.querySelector(`[data-dval="${k}"]`);
+      if(val) val.textContent = fmtV(k, state.diff[k]);
+    };
+  });
+}
+
+
+export function startGame(days, coins, mode, seed){
+  /* v1.2.0：种子挑战——传 seed 则整局随机序列可复现；不传则用真随机种子并记录 */
+  const useSeed = (seed === undefined || seed === null || seed === '') ? ((Math.random()*0xFFFFFFFF)>>>0) : (typeof seed==='number' ? (seed>>>0) : textToSeed(seed));
+  state.seed = useSeed;
+  mut.gameRng = makeRng(useSeed);
+  state.totalDays = days; state.coins = coins; state.mode = mode;
+  state.day = 1; state.debt = 0; state.loanDue = null; state.over = false; state.player = 50;
+  state.slotCount = (state.solo!=null) ? 3 : (state.difficulty==='标准' ? 7 : state.diff.slots);
+  state.noEvt = 0; state.executing = false; state.eventOpen = false;
+  state.slots = Array(state.slotCount).fill(null); state.target = null;
+  state.holdings = {};
+  state.buffs = []; state.stockUp = 0; state.weather = null; state.weatherCountdown = 0;
+  state.infra = {studio:0, dorm:0, record:0, venue:0};
+  state.week = null;   // v1.2.0：周目标由 beginWeek() 在开局生成
+  state.album = {progress:0, releasedDay:null, quality:0};   // v1.2.0：作品发行状态重置
+  state.staff = {assistant:false, doctor:false, pr:false};   // v1.2.0：雇佣团队重置
+  state.track = {loans:0, hospital:0, weeksWon:0, weeksTotal:0, albums:0, maxInfra:0};   // v1.2.0：成就轨迹重置
+  /* v1.5.0：对战状态重置（必须重置，否则上一局用过的对手会残留 → 破坏种子可复现） */
+  state.battle = null;
+  state.battleUsedTeams = [];
+  resetMarket(); resetMembers();   // v1.1.2：运行时状态统一重置（原为两处内联逐字段重置）
+  assignTraits();                  // v1.2.1：每局随机 1~2 个特性（走 gameRng，种子可复现）
+  MEMBERS.forEach(m=>{
+    /* v1.1.0：初始实力/名气显著随机，让每局开局都不一样 */
+    m.skill = clamp(m.baseSkill + (gRnd(15)-7));            // 实力 -7 ~ +7
+    m.fame  = clamp(m.baseFame  + (gRnd(11)-5));            // 名气 -5 ~ +5
+    m.fans  = Math.max(1000, Math.round(m.baseFans * (0.85 + mut.gameRng()*0.30))); // 粉丝 85%~115%
+  });
+  /* v1.2.2：外壳改为 #home / #game 双容器（视觉层），玩法数值不变 */
+  const homeEl = $('home'); if(homeEl) homeEl.style.display = 'none';
+  const gameEl = $('game'); if(gameEl) gameEl.style.display = 'block';
+  $('settle').classList.remove('show');
+  $('log').innerHTML='';
+  addLog('🎉 欢迎成为时代少年团的经纪人！' ,'good');
+  addLog(`📖 ${state.solo!=null?'单人特训·'+MEMBERS[state.solo].name+'：每天 '+state.slotCount+' 个档位':'每天 '+state.slotCount+' 个档期'}：选行动 → 选成员 → 加入流程图，排满后出现🔮预估面板`,'normal');
+  addLog('😴 休息先恢复再结算（15%暴击1.5倍）；演出连排消耗递增、个人训练不递增；无档期成员自动休息（半恢复）','warn');
+  if(state.difficulty!=='标准') addLog(`🔥 ${state.difficulty}模式：体力消耗×${state.diff.stamMult.toFixed(1)} · 心情消耗×${state.diff.moodMult.toFixed(1)} · 收益×${state.diff.incomeMult>=1?state.diff.incomeMult.toFixed(1):state.diff.incomeMult.toFixed(2)} · 每天 ${state.diff.slots} 档`,'warn');
+  addLog('📈 投资市场不占档期，每日波动可随时买卖；收益随实力/名气成长','warn');
+  addLog(`🎲 本局种子：${seedToText(state.seed)}（同种子 + 同操作 = 同结果，可分享比拼）`,'warn');
+  rollWeather(false);
+  beginWeek();   // v1.2.0：生成第 1 周目标
+  renderAll();
+  tutProbe('startGame');   // v1.0.10：新手教程操作探测（用户点击模式卡片后自动下一步）
+}
+
+
+export function startSolo(days, coins, mode, seed){
+  state.solo = mut.soloPick;
+  state.slotCount = 3;
+  startGame(days, coins, mode, seed);
+}
+
+
+
+export function bindShell(){
+  const ov = (id, fn)=>{ const n = $(id); if(n) n.addEventListener('click', e=>{ if(e.target===n) fn(); }); };
+  ov('addOverlay', ()=>closeModal());
+  ov('assetOverlay', ()=>closeModal());
+  ov('codexOverlay', ()=>closeModal());
+  ov('saveOverlay', ()=>closeModal());
+  ov('skinOverlay', ()=>closeSkinShop());
+  ov('tutOverlay', ()=>closeTutorial());
+  ov('confirmOverlay', ()=>closeModal());
+  document.addEventListener('keydown', e=>{
+    if(e.key!=='Escape') return;
+    closeModal();
+    closeTutorial();
+  });
+}
+

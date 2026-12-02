@@ -1,0 +1,122 @@
+/* 01-base.css
+   变量与主题、排版基础、深色(舞台霓虹)/浅色(温柔奶油)
+   —— 由 v1.6.1 架构重构从单文件切出，内容与 v1.6.0 逐字节一致 */
+
+/* ══════════════════════════════════════════════════════════════════
+   时代少年团 · 经纪人模拟器 v1.3.0
+   双主题：dark = 舞台霓虹 / light = 温柔奶油
+   ══════════════════════════════════════════════════════════════════ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+
+/* ───────── 深色：舞台霓虹 ───────── */
+:root{
+  --bg:#0A0712;
+  --bg-2:#120C1F;
+  --surface:rgba(255,255,255,.045);
+  --surface-2:rgba(255,255,255,.082);
+  --surface-3:rgba(255,255,255,.12);
+  --line:rgba(255,255,255,.10);
+  --line-2:rgba(255,255,255,.20);
+  --ink:#F3EEFB;
+  --ink-2:#B6AACE;
+  --ink-3:#7C7194;
+  --pink:#FF4D9D;
+  --cyan:#38E8E0;
+  --violet:#9B6BFF;
+  --accent:#FF4D9D;
+  --accent-2:#38E8E0;
+  --gold:#FFD166;
+  --ok:#4FE3A3;
+  --bad:#FF6B8A;
+  --glow:0 0 42px rgba(255,77,157,.30);
+  --shadow:0 18px 44px rgba(0,0,0,.46);
+  --shadow-sm:0 8px 22px rgba(0,0,0,.34);
+  --r-lg:24px;
+  --r-md:16px;
+  --r-sm:11px;
+  --blur:22px;
+  --ease:cubic-bezier(.22,.9,.24,1);
+  --ease-back:cubic-bezier(.34,1.56,.64,1);
+  --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Bahnschrift","DIN Alternate","SF Mono",ui-monospace,Consolas,monospace;
+  /* ── v1.4.0 装饰变量（默认值 = 舞台霓虹原有硬编码值，视觉不变） ── */
+  --blob-1:#B02BD8;
+  --blob-1-pos:40% 40%;
+  --blob-2:#16607E;
+  --blob-3:#C21F63;
+  --blob-4:#3A2A8F;
+  --beam-1:rgba(255,77,157,.9);
+  --beam-2:rgba(56,232,224,.85);
+  --beam-3:rgba(155,107,255,.8);
+  --title-grad:linear-gradient(100deg,#fff 0%,#FFC7E4 26%,var(--pink) 44%,#B98BFF 62%,var(--cyan) 80%,#fff 100%);
+  --glow-color:rgba(255,77,157,.30);
+  --grid-color:rgba(255,255,255,.026);
+  --grain-opacity:.035;
+  --blob-blur:90px;
+  --blob-opacity:.62;
+  color-scheme:dark;
+}
+
+/* ───────── 浅色：温柔奶油 ───────── */
+[data-tone="light"]{
+  --bg:#FCF6EF;
+  --bg-2:#F6EDE4;
+  --surface:rgba(255,255,255,.72);
+  --surface-2:rgba(255,255,255,.92);
+  --surface-3:#FFFFFF;
+  --line:rgba(168,126,102,.17);
+  --line-2:rgba(168,126,102,.32);
+  --ink:#3E2F35;
+  --ink-2:#7C6871;
+  --ink-3:#A9969E;
+  --pink:#F2786A;
+  --cyan:#5EBFB6;
+  --violet:#9C86E0;
+  --accent:#F2786A;
+  --accent-2:#F0A878;
+  --gold:#E0A83C;
+  --ok:#41B589;
+  --bad:#DE5F78;
+  --glow:0 10px 34px rgba(242,120,106,.20);
+  --shadow:0 20px 48px rgba(186,150,126,.19);
+  --shadow-sm:0 8px 24px rgba(186,150,126,.15);
+  --r-lg:28px;
+  --r-md:18px;
+  --r-sm:12px;
+  --blur:18px;
+  /* ── v1.4.0 装饰变量（温柔奶油原有值） ── */
+  --blob-1:#FFD9CB;
+  --blob-1-pos:50% 50%;
+  --blob-2:#D3ECDF;
+  --blob-3:#FFE3C9;
+  --blob-4:#E6DCF7;
+  --beam-1:rgba(255,190,170,.95);
+  --beam-2:rgba(170,220,205,.9);
+  --beam-3:rgba(210,190,245,.9);
+  --title-grad:linear-gradient(100deg,#5E4038 0%,#F2786A 30%,#E8A05F 52%,#9C86E0 74%,#5EBFB6 92%,#5E4038 100%);
+  --glow-color:rgba(242,120,106,.26);
+  --grid-color:rgba(150,110,90,.05);
+  --grain-opacity:.03;
+  --blob-blur:80px;
+  --blob-opacity:.85;
+  color-scheme:light;
+}
+
+html{ -webkit-text-size-adjust:100%; }
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  transition:background .6s var(--ease), color .4s var(--ease);
+}
+::selection{background:var(--accent);color:#fff;}
+
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;}
+input{font-family:inherit;}
+
+/* 数字统一等宽，避免跳动 */
+.num, .stat-v, .hstat b, .price, .cost-val{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.01em;}
