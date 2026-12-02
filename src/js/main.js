@@ -26,7 +26,7 @@ import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui
 import { initSparks, toast } from './ui/fx.js';
 import { showTutorial, closeTutorial, tutNext, tutPrev } from './ui/tutorial.js';
 import { openGacha, openZlGacha, paintSkinAssets } from './game/gacha.js';
-import { HERO_IMG, HERO_BG } from './data/assets.js';
+import { HERO_IMG, HERO_BG, SKIN_IMG } from './data/assets.js';
 import { clearSlots, executeDay, quickRest } from './game/play.js';
 import { openAssets } from './game/asset.js';
 import { switchEncycTab, toggleEncyc } from './game/event.js';
@@ -76,10 +76,17 @@ function syncZlinStage(){
 /* 晴空 hero 的两张图不进 KEYS（只有它有），单独挂：
    一张是整屏的拱廊背景，一张是站进去的人物立绘。 */
 function paintHeroScene(){
+  /* 首页：整屏拱廊 + 人物 */
   const hall = document.getElementById('shHall');
   if(hall && HERO_BG.skyland) hall.style.backgroundImage = `url("${HERO_BG.skyland}")`;
   const ch = document.getElementById('shChar');
   if(ch && HERO_IMG.skyland) ch.style.backgroundImage = `url("${HERO_IMG.skyland}")`;
+  /* 游戏内：用抽卡横幅那张全景（bg_main）当整屏背景。
+     首页是拱廊（走进去的空镜），游戏内是全景（退后一步看整个世界），
+     两张图各管一段，语义上正好衔接。 */
+  const ghall = document.getElementById('skHall');
+  const main = SKIN_IMG.skyland && SKIN_IMG.skyland.bg_main;
+  if(ghall && main) ghall.style.backgroundImage = `url("${main}")`;
 }
 paintHeroScene();
 onSkinApplied(syncZlinStage);

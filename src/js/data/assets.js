@@ -78,7 +78,7 @@ export const STAGE_MAP = {
     /* 游戏内舞台 */
     skMtn:    'bg_mtn',
     skCloudMid: 'bg_forest',
-    skIsle:   'fig_hero',
+    /* 游戏内整屏背景用 bg_main（抽卡横幅那张全景），由 main.js 单独铺 */
     skHalo:   'fx_moon',
     skSpark:  'fx_ink',
     skRibbon1:'deco',
@@ -87,7 +87,6 @@ export const STAGE_MAP = {
     /* 首页 hero（共用同一批 URL，浏览器直接命中缓存，不增加请求） */
     shMtn:    'bg_mtn',
     shCloud:  'bg_forest',
-    shIsle:   'fig_hero',
     shHalo:   'fx_moon',
     shCrest:  'fx_seal',
     shSpark:  'fx_ink',
@@ -101,10 +100,12 @@ export const HERO_IMG = {
   skyland: new URL('fig_char.webp', new URL('skyland/', BASE)).href,
 };
 
-/** 首页整屏背景（v1.7.1：一点透视的白玉拱廊，替换掉旧的浮空岛贴片） */
+/** 整屏大厅背景（v1.7.1：一点透视的白玉拱廊，替换掉旧的浮空岛贴片）
+    首页与游戏内舞台共用同一张，只是压暗/裁切方式不同。 */
 export const HERO_BG = {
   skyland: new URL('hero_hall.webp', new URL('skyland/', BASE)).href,
 };
+
 
 /* ══════ 卡池演出配色 ══════
    burst() 原先用 pool.id === 'weilu' 判断暖冷两色。同样提成数据。 */

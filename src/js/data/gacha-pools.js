@@ -59,7 +59,7 @@ export const GACHA_POOLS = [
   },
   {
     id:'skyland',
-    name:'晴空卡池',
+    name:'天穹卡池',
     emoji:'🕊️',
     skin:'skyland',
     cost:12, rate:0.04, pity:80,
@@ -68,8 +68,8 @@ export const GACHA_POOLS = [
     badge:'天空限定',
     banner:{
       tag:'天 空 限 定',
-      name:'晴 空 巡 礼',
-      desc:'蔚蓝金辉 · 白羽与浮空岛 · 光之瀑布',
+      name:'行于天穹之下',
+      desc:'蔚蓝金辉 · 白玉拱廊 · 逆光而行',
       accent:'#2E7CF6',
     },
     assets:'skyland',
