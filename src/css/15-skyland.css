@@ -530,800 +530,480 @@
 
 
 /* ══════════════════════════════════════════════════════════════════
-   首页布局骨架
-   不再是一列居中的卡片堆。整体分三带：
-     上  工具行（右对齐，无框）
-     中  左匾 + 右光柱（竖向分区）
-     下  选项行（一条细线区域）
+   首页布局 · 在**原始结构**上重排
+   ──────────────────────────────────────────────────────────────────
+   ⚠️ 重要教训，写在这里防止再犯：
+   .home-inner / .htitle-wrap / .mode-grid / .home-opts / .home-foot
+   这套结构是 10 套皮肤共用的。上一版为了做「竖排匾额 + 光轨」，
+   在 index.html 里加了三层新容器（hy-tools / hy-stage / hy-selects），
+   结果围炉、竹林与全部付费皮肤的布局集体崩掉 —— 因为它们都依赖
+   「.home-inner 是 flex 纵向 + 各区块按 DOM 顺序堆叠」这个前提。
+
+   结论：新皮肤只能在**既有结构上重排**，不许新增/移动 DOM。
+   做法是给 .home-inner 换成网格，用 grid-column/row 把原有区块摆到
+   想要的位置 —— 结构不动，位置全变。
+
+   视觉语法保持：没有卡片、没有矩形、没有按钮框。
    ══════════════════════════════════════════════════════════════════ */
 [data-skin="skyland"] #home{
-  z-index:5;align-items:stretch;justify-content:flex-start;padding:0;
+  display:block;padding:0;min-height:100vh;
 }
 [data-skin="skyland"] .home-inner{
-  width:100%;max-width:none;
-  display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
-  gap:0;align-items:stretch;
-  padding:clamp(14px,2.4vh,28px) clamp(20px,4vw,64px) clamp(12px,2vh,24px);
-  /* ⚠️ 锁死视口高度。
-     只写 min-height:100vh 时，子项（光轨展开后）会把整页撑到 1441px，
-     第三条光轨和底部选项被挤出屏幕。首页不该滚动。 */
-  height:100vh;
-  max-height:100vh;
-  overflow:hidden;
-}
-
-/* ── 顶部工具行 ── */
-[data-skin="skyland"] .hy-tools{
-  display:flex;align-items:center;justify-content:flex-end;gap:2px;
-  font-size:12px;letter-spacing:.10em;padding-bottom:2px;
-}
-[data-skin="skyland"] .hy-tool{
-  appearance:none;border:0;background:none;cursor:pointer;
-  font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.08em;
-  color:rgba(240,248,255,.94);
-  padding:7px 10px;border-radius:0;position:relative;
-  transition:color .3s var(--ease),letter-spacing .3s var(--ease);
-  text-shadow:0 1px 3px rgba(4,16,32,.9), 0 0 12px rgba(4,16,32,.55);
-}
-/* 悬停：不下划线、不填充，只让字变亮并向两侧散开一点 —— 全站唯一的交互反馈语汇 */
-[data-skin="skyland"] .hy-tool:hover{
-  color:#FFFFFF;letter-spacing:.14em;
-  text-shadow:0 0 18px rgba(255,248,224,1), 0 1px 4px rgba(4,16,32,.95);
-}
-[data-skin="skyland"] .hy-tool::after{
-  content:'';position:absolute;left:50%;right:50%;bottom:2px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(232,180,74,.9),transparent);
-  transition:left .34s var(--ease),right .34s var(--ease);
-}
-[data-skin="skyland"] .hy-tool:hover::after{left:8px;right:8px;}
-[data-skin="skyland"] .hy-tool-ico{
-  display:inline-block;margin-right:5px;font-size:9px;
-  color:rgba(255,214,120,1);vertical-align:1px;
-}
-[data-skin="skyland"] .hy-dot{color:rgba(200,226,250,.5);font-size:12px;}
-[data-skin="skyland"] .hy-tool .skb-cur{font-weight:800;}
-[data-skin="skyland"] .hy-tool .skb-go{display:none;}
-
-/* ── 中段：左匾 + 右光柱 ── */
-/* 中段三栏：左匾 / 中空（留给人物） / 右光柱
-   人物站在中轴偏右，界面必须让开——这是参考图给的最重要一条：
-   主体清楚，界面退让。中列是空的，专门让给立绘。 */
-/* 中段：单列纵向堆叠（匾额 → 光轨），底部对齐。
-   试过「左匾 / 右光轨」的双列，两列高度各自计算，
-   光轨区溢出后直接压到底部选项行上 —— 单列不会有这个问题。 */
-[data-skin="skyland"] .hy-stage{
+  width:100%;max-width:none;min-height:100vh;
   display:grid;
-  grid-template-columns:minmax(0,clamp(320px,34vw,520px));
-  grid-template-rows:minmax(0,1fr) auto;
-  align-content:end;
-  justify-content:start;
-  align-items:end;gap:0;
-  min-height:0;
-  padding:clamp(6px,1.6vh,18px) 0 clamp(2px,.8vh,10px);
-  overflow:hidden;
+  grid-template-columns:minmax(0,1fr) minmax(430px,46%);
+  grid-template-rows:auto minmax(0,1fr) auto auto auto auto;
+  align-content:stretch;
+  align-items:end;
+  gap:0;
+  padding:clamp(20px,3.4vh,40px) clamp(24px,4.4vw,68px) 0;
 }
 
-/* ── 匾额：竖排题字，贴左柱 ── */
-[data-skin="skyland"] .hy-plaque{
-  position:relative;padding-left:clamp(10px,1.6vw,26px);
-  display:flex;flex-direction:column;align-items:flex-start;gap:0;
-  grid-column:1;
+/* ── 标题：左上，横排 ── */
+[data-skin="skyland"] .htitle-wrap{
+  grid-column:1;grid-row:1;
+  text-align:left;
+  padding:0 0 0 clamp(10px,1.4vw,22px);
+  align-self:start;position:relative;z-index:3;
 }
-/* 匾额的竖线：像刻在柱上的一道金线，从标题顶端落到偶像行 */
-[data-skin="skyland"] .hy-plaque::before{
-  content:'';position:absolute;left:0;top:2px;bottom:34px;width:1px;
+[data-skin="skyland"] .htitle-wrap::before{
+  content:'';position:absolute;left:0;top:4px;bottom:6px;width:1px;
   background:linear-gradient(180deg,
-    rgba(232,180,74,0) 0%,
-    rgba(232,180,74,.85) 12%,
-    rgba(255,255,255,.55) 52%,
-    rgba(46,124,246,.55) 84%,
-    rgba(46,124,246,0) 100%);
-  box-shadow:0 0 12px rgba(232,180,74,.42);
+    rgba(255,214,120,0) 0%, rgba(255,214,120,.95) 14%,
+    rgba(255,255,255,.7) 52%, rgba(46,124,246,.5) 88%, rgba(46,124,246,0) 100%);
+  box-shadow:0 0 14px rgba(255,206,110,.75);
 }
-
-/* 标题：竖排。这是整套 UI 最明显的语法变更 ——
-   横排标题是一行字，竖排标题是一块「匾」。 */
-[data-skin="skyland"] .hy-plaque .htitle{
-  writing-mode:vertical-rl;
-  font-size:clamp(30px,4.6vh,54px);
-  letter-spacing:.16em;line-height:1.05;
-  filter:drop-shadow(0 2px 0 rgba(255,255,255,.95))
-         drop-shadow(0 6px 18px rgba(255,255,255,.8))
-         drop-shadow(0 12px 30px rgba(22,58,104,.28));
+[data-skin="skyland"] .htitle{
+  font-size:clamp(38px,6.4vh,76px);
+  letter-spacing:.08em;line-height:1.06;
+  filter:
+    drop-shadow(0 2px 0 rgba(255,255,255,.95))
+    drop-shadow(0 6px 20px rgba(255,255,255,.8))
+    drop-shadow(0 14px 38px rgba(16,48,92,.55));
 }
-[data-skin="skyland"] .hy-plaque .htitle::before{
-  background-size:100% 300%;
-  animation:hyTitleFlow 14s linear infinite;
+[data-skin="skyland"] .htitle::before{
+  background-size:300% 100%;
+  animation:hyTitleFlow 16s linear infinite;
 }
 @keyframes hyTitleFlow{
-  0%  {background-position:50% 0%;}
-  100%{background-position:50% 300%;}
+  0%  {background-position:0% 50%;}
+  100%{background-position:300% 50%;}
 }
-
-/* 副题：竖排，跟在标题右侧一列 */
-[data-skin="skyland"] .hy-plaque-sub{
-  writing-mode:vertical-rl;
-  position:absolute;left:calc(clamp(30px,4.6vh,54px) + clamp(22px,2.6vw,40px));top:8px;
-  font-size:clamp(10px,1.35vh,13px);font-weight:700;letter-spacing:.34em;
-  color:#F4FAFF;
-  text-shadow:
-    0 1px 3px rgba(6,20,38,.9),
-    0 0 12px rgba(6,20,38,.6),
-    0 4px 18px rgba(6,20,38,.4);
-}
-[data-skin="skyland"] .hy-plaque-line{display:none;}
-
-/* ⚠️ 成员名这一行在首页隐藏。
-   原因不是不好看，是**重复**：底部「单人」选择行已经列了全部 7 个成员名，
-   再在别处列一遍只是噪音。参考图那种海报感靠的是「每样信息只出现一次」。
-   挪到右下角试过，正好压在人物裙摆上，更乱。 */
-[data-skin="skyland"] .hy-idols{display:none;}
-/* 成员名压在最亮的金色柱头上，必须自带对比度：
-   浅色字 + 深色描边（多重 text-shadow 模拟），不靠背景块。 */
-[data-skin="skyland"] .idol-pill{
-  display:block;background:none;border:0;padding:1px 0;
-  font-size:13px;font-weight:800;letter-spacing:.12em;
+[data-skin="skyland"] .hsub{
+  margin-top:10px;
+  font-size:clamp(10px,1.3vh,13px);font-weight:700;letter-spacing:.52em;
   color:#FFFFFF;
   text-shadow:
-    0 1px 2px rgba(4,16,32,1),
-    0 0 4px rgba(4,16,32,.95),
-    0 0 14px rgba(4,16,32,.8),
-    0 0 26px rgba(4,16,32,.5);
+    0 1px 4px rgba(4,16,32,.95),
+    0 0 12px rgba(4,16,32,.8),
+    0 4px 22px rgba(4,16,32,.55);
+}
+[data-skin="skyland"] .hline{display:none;}
+
+/* ── 成员行 ── */
+[data-skin="skyland"] .idol-strip{
+  grid-column:1;grid-row:2;
+  align-self:start;
+  display:flex;flex-wrap:wrap;gap:6px 14px;
+  padding:clamp(14px,2.2vh,26px) 0 0 clamp(10px,1.4vw,22px);
+  position:relative;z-index:3;
+}
+[data-skin="skyland"] .idol-pill{
+  display:inline-flex;align-items:center;
+  background:none;border:0;padding:0;
+  font-size:12.5px;font-weight:800;letter-spacing:.06em;
+  color:#FFFFFF;
+  text-shadow:
+    0 1px 3px rgba(4,16,32,1),
+    0 0 5px rgba(4,16,32,.95),
+    0 0 16px rgba(4,16,32,.7);
   animation:none;
 }
 [data-skin="skyland"] .idol-pill .dot{
-  display:inline-block;width:6px;height:6px;margin-right:8px;
+  display:inline-block;width:6px;height:6px;margin-right:7px;
   border-radius:50%;background:var(--mc);
-  box-shadow:0 0 0 1px rgba(255,255,255,.55), 0 0 10px color-mix(in srgb,var(--mc),transparent 10%);
-  transform:translateY(-1px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.6), 0 0 10px color-mix(in srgb,var(--mc),transparent 10%);
 }
 
-
-/* ══════════════════════════════════════════════════════════════════
-   三个模式 = 三条可展开的光轨
-   ──────────────────────────────────────────────────────────────────
-   前两次尝试都失败了，记在这里免得再走一遍：
-     ① 竖向光柱 → 柱子在视觉上仍是竖起来的矩形，且与立绘抢中轴
-     ② 横向光轨全展开 → 三个模式 ×（描述 + meta + 天数按钮）横向排不进，
-        文字互相挤压，行高被撑爆
-
-   定稿的做法是「**收起详情**」：
-     三条光轨默认只占一行 —— 编号 / 图标+名称 / 一行副题 / 进入光尾。
-     鼠标靠近哪条，哪条向右侧「抽出」并展开详情（描述 / meta / 天数）。
-     首屏信息量因此降到参考图那种「海报级」的克制。
-
-   视觉语汇：只有光，没有框。
-     上边缘一条金白主光轨，下边缘一条冷蓝次光轨，中间是空的。
-     展开时光轨间距变大、上层光轨变粗变亮 —— 是「这束光被点亮」，
-     不是「这张卡片浮起来」。
-   ══════════════════════════════════════════════════════════════════ */
-[data-skin="skyland"] .hy-pillars,
-[data-skin="skyland"] .hy-pillars.mode-grid,
-[data-skin="skyland"] .hy-pillars.mode-grid-3{
-  /* ⚠️ .mode-grid{display:grid;grid-template-columns:repeat(4,1fr)} 在 04-home.css，
-     .mode-grid-3{repeat(3,1fr)} 在 09-panels.css。两侧类名数量相同，
-     只写 .hy-pillars 会被后加载的它们盖掉，必须显式一起覆盖。 */
+/* ── 模式：右列三行光轨 ──
+   ⚠️ 必须同时覆盖 .mode-grid 与 .mode-grid-3 的 display/grid 定义，
+   它们在 04-home.css / 09-panels.css 里写死了 grid-template-columns。 */
+[data-skin="skyland"] .mode-grid,
+[data-skin="skyland"] .mode-grid.mode-grid-3{
+  grid-column:2;grid-row:2;
   display:flex !important;
-  flex-direction:column;
-  grid-template-columns:none;
-  align-items:stretch;
+  flex-direction:column !important;
+  grid-template-columns:none !important;
   justify-content:flex-end;
+  align-items:stretch;
   gap:0;
-  grid-column:1;
-  grid-row:2;
   align-self:end;
-  position:relative;z-index:2;
-  width:100%;
-  margin-top:clamp(8px,1.8vh,20px);
-  /* ⚠️ 这里刻意不给背景。
-     之前用一块径向暗光垫来提对比度，结果在自己边缘画出一个清晰的矩形，
-     正好是「不要矩形」要避免的东西。对比度改由 .sh-vignette 的整屏左侧
-     柔光去承担 —— 那是一整块渐隐的光，没有边界。 */
-  background:none;
-  padding:0;
+  width:100%;margin:0;
+  padding:0 0 clamp(6px,1.4vh,14px);
+  position:relative;z-index:3;
 }
 
-/* ── 一条光轨 ── */
 [data-skin="skyland"] .mode-card{
   background:none;border:0;border-radius:0;box-shadow:none;
   backdrop-filter:none;overflow:visible;
   position:relative;
-  width:100%;
+  width:100% !important;
   flex:0 0 auto;
-  /* ⚠️ 04-home.css 里 .mode-card{min-height:214px} 是给「三张等高卡片」定的，
-     在这里必须显式清零，否则收起态的光轨也会被撑成 214px 高。 */
   min-height:0 !important;
   height:auto;
-  display:grid;
+  display:grid !important;
   grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto auto;
+  align-content:start;
   align-items:center;
-  column-gap:clamp(10px,1.4vw,20px);
-  padding:clamp(7px,1.1vh,11px) 4px;
+  column-gap:clamp(10px,1.2vw,16px);
+  padding:clamp(8px,1.2vh,13px) 4px;
   text-align:left;cursor:pointer;
-  transition:padding .42s var(--ease);
+  transition:padding .42s var(--ease),background .42s var(--ease);
 }
-/* 上边缘：主光轨。左粗右隐，像一道光从句首射进来。 */
 [data-skin="skyland"] .mode-card::before{
   content:'';position:absolute;left:0;right:0;top:0;height:1px;
   background:linear-gradient(90deg,
-    rgba(255,255,255,0) 0%, rgba(255,244,206,.9) 4%,
-    rgba(255,253,246,.95) 26%, rgba(255,246,214,.42) 62%, rgba(255,246,214,0) 100%);
-  box-shadow:0 0 10px rgba(255,244,206,.5);
+    rgba(255,255,255,0) 0%, rgba(255,214,120,.95) 3%,
+    rgba(255,253,246,.98) 22%, rgba(255,246,214,.5) 58%, rgba(255,246,214,0) 100%);
+  box-shadow:0 0 12px rgba(255,236,180,.7);
   transition:height .42s var(--ease),box-shadow .42s var(--ease),opacity .42s;
-  opacity:.72;
+  opacity:.85;
 }
-/* 下边缘：冷色次光轨，比上缘暗，制造「带」的厚度而不是「框」 */
 [data-skin="skyland"] .mode-card::after{
   content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
   background:linear-gradient(90deg,
-    rgba(46,124,246,0) 0%, rgba(120,186,246,.5) 4%,
-    rgba(190,226,255,.62) 26%, rgba(46,124,246,.24) 62%, rgba(46,124,246,0) 100%);
+    rgba(46,124,246,0) 0%, rgba(140,196,255,.6) 3%,
+    rgba(200,232,255,.7) 22%, rgba(46,124,246,.28) 58%, rgba(46,124,246,0) 100%);
   transition:box-shadow .42s var(--ease);
 }
+[data-skin="skyland"] .mode-card:hover{
+  background:linear-gradient(90deg, rgba(255,252,240,.12) 0%, rgba(255,250,232,.04) 42%, transparent 78%);
+  padding-left:clamp(10px,1.4vw,20px);
+}
+[data-skin="skyland"] .mode-card:hover::before{
+  height:2px;
+  box-shadow:0 0 26px rgba(255,246,214,1), 0 0 52px rgba(255,244,196,.6);
+}
+[data-skin="skyland"] .mode-card:hover::after{
+  box-shadow:0 0 18px rgba(160,214,255,.9);
+}
+[data-skin="skyland"] .mode-card.featured::before{height:2px;opacity:1;}
 
-/* 展开态：光轨被点亮 */
-[data-skin="skyland"] .mode-card.open::before{
-  height:2px;opacity:1;
-  box-shadow:0 0 20px rgba(255,246,214,.95), 0 0 44px rgba(255,244,196,.42);
+[data-skin="skyland"] .mode-ico{
+  grid-column:1;grid-row:1 / 3;
+  font-size:clamp(15px,1.8vh,20px);line-height:1;
+  width:2.1em;text-align:center;
+  filter:drop-shadow(0 1px 4px rgba(255,255,255,.95));
 }
-[data-skin="skyland"] .mode-card.open::after{
-  box-shadow:0 0 14px rgba(150,208,255,.7);
-}
-[data-skin="skyland"] .mode-card.open{
-  background:linear-gradient(90deg, rgba(255,252,240,.10) 0%, rgba(255,250,232,.03) 44%, transparent 76%);
-}
-
-/* ── 编号：01 / 02 / 03，小号等宽，作为光轨的起点 ── */
-[data-skin="skyland"] .mode-idx{
-  font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.1em;
-  color:rgba(212,236,255,.92); font-size:11px;
-  align-self:start;padding-top:2px;
-  text-shadow:0 1px 3px rgba(6,20,38,.8);
-}
-
-/* ── 主行：图标 + 名称 ── */
-[data-skin="skyland"] .mode-head{grid-column:2;min-width:0;}
 [data-skin="skyland"] .mode-name{
-  font-size:clamp(16px,2.2vh,20px);font-weight:900;letter-spacing:.10em;
+  grid-column:2;grid-row:1;
+  font-size:clamp(16px,2.2vh,20px);font-weight:900;letter-spacing:.08em;
   color:#FFFFFF;
-  text-shadow:0 1px 3px rgba(4,16,32,1), 0 0 6px rgba(4,16,32,.9), 0 0 26px rgba(176,212,255,.6);
+  text-shadow:
+    0 1px 4px rgba(4,16,32,1),
+    0 0 6px rgba(4,16,32,.95),
+    0 0 28px rgba(140,190,255,.65);
   white-space:nowrap;
 }
-[data-skin="skyland"] .mode-brief{
-  margin-top:3px;
-  font-size:12px;font-weight:700;letter-spacing:.06em;
-  color:rgba(226,240,255,.92);
-  text-shadow:0 1px 3px rgba(4,16,32,.95), 0 0 10px rgba(4,16,32,.7);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  transition:opacity .3s var(--ease),max-height .34s var(--ease);
-  max-height:16px;
-}
-[data-skin="skyland"] .mode-card.open .mode-brief{opacity:0;max-height:0;}
-
-/* ── 详情：默认收起，展开时出现 ── */
-[data-skin="skyland"] .mode-body{
-  grid-column:2;
-  max-height:0;opacity:0;overflow:hidden;
-  transition:max-height .44s var(--ease),opacity .34s var(--ease),margin .34s var(--ease);
-  margin-top:0;
-}
-[data-skin="skyland"] .mode-card.open .mode-body{
-  max-height:180px;opacity:1;margin-top:6px;
-}
 [data-skin="skyland"] .mode-desc{
-  font-size:12px;line-height:1.7;color:rgba(234,244,255,.96);
-  text-shadow:0 1px 3px rgba(4,16,32,.95);
+  grid-column:2;grid-row:2;
+  font-size:12px;line-height:1.6;
+  color:rgba(238,247,255,.96);
+  text-shadow:0 1px 4px rgba(4,16,32,1);
 }
 [data-skin="skyland"] .mode-desc b{color:#FFFFFF;font-weight:800;}
 [data-skin="skyland"] .mode-meta{
-  display:flex;flex-wrap:wrap;gap:2px 0;margin-top:4px;
+  grid-column:2;grid-row:3;
+  display:flex;flex-wrap:wrap;gap:0 8px;margin:2px 0 0;
 }
 [data-skin="skyland"] .mode-meta span{
-  font-size:11px;font-weight:700;letter-spacing:.04em;
-  color:rgba(214,234,252,.86);
-  text-shadow:0 1px 3px rgba(4,16,32,.9);
+  font-size:11px;font-weight:700;letter-spacing:.03em;
+  color:rgba(214,234,252,.88);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
+  background:none;border:0;padding:0;
 }
 [data-skin="skyland"] .mode-meta span + span::before{
-  content:'·';margin:0 8px;color:rgba(214,164,64,.85);
+  content:'·';margin:0 8px;color:rgba(255,206,110,.95);
 }
-
-/* 天数快选：无框小字 + 底部短光 */
 [data-skin="skyland"] .quickdays{
-  display:flex;flex-wrap:wrap;gap:0 clamp(10px,1.4vw,18px);margin-top:5px;
+  grid-column:2;grid-row:4;
+  display:flex;flex-wrap:wrap;gap:0 clamp(10px,1.2vw,16px);margin:4px 0 0;
 }
 [data-skin="skyland"] .qdbtn{
   appearance:none;background:none;border:0;border-radius:0;
   padding:1px 0 3px;cursor:pointer;position:relative;
-  font-family:inherit;font-size:10.5px;font-weight:700;letter-spacing:.08em;
-  color:rgba(222,238,255,.84);
-  text-shadow:0 1px 3px rgba(6,20,38,.7);
-  transition:color .3s var(--ease);
-  white-space:nowrap;
+  font-family:inherit;font-size:11.5px;font-weight:700;letter-spacing:.05em;
+  color:rgba(234,244,255,.95);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
+  transition:color .3s var(--ease);white-space:nowrap;
 }
 [data-skin="skyland"] .qdbtn::after{
   content:'';position:absolute;left:50%;right:50%;bottom:0;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(232,180,74,.95),transparent);
+  background:linear-gradient(90deg,transparent,rgba(255,206,110,.95),transparent);
   transition:left .3s var(--ease),right .3s var(--ease);
 }
 [data-skin="skyland"] .qdbtn:hover{color:#FFFFFF;}
 [data-skin="skyland"] .qdbtn:hover::after{left:0;right:0;}
 
-/* ── 进入：右端一道光尾 ── */
-/* 「开始运营」放回 grid 第三列、第一行：
-   这样三条光轨的入口纵向对齐在同一条竖线上。
-   不要改绝对定位 —— 试过，top:50% 是相对整条光轨（含展开的详情）算的，
-   展开时入口会掉到垂直居中，和名称错开一整行。 */
 [data-skin="skyland"] .mode-go{
-  grid-column:3;grid-row:1;
-  display:flex;align-items:center;gap:8px;
-  align-self:center;
-  font-size:13px;font-weight:900;letter-spacing:.16em;
+  grid-column:3;grid-row:1 / 5;
+  display:flex !important;align-items:center;gap:8px;
+  align-self:center;justify-content:flex-end;
+  margin:0;width:auto;padding:0;
+  font-size:13px;font-weight:900;letter-spacing:.14em;
   color:#FFFFFF;white-space:nowrap;
-  text-shadow:0 1px 3px rgba(4,16,32,1), 0 0 8px rgba(4,16,32,.8), 0 0 20px rgba(255,244,206,.9);
-  opacity:.82;transition:opacity .34s var(--ease);
+  text-shadow:
+    0 1px 4px rgba(4,16,32,1), 0 0 10px rgba(4,16,32,.85),
+    0 0 22px rgba(255,240,190,.95);
+  opacity:.9;
 }
-[data-skin="skyland"] .mode-card.open .mode-go{opacity:1;}
+[data-skin="skyland"] .mode-card:hover .mode-go{opacity:1;}
 [data-skin="skyland"] .mode-go::after{
-  content:'';width:clamp(20px,3vw,48px);height:1px;
-  background:linear-gradient(90deg,rgba(232,180,74,.95),rgba(255,250,232,0));
-  box-shadow:0 0 10px rgba(255,240,200,.9);
+  content:'';width:clamp(20px,3vw,46px);height:1px;
+  background:linear-gradient(90deg,rgba(255,206,110,.98),rgba(255,250,232,0));
+  box-shadow:0 0 12px rgba(255,236,180,1);
   transition:width .42s var(--ease);
 }
-[data-skin="skyland"] .mode-card.open .mode-go::after{width:clamp(34px,5vw,80px);}
-[data-skin="skyland"] .mode-go span{display:none;}
+[data-skin="skyland"] .mode-card:hover .mode-go::after{width:clamp(34px,5vw,76px);}
 
-/* 推荐：上光轨常态就偏亮 */
-[data-skin="skyland"] .mode-card.featured::before{opacity:.95;}
-
-
-/* ══════════════════════════════════════════════════════════════════
-   底部选项行
-   难度与单人选择原本是胶囊按钮排，现在换成一行无框文字：
-   选中项是「字变深 + 下方一道短光」，未选中是半透明的字。
-   全站唯一的状态语汇就是「光的有无」，不加任何框。
-   ══════════════════════════════════════════════════════════════════ */
-/* 选项区：底部是一整片明亮的石地，深色小字压上去会糊。
-   这里加一层「从底部升起的柔光暗部」——没有上边界，
-   只是一条从画面底部向上淡出的暖灰，让文字落在一片安静的区域上。 */
-/* ⚠️ 底部落地渐变必须超出内容盒、铺到画面左右边缘。
-   它原本写在 .hy-selects 上，而 .home-inner 有左右 padding，
-   于是这条渐变在 x=64 与 x=1536 处被切断 —— 在明亮石地上就是一块边界笔直的浅色带。
-   改用伪元素向外撑满（left/right: -100vw），渐变本身仍然是柔的。 */
-[data-skin="skyland"] .hy-selects{
-  display:flex;align-items:center;justify-content:flex-start;
-  flex-wrap:wrap;gap:clamp(14px,2.2vw,34px);
-  padding:clamp(12px,2vh,20px) clamp(10px,1.6vw,24px) clamp(8px,1.2vh,14px);
-  border:0;
-  position:relative;
-  background:none;
+/* ── 选项：无框文字 ── */
+[data-skin="skyland"] .home-opts{
+  grid-column:1 / -1;grid-row:3;
+  display:flex;flex-wrap:wrap;align-items:center;
+  gap:8px clamp(16px,2.6vw,36px);
+  width:100%;
+  padding:clamp(10px,1.6vh,16px) 0 clamp(4px,.8vh,10px);
+  background:linear-gradient(180deg, rgba(10,28,50,.30) 0%, rgba(10,28,50,.52) 100%);
+  border:0;border-radius:0;box-shadow:none;backdrop-filter:none;
+  position:relative;z-index:3;
 }
-[data-skin="skyland"] .hy-selects::after{content:none;}
-[data-skin="skyland"] .hy-selects::before{
-  content:'';position:absolute;left:-100vw;right:-100vw;top:0;height:1px;
+[data-skin="skyland"] .home-opts::before{
+  content:'';position:absolute;left:0;right:0;top:0;height:1px;
   background:linear-gradient(90deg,
-    rgba(255,255,255,0),rgba(255,246,214,.42) 22%,rgba(200,228,255,.28) 58%,rgba(255,255,255,0));
+    rgba(255,255,255,0),rgba(255,246,214,.5) 16%,rgba(200,230,255,.34) 62%,rgba(255,255,255,0));
 }
-[data-skin="skyland"] .hy-sel{display:flex;align-items:center;gap:12px;}
-[data-skin="skyland"] .hy-sel-lb{
-  font-size:11.5px;font-weight:800;letter-spacing:.22em;
-  color:rgba(226,240,255,.9);
-  text-shadow:0 1px 3px rgba(4,16,32,.95);
+[data-skin="skyland"] .opt-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+[data-skin="skyland"] .opt-lb{
+  font-size:11px;font-weight:800;letter-spacing:.2em;
+  color:rgba(226,240,255,.88);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
+  width:auto;flex:none;white-space:nowrap;
 }
 [data-skin="skyland"] .diff-row,
-[data-skin="skyland"] .solo-picks{display:flex;gap:clamp(8px,1.2vw,18px);flex-wrap:wrap;}
+[data-skin="skyland"] .solo-picks{display:flex;gap:clamp(8px,1.1vw,16px);flex-wrap:wrap;}
 
 [data-skin="skyland"] .diffbtn{
   appearance:none;border:0;background:none;border-radius:0;
   padding:2px 0 6px;cursor:pointer;position:relative;
-  font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.08em;
-  color:rgba(224,240,255,.82);
-  text-shadow:0 1px 3px rgba(4,16,32,.9);
-  transition:color .32s var(--ease),letter-spacing .32s var(--ease);
+  font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.06em;
+  color:rgba(224,240,255,.84);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
+  transition:color .32s var(--ease);
 }
-[data-skin="skyland"] .diffbtn:hover{color:#FFFFFF;letter-spacing:.14em;}
-/* 选中：字压深 + 底下一道短光。没有底色、没有边框。 */
+[data-skin="skyland"] .diffbtn:hover{color:#FFFFFF;}
 [data-skin="skyland"] .diffbtn.on{
-  color:#FFFFFF;font-weight:900;letter-spacing:.14em;
+  color:#FFFFFF;font-weight:900;
   background:none;border:0;box-shadow:none;
-  text-shadow:0 1px 4px rgba(4,16,32,.8), 0 0 16px rgba(255,244,206,.6);
+  text-shadow:0 1px 4px rgba(4,16,32,1), 0 0 18px rgba(255,240,190,.85);
 }
 [data-skin="skyland"] .diffbtn.on::after{
   content:'';position:absolute;left:0;right:0;bottom:0;height:2px;
-  background:linear-gradient(90deg,rgba(232,180,74,0),rgba(232,180,74,.95) 30%,rgba(255,250,232,.95) 60%,rgba(232,180,74,0));
-  box-shadow:0 0 12px rgba(255,240,196,.95);
+  background:linear-gradient(90deg,rgba(255,206,110,0),rgba(255,206,110,.98) 30%,rgba(255,250,232,.98) 60%,rgba(255,206,110,0));
+  box-shadow:0 0 14px rgba(255,236,180,1);
 }
 [data-skin="skyland"] .diffbtn:not(.on)::after{
   content:'';position:absolute;left:50%;right:50%;bottom:0;height:1px;
-  background:rgba(46,124,246,.42);
+  background:rgba(180,214,255,.45);
   transition:left .3s var(--ease),right .3s var(--ease);
 }
 [data-skin="skyland"] .diffbtn:not(.on):hover::after{left:0;right:0;}
 
-/* 单人：成员本色只留在一个 4px 光点上，字保持统一深墨 */
 [data-skin="skyland"] .soloPick{
   appearance:none;border:0;background:none;border-radius:0;
   padding:2px 0 6px;cursor:pointer;position:relative;
-  font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.04em;
-  color:rgba(224,240,255,.82);
-  text-shadow:0 1px 3px rgba(4,16,32,.9);
+  font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.02em;
+  color:rgba(224,240,255,.84);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
   transition:color .32s var(--ease);
 }
 [data-skin="skyland"] .soloPick::before{
-  content:'';display:inline-block;width:4px;height:4px;margin-right:6px;
-  border-radius:50%;background:var(--mc);opacity:.42;
+  content:'';display:inline-block;width:5px;height:5px;margin-right:6px;
+  border-radius:50%;background:var(--mc);opacity:.45;
   vertical-align:1px;transition:opacity .32s,box-shadow .32s;
 }
 [data-skin="skyland"] .soloPick:hover{color:#FFFFFF;}
-[data-skin="skyland"] .soloPick:hover::before{opacity:.8;}
+[data-skin="skyland"] .soloPick:hover::before{opacity:.85;}
 [data-skin="skyland"] .soloPick.on{
   color:#FFFFFF;font-weight:900;
   background:none;border:0;box-shadow:none;
-  text-shadow:0 1px 4px rgba(4,16,32,.8), 0 0 16px rgba(255,244,206,.55);
+  text-shadow:0 1px 4px rgba(4,16,32,1), 0 0 16px rgba(255,240,190,.8);
 }
 [data-skin="skyland"] .soloPick.on::before{
-  opacity:1;
-  box-shadow:0 0 10px color-mix(in srgb,var(--mc),transparent 10%);
+  opacity:1;box-shadow:0 0 12px color-mix(in srgb,var(--mc),transparent 10%);
 }
 [data-skin="skyland"] .soloPick.on::after{
   content:'';position:absolute;left:0;right:0;bottom:0;height:2px;
-  background:linear-gradient(90deg,rgba(232,180,74,0),rgba(232,180,74,.9) 30%,rgba(255,250,232,.9) 60%,rgba(232,180,74,0));
-  box-shadow:0 0 12px rgba(255,240,196,.9);
+  background:linear-gradient(90deg,rgba(255,206,110,0),rgba(255,206,110,.92) 30%,rgba(255,250,232,.92) 60%,rgba(255,206,110,0));
+  box-shadow:0 0 14px rgba(255,236,180,.95);
+}
+[data-skin="skyland"] .diff-panel{
+  flex-basis:100%;margin-top:4px;padding:8px 0 0 2px;
+  background:none;border:0;border-radius:0;
+  border-top:1px solid rgba(160,204,255,.2);
+  font-size:11.5px;line-height:1.7;
+  color:rgba(226,240,255,.9);
+  text-shadow:0 1px 4px rgba(4,16,32,.9);
 }
 
-/* 种子：无框输入，只留一条底线 */
-[data-skin="skyland"] .hy-seed{
-  display:flex;align-items:center;gap:8px;margin-left:auto;
+/* ── 底部工具行 ── */
+[data-skin="skyland"] .home-foot{
+  grid-column:1 / -1;grid-row:4;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;
+  gap:6px clamp(10px,1.6vw,22px);
+  width:100%;
+  padding:clamp(8px,1.4vh,14px) 0 clamp(6px,1vh,10px);
+  background:linear-gradient(180deg, rgba(10,28,50,.52) 0%, rgba(10,28,50,.68) 100%);
+  border:0;border-radius:0;position:relative;z-index:3;
+  font-size:12px;
 }
-[data-skin="skyland"] .hy-seed label{
-  font-size:10.5px;font-weight:800;letter-spacing:.26em;
-  color:rgba(206,230,252,.66);text-shadow:0 1px 3px rgba(4,16,32,.7);
+
+/* 皮肤入口：拆成「当前皮肤 + 商店」两段文字 */
+[data-skin="skyland"] .home-foot .sk-open-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  background:none;border:0;border-radius:0;
+  padding:2px 0 5px;cursor:pointer;
+  font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:.06em;
+  color:#FFFFFF;white-space:nowrap;
+  text-shadow:0 1px 4px rgba(4,16,32,1), 0 0 14px rgba(4,16,32,.8);
+  position:relative;transform:none;box-shadow:none;
 }
-[data-skin="skyland"] .hy-seed input{
-  width:88px;background:none;border:0;border-bottom:1px solid rgba(46,124,246,.34);
+[data-skin="skyland"] .home-foot .sk-open-btn::after{
+  content:'';position:absolute;left:50%;right:50%;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,206,110,.95),transparent);
+  transition:left .3s var(--ease),right .3s var(--ease);
+}
+[data-skin="skyland"] .home-foot .sk-open-btn:hover{
+  color:#FFFFFF;transform:none;box-shadow:none;
+}
+[data-skin="skyland"] .home-foot .sk-open-btn:hover::after{left:0;right:0;}
+[data-skin="skyland"] .home-foot .skb-ico{font-size:11px;}
+[data-skin="skyland"] .home-foot .skb-cur{
+  color:#FFE9B0;max-width:none;overflow:visible;font-weight:900;
+  text-shadow:0 0 18px rgba(255,214,120,.8);
+}
+[data-skin="skyland"] .home-foot .skb-go{
+  background:none;border:0;border-radius:0;padding:0;
+  font-size:11px;font-weight:700;letter-spacing:.04em;
+  color:rgba(206,230,252,.75);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
+}
+
+/* 种子 */
+[data-skin="skyland"] .home-foot .seed-box{
+  display:inline-flex;align-items:center;gap:7px;
+  background:none;border:0;border-radius:0;padding:0;
+  box-shadow:none;backdrop-filter:none;
+}
+[data-skin="skyland"] .home-foot .seed-box label{
+  font-size:11px;font-weight:800;letter-spacing:.18em;
+  color:rgba(214,234,252,.8);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
+}
+[data-skin="skyland"] .home-foot #seedInput{
+  width:78px;background:none;
+  border:0;border-bottom:1px solid rgba(180,214,255,.42);
   border-radius:0;padding:3px 2px;
-  font-family:var(--mono);font-size:12px;letter-spacing:.14em;
+  font-family:var(--mono);font-size:12px;letter-spacing:.12em;
   color:#EAF4FF;text-align:center;
   transition:border-color .3s,box-shadow .3s;
 }
-[data-skin="skyland"] .hy-seed input::placeholder{color:rgba(200,226,250,.42);}
-[data-skin="skyland"] .hy-seed input:focus{
-  outline:none;border-bottom-color:rgba(232,180,74,.9);
-  box-shadow:0 2px 10px -4px rgba(232,180,74,.9);
+[data-skin="skyland"] .home-foot #seedInput::placeholder{color:rgba(180,214,255,.42);}
+[data-skin="skyland"] .home-foot #seedInput:focus{
+  outline:none;border-bottom-color:rgba(255,206,110,.95);
+  box-shadow:0 2px 12px -4px rgba(255,206,110,.95);
 }
-[data-skin="skyland"] .hy-seed-rand{
-  appearance:none;border:0;background:none;cursor:pointer;
-  font-size:14px;line-height:1;padding:2px 4px;
-  color:rgba(206,230,252,.7);
-  transition:color .3s,transform .5s var(--ease-back);
+[data-skin="skyland"] .home-foot .seed-btn{
+  appearance:none;background:none;border:0;border-radius:0;
+  padding:2px 4px;cursor:pointer;
+  font-family:inherit;font-size:11.5px;font-weight:700;
+  color:rgba(214,234,252,.82);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
+  transition:color .3s;
 }
-[data-skin="skyland"] .hy-seed-rand:hover{color:#FFFFFF;transform:rotate(180deg);}
+[data-skin="skyland"] .home-foot .seed-btn:hover{color:#FFFFFF;}
 
-/* 难度说明面板：它是展开的文本块，允许有一层极淡的底，但不要卡片框 */
-[data-skin="skyland"] .diff-panel{
-  flex-basis:100%;
-  margin-top:6px;padding:10px 0 0 2px;
-  background:none;border:0;border-radius:0;
-  border-top:1px solid rgba(46,124,246,.14);
-  font-size:11px;line-height:1.7;color:rgba(26,58,94,.84);
-  text-shadow:0 1px 0 rgba(255,255,255,.8);
+/* 其余四个入口 */
+[data-skin="skyland"] .home-foot .btn.ghost,
+[data-skin="skyland"] .home-foot .btn.ghost.tiny{
+  appearance:none;background:none;border:0;border-radius:0;
+  padding:2px 0 5px;cursor:pointer;
+  font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.04em;
+  color:rgba(214,234,252,.86);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
+  position:relative;box-shadow:none;
+  transition:color .3s;
 }
+[data-skin="skyland"] .home-foot .btn.ghost:hover{
+  color:#FFFFFF;background:none;border:0;box-shadow:none;transform:none;
+}
+[data-skin="skyland"] .home-foot .btn.ghost::after{
+  content:'';position:absolute;left:50%;right:50%;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,206,110,.9),transparent);
+  transition:left .3s var(--ease),right .3s var(--ease);
+}
+[data-skin="skyland"] .home-foot .btn.ghost:hover::after{left:0;right:0;}
 
-/* 更新公告：折叠区降低存在感，避免抢画面的视线 */
-[data-skin="skyland"] .fold{
-  margin-top:0;
-}
-[data-skin="skyland"] .fold summary{
-  font-size:10.5px;letter-spacing:.16em;color:rgba(30,62,98,.52);
-  padding:6px 0;text-shadow:0 1px 0 rgba(255,255,255,.8);
-}
-[data-skin="skyland"] .fold summary:hover{color:rgba(12,42,74,.86);}
-[data-skin="skyland"] .updbox{
-  background:rgba(255,255,255,.72);
-  border:1px solid rgba(232,180,74,.28);
-  border-radius:0;
-  backdrop-filter:blur(12px);
-}
-
-
-/* ══════════════════════════════════════════════════════════════════
-   卡池与抽卡演出
-   #zlPullStage 用 data-pool 区分池，已有 zhulin / weilu 两套。
-   这里补 skyland：白昼天空底 + 蔚蓝金爆，文案色全部反转为深色。
-   ══════════════════════════════════════════════════════════════════ */
-/* ⚠️ 抽卡演出按「池」着色，不按「当前皮肤」着色 —— 这里刻意不加
-     [data-skin="skyland"] 前缀。
-     理由是实拍发现的：玩家很可能在「舞台霓虹」皮肤下打开晴空卡池，
-     若演出样式绑在皮肤上，那一屏会退回深色朱红、和刚抽到的晴空完全对不上。
-     演出是池的属性（data-pool），不是当前外观的属性。
-
-   另两处必须处理的继承：
-     ① .zl-pull-bg 用 mix-blend-mode:screen —— 那是给深色底设计的，
-        在亮天空上 screen 会把背景图提亮成一片灰白，必须改回 normal；
-     ② .zl-pull-ink 用 filter:invert(1) —— 亮底上会翻成黑块，一并关掉。 */
-#zlPullStage[data-pool="skyland"]{
-  background:
-    radial-gradient(120% 74% at 24% -6%, rgba(255,242,208,.86) 0%, rgba(255,242,208,0) 54%),
-    radial-gradient(100% 60% at 74% 104%, rgba(255,248,230,.70) 0%, rgba(255,248,230,0) 62%),
-    linear-gradient(180deg,#8EC1F0 0%,#B6D9F8 30%,#DAECFD 62%,#FBF3E4 100%);
-}
-#zlPullStage[data-pool="skyland"] .zl-pull-bg{
-  opacity:0;
-  mix-blend-mode:normal;
-  filter:saturate(.95) brightness(1.02);
-  mask-image:radial-gradient(ellipse 76% 68% at 50% 44%,#000 0%,transparent 84%);
-  -webkit-mask-image:radial-gradient(ellipse 76% 68% at 50% 44%,#000 0%,transparent 84%);
-}
-#zlPullStage[data-pool="skyland"].reveal .zl-pull-bg{
-  opacity:.30;
-  filter:saturate(.95) brightness(1.10) contrast(.96);
-  transform:scale(1.08);
-}
-/* 星屑图同样是给深底做的：invert(1) 在亮底上会变成黑块 */
-#zlPullStage[data-pool="skyland"] .zl-pull-ink{
-  mix-blend-mode:normal;
-  filter:none;
-  opacity:.0;
-}
-#zlPullStage[data-pool="skyland"].burst .zl-pull-ink{
-  animation:skInkBurst 1.5s var(--ease) forwards;
-}
-@keyframes skInkBurst{
-  0%  {opacity:0;transform:scale(.15) rotate(-14deg);}
-  22% {opacity:.55;transform:scale(.72) rotate(-4deg);}
-  52% {opacity:.34;transform:scale(1.06) rotate(2deg);}
-  100%{opacity:0;transform:scale(1.5) rotate(5deg);}
-}
-#zlPullStage[data-pool="skyland"] .zl-pri-card{
-  background:linear-gradient(168deg,rgba(255,255,255,.97),rgba(238,247,255,.94));
-  border:1px solid rgba(46,124,246,.26);
-  box-shadow:
-    inset 0 0 0 1px rgba(232,180,74,.30),
-    0 12px 30px rgba(32,84,148,.20);
-}
-#zlPullStage[data-pool="skyland"] .zl-pri-card.hit{
-  background:linear-gradient(168deg,#FFFDF4,#FFF2CE);
-  border:1px solid rgba(232,180,74,.86);
-  box-shadow:
-    inset 0 0 0 1px rgba(255,255,255,.9),
-    0 0 34px rgba(232,180,74,.55),
-    0 14px 36px rgba(32,84,148,.22);
-}
-#zlPullStage[data-pool="skyland"] .zl-pri-card.hit::before{
-  background:conic-gradient(from 0deg,transparent,rgba(232,180,74,.34),transparent 42%);
-}
-#zlPullStage[data-pool="skyland"] .zl-pri-ico{color:#2E7CF6;}
-#zlPullStage[data-pool="skyland"] .zl-pri-card.hit .zl-pri-ico{
-  color:#C98A16;text-shadow:0 0 16px rgba(232,180,74,.85),0 0 34px rgba(232,180,74,.45);
-}
-#zlPullStage[data-pool="skyland"] .zl-pri-nm{color:#17324E;}
-#zlPullStage[data-pool="skyland"] .zl-pri-card.hit .zl-pri-nm{color:#7A4E06;}
-#zlPullStage[data-pool="skyland"] .zl-pri-tag{color:#5C7E9E;}
-#zlPullStage[data-pool="skyland"] .zl-pri-card.hit .zl-pri-tag{color:#A8761A;}
-#zlPullStage[data-pool="skyland"] .zl-pr-title b{color:#8A5C08;}
-#zlPullStage[data-pool="skyland"] .zl-rare-beam::before{
-  background:linear-gradient(180deg,
-    rgba(255,252,240,0) 0%,
-    rgba(255,246,214,.86) 34%,
-    rgba(255,255,255,.96) 52%,
-    rgba(232,244,255,.72) 72%,
-    rgba(255,255,255,0) 100%);
-}
-/* ⚠️ 这里必须写死颜色，不能用 var(--ink)：
-   --ink 属于「当前皮肤」（比如 neon 是浅紫白 #F3EEFB），
-   而这场演出是白底，白底 + 白字 = 按钮完全看不见。演出跟池走，
-   它的文字色也必须跟池走，与当前皮肤彻底解耦。 */
-#zlPullStage[data-pool="skyland"] .btn{
-  background:rgba(255,255,255,.90);
-  color:#17324E;
-  border:1px solid rgba(232,180,74,.55);
-  box-shadow:0 8px 24px rgba(32,84,148,.20);
-}
-#zlPullStage[data-pool="skyland"] .btn:hover{
-  background:#FFFFFF;
-  border-color:rgba(232,180,74,.85);
-}
-#zlPullStage[data-pool="skyland"] .zl-pull-skip{
-  color:rgba(20,52,84,.82);
-  background:rgba(255,255,255,.62);
-  border:1px solid rgba(46,124,246,.22);
-  border-radius:999px;padding:7px 16px;
-}
-/* 结果卡片在浅蓝背景上需要更硬的分隔：
-   单靠 .30 的金边不够，加一层冷色外描边把卡片从天上「切」出来 */
-#zlPullStage[data-pool="skyland"] .zl-pri-card{
-  box-shadow:
-    inset 0 0 0 1px rgba(232,180,74,.42),
-    0 0 0 1px rgba(46,124,246,.16),
-    0 12px 30px rgba(24,64,116,.26);
-}
-/* 标题在浅底上要压深 */
-#zlPullStage[data-pool="skyland"] .zl-pr-title{
-  color:#1C3E60;
-  text-shadow:0 1px 0 rgba(255,255,255,.85), 0 0 16px rgba(255,255,255,.7);
-}
-
-
-/* ── 抽卡主按钮：竹林/围炉时代是朱红卷轴，晴空换成蔚蓝 + 金边 ──
-   它用的是 .zl-scroll-btn 而不是 .btn.primary，所以上面的主按钮覆盖打不到它。
-   这个坑值得记一笔：卡池里的「单抽/十连」全是这个类名，漏掉就是一片朱红。 */
-[data-skin="skyland"] .zl-scroll-btn{
-  color:#FFFDF6;
-  background:linear-gradient(160deg,#1C5FD0 0%,#2E7CF6 48%,#14539E 100%);
-  border:1px solid rgba(232,180,74,.62);
-  box-shadow:
-    0 10px 34px rgba(46,124,246,.34),
-    inset 0 1px 0 rgba(255,255,255,.40),
-    inset 0 0 0 1px rgba(255,240,200,.22);
-  text-shadow:0 1px 2px rgba(12,42,84,.34);
-}
-[data-skin="skyland"] .zl-scroll-btn::before{
-  background:
-    radial-gradient(120% 60% at 50% -10%,rgba(255,242,206,.34),transparent 62%),
-    repeating-linear-gradient(92deg,rgba(255,255,255,.045) 0 1px,transparent 1px 7px);
-}
-[data-skin="skyland"] .zl-scroll-btn::after{
-  background:linear-gradient(102deg,transparent 34%,rgba(255,240,196,.52) 50%,transparent 66%);
-}
-[data-skin="skyland"] .zl-scroll-btn:hover{
-  box-shadow:
-    0 14px 40px rgba(46,124,246,.44),
-    inset 0 1px 0 rgba(255,255,255,.52),
-    inset 0 0 0 1px rgba(255,240,200,.34);
-}
-
-/* ── 「推荐」徽章与「皮肤商店」按钮 ──
-   它们原本用 linear-gradient(--pink, --violet)，是霓虹时代的粉紫。
-   亮天空上一块粉紫非常突兀，而且和「蔚蓝=主结构、鎏金=点缀」的分工冲突。
-   徽章属于「重要但不抢眼」的信息，给蔚蓝；商店入口是次级按钮，给金边。 */
-[data-skin="skyland"] .sk-open-btn .skb-go{
-  color:#FFFFFF;
-  background:linear-gradient(120deg,#1E63D8,#2E7CF6 62%,#4E9BFF);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
-}
-[data-skin="skyland"] .sk-open-btn:hover .skb-go{
-  background:linear-gradient(120deg,#2E7CF6,#4E9BFF);
-}
-
-/* ── 标题在亮天空上的对比度 ──
-   渐变本身必须落在 #10386B ~ #2E7CF6 这一档：
-   更浅的青色叠在浅蓝天光上会整字糊掉（实测「团」最轻时只比背景深一档）。
-   另加一层白色 drop-shadow 当「纸边」，让字形从云里浮出来。
-   ⚠️ 不能用 text-shadow：.htitle 的 color 是 transparent，
-      配合 background-clip:text，text-shadow 会被裁进字形里看不见。 */
-[data-skin="skyland"] .htitle{
-  filter:drop-shadow(0 2px 0 rgba(255,255,255,.92))
-         drop-shadow(0 6px 20px rgba(220,238,255,.80))
-         drop-shadow(0 14px 40px rgba(30,90,168,.22));
-}
-/* 副标题同步压深。它常常正好压在立绘的头发/浮空岛边缘上，
-   单一投影不够，用「1px 白描边 + 两层柔光」把它从任何背景上托起来。 */
-[data-skin="skyland"] .hsub{
-  color:#17415F;
-  text-shadow:
-    0 1px 0 rgba(255,255,255,1),
-    0 -1px 0 rgba(255,255,255,.9),
-    1px 0 0 rgba(255,255,255,.9),
-    -1px 0 0 rgba(255,255,255,.9),
-    0 6px 20px rgba(255,255,255,.9),
-    0 10px 30px rgba(200,228,255,.75);
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   响应式
-   桌面靠「左侧内容 / 右侧岛与人」的对峙构图，但窄屏上内容会铺满整幅，
-   立绘正好落在卡片后面 —— 半透明白卡透出人体轮廓，像故障而不是设计。
-   所以窄屏直接让立绘与浮空岛退到很淡，只留天空与云作底。
-   ══════════════════════════════════════════════════════════════════ */
-@media (max-width: 900px){
-  /* 平板：内容会铺到画面中段，浮空岛的绿草会正压在卡片后面透出一块绿。
-     所以岛要退到下面 1/4、并压到很淡；人像留在右下角做剪影。 */
-  [data-skin="skyland"] .sh-char{
-    height:min(48vh,430px);width:calc(min(48vh,430px) * 0.379);
-    right:-9%;bottom:-3%;opacity:.34;
-    filter:drop-shadow(0 12px 28px rgba(28,78,136,.14)) saturate(.82);
-  }
-  [data-skin="skyland"] .sh-isle{
-    height:min(34vh,300px);width:min(34vh,300px);
-    right:-20%;top:auto;bottom:-4%;opacity:.26;
-    filter:drop-shadow(0 16px 34px rgba(28,78,136,.14)) saturate(.7) brightness(1.06);
-  }
-  [data-skin="skyland"] .sh-crest{opacity:.05;}
-  [data-skin="skyland"] .sh-mtn{opacity:.30;}
-}
-@media (max-width: 560px){
-  /* 手机上天空本身要更「平」：云层太密会让卡片像浮在噪点里 */
-  [data-skin="skyland"] .sh-char{opacity:.22;}
-  [data-skin="skyland"] .sh-isle{opacity:.30;}
-  [data-skin="skyland"] .sh-cloud.c1{opacity:.40;}
-  [data-skin="skyland"] .sh-cloud.c2{opacity:.58;}
-  [data-skin="skyland"] .htitle{
-    filter:drop-shadow(0 2px 0 rgba(255,255,255,.9)) drop-shadow(0 4px 14px rgba(220,238,255,.75));
-  }
-  /* 游戏内舞台：手机上减少图层，避免滚动时反复合成大图 */
-  #skyBg .sk-ribbon{display:none;}
-  #skyBg .sk-isle{right:-24%;top:auto;bottom:2%;width:min(58vw,300px);height:min(58vw,300px);opacity:.55;}
-  #skyBg .sk-crest{opacity:.07;}
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   文字对比度总校准
-   亮底皮肤最容易被忽略的一点：暗色皮肤里「低对比」是氛围，
-   亮底上低对比就是「看不清」。这里把正文与次要文字的色阶统一收一档，
-   只调 ink 系列，不动结构色。
-   ══════════════════════════════════════════════════════════════════ */
-[data-skin="skyland"] .lg .t{color:#566E85;}
-[data-skin="skyland"] .logbox::-webkit-scrollbar-thumb{background:rgba(46,124,246,.28);}
-
-
-/* ── 更新公告与存档战绩：这两块原本是灰色卡片，与大殿完全脱节 ──
-   公告改成一行无框小字（默认极不显眼，点开才展开）；
-   战绩条改成一排「标签: 值」的等宽小字，只用一条顶部细光分隔。 */
-/* ⚠️ .fold 自带 background:rgba(255,255,255,.62) 与圆角 12px，
-   .fold 与 #updFold 的 id 都要覆盖，否则底部会留一整条灰白圆角横条。 */
+/* 更新公告 */
 [data-skin="skyland"] .fold,
-[data-skin="skyland"] #updFold,
-[data-skin="skyland"] details.fold{
-  margin-top:0;padding:0;
-  background:none !important;border:0 !important;
-  border-radius:0 !important;box-shadow:none !important;
-  /* ⚠️ backdrop-filter 必须显式清掉。
-     .fold 原本是玻璃胶囊，背景清成透明之后，blur(20px) 还在，
-     它就把背后那片亮石地糊成一块边界清晰的浅色横带 —— 比原来的灰条更难发现。 */
-  backdrop-filter:none !important;
-  -webkit-backdrop-filter:none !important;
+[data-skin="skyland"] #updFold{
+  grid-column:1 / -1;grid-row:5;
+  margin:0;padding:0;
+  background:linear-gradient(180deg, rgba(10,28,50,.68) 0%, rgba(10,28,50,.78) 100%);
+  border:0;border-radius:0;box-shadow:none;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
 }
 [data-skin="skyland"] .fold summary{
-  font-size:11.5px;letter-spacing:.18em;font-weight:700;
-  color:rgba(216,236,255,.84);
-  padding:5px clamp(10px,1.6vw,24px);background:none;border:0;
-  text-shadow:0 1px 3px rgba(4,16,32,.95);
-  transition:color .3s var(--ease);
+  font-size:11px;letter-spacing:.2em;font-weight:700;
+  color:rgba(206,230,252,.7);
+  padding:7px 0;background:none;border:0;
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
 }
 [data-skin="skyland"] .fold summary:hover{color:#FFFFFF;}
-[data-skin="skyland"] .fold summary::-webkit-details-marker{display:none;}
 [data-skin="skyland"] .updbox{
-  background:rgba(12,30,52,.72);
-  border:1px solid rgba(232,180,74,.22);
+  background:rgba(8,24,44,.9);
+  border:1px solid rgba(255,206,110,.2);
   border-radius:0;padding:14px 16px;
-  color:rgba(226,240,255,.86);
-  font-size:11px;line-height:1.75;
-  backdrop-filter:blur(10px);
+  color:rgba(226,240,255,.9);
+  font-size:11.5px;line-height:1.75;
   max-height:34vh;overflow:auto;
 }
 [data-skin="skyland"] .updbox b{color:#FFE9B0;}
 
-/* 存档战绩条：一行，等宽小字，无框 */
-/* ⚠️ 存档条不能有实色背景。
-   它铺满整行，一旦给了不透明的渐变，左右两端就会切出一条笔直的矩形边 ——
-   在这个满是拱券和柔光的画面里非常刺眼。改成完全透明，
-   文字对比度交给上一层的 .hy-selects 落地渐变去托。 */
+/* 存档条 */
 [data-skin="skyland"] #saveBox,
 [data-skin="skyland"] .save-box{
-  background:none !important;
-  border:0 !important;
-  border-radius:0 !important;
-  box-shadow:none !important;
-  /* ⚠️ 别忘了 backdrop-filter。
-     .save-box 原本是毛玻璃卡片，只清 background 不收 backdrop-filter，
-     它仍会把背后那片亮石地模糊成一块边界分明的方雾。 */
-  backdrop-filter:none !important;
-  -webkit-backdrop-filter:none !important;
-  padding:6px clamp(10px,1.6vw,24px) 10px;
+  grid-column:1 / -1;grid-row:6;
+  background:linear-gradient(180deg, rgba(10,28,50,.78) 0%, rgba(10,28,50,.85) 100%) !important;
+  border:0 !important;border-radius:0 !important;box-shadow:none !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  padding:8px 0 12px;
 }
 [data-skin="skyland"] .save-grid{
-  display:flex;flex-wrap:wrap;gap:4px clamp(14px,2vw,34px);
+  display:flex;flex-wrap:wrap;gap:5px clamp(14px,2vw,32px);
 }
 [data-skin="skyland"] .save-grid span,
 [data-skin="skyland"] .save-grid > div{
   display:inline-flex;align-items:baseline;gap:6px;
-  font-size:11.5px;letter-spacing:.03em;
-  color:rgba(220,238,255,.88);
-  text-shadow:0 1px 3px rgba(4,16,32,.95);
+  font-size:11.5px;letter-spacing:.02em;
+  color:rgba(220,238,255,.86);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
 }
 [data-skin="skyland"] .save-grid b{
   color:#FFFFFF;font-weight:900;font-size:12px;
-  text-shadow:0 1px 3px rgba(4,16,32,.95);
+  text-shadow:0 1px 4px rgba(4,16,32,.95);
 }
+
 
 /* ══════════════════════════════════════════════════════════════════
    首页 · 窄屏
@@ -1335,141 +1015,290 @@
      · 人物退到很淡，只作为氛围（她不能挤占信息的空间）
      · 光轨保持「收起详情」的规则，但每行更紧凑
    ══════════════════════════════════════════════════════════════════ */
-@media (max-width: 780px){
+/* ══════════════════════════════════════════════════════════════════
+   首页 · 窄屏
+   桌面是「左标题 / 右光轨」的两列；窄屏没有那两条留白，
+   必须换成单列，否则光轨会被挤到屏幕外。
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 900px){
   [data-skin="skyland"] .home-inner{
-    padding:clamp(10px,2vh,18px) clamp(12px,3.5vw,22px) clamp(8px,1.4vh,14px);
-  }
-  [data-skin="skyland"] .hy-tools{
-    font-size:11px;gap:0;justify-content:flex-start;flex-wrap:wrap;
-  }
-  [data-skin="skyland"] .hy-tool{font-size:11px;padding:5px 7px;letter-spacing:.06em;}
-  [data-skin="skyland"] .hy-dot{display:none;}
-
-  /* 标题改横排 */
-  [data-skin="skyland"] .hy-stage{
     grid-template-columns:minmax(0,1fr);
-    align-content:end;gap:0;
+    grid-template-rows:auto auto auto auto auto auto;
+    align-items:stretch;
+    padding:clamp(14px,2.4vh,26px) clamp(14px,4vw,26px) 0;
   }
-  [data-skin="skyland"] .hy-plaque{
-    padding-left:10px;padding-bottom:6px;
+  [data-skin="skyland"] .htitle-wrap{
+    grid-column:1;grid-row:1;
+    padding-left:10px;
   }
-  [data-skin="skyland"] .hy-plaque::before{bottom:4px;}
-  [data-skin="skyland"] .hy-plaque .htitle{
-    writing-mode:horizontal-tb;
-    font-size:clamp(30px,9.5vw,46px);
-    letter-spacing:.06em;line-height:1.06;
+  [data-skin="skyland"] .htitle{font-size:clamp(30px,8.6vw,50px) !important;}
+  [data-skin="skyland"] .hsub{
+    font-size:10.5px !important;letter-spacing:.34em !important;margin-top:8px !important;
   }
-  [data-skin="skyland"] .hy-plaque .htitle::before{background-size:300% 100%;}
-  [data-skin="skyland"] .hy-plaque-sub{
-    writing-mode:horizontal-tb;
-    position:static;margin:6px 0 0;
-    font-size:10.5px;letter-spacing:.30em;
+  [data-skin="skyland"] .idol-strip{
+    grid-column:1;grid-row:2;
+    padding:10px 0 0 10px;
+    gap:4px 10px;
   }
-  /* 成员名：一行横向小字，可换行，不再竖排 */
-  [data-skin="skyland"] .hy-idols{
-    flex-direction:row;flex-wrap:wrap;gap:3px 10px;
-    margin-top:8px;
+  [data-skin="skyland"] .idol-pill{font-size:10.5px;}
+  [data-skin="skyland"] .mode-grid,
+  [data-skin="skyland"] .mode-grid.mode-grid-3{
+    grid-column:1;grid-row:3;
+    justify-content:flex-start;
+    padding:8px 0 6px;
   }
-  [data-skin="skyland"] .idol-pill{font-size:10.5px;letter-spacing:.08em;}
-
-  /* 光轨更紧凑 */
-  [data-skin="skyland"] .mode-name{font-size:14px;letter-spacing:.08em;}
-  [data-skin="skyland"] .mode-brief{font-size:10px;}
-  [data-skin="skyland"] .mode-card{padding:clamp(6px,1vh,9px) 3px;column-gap:8px;}
-  [data-skin="skyland"] .mode-go{font-size:10px;letter-spacing:.12em;}
-  [data-skin="skyland"] .mode-go::after{width:16px;}
-
-  /* 窄屏：内容铺满整屏，底部必须整体压暗，否则光轨落在亮石面上读不清。
-     宽屏靠「左侧柔光」就够，窄屏不行 —— 内容横向铺开了。 */
+  [data-skin="skyland"] .mode-card{
+    grid-template-columns:auto minmax(0,1fr) auto !important;
+    padding:7px 3px;
+    column-gap:8px;
+  }
+  [data-skin="skyland"] .mode-card::after{right:-8%;}
+  [data-skin="skyland"] .mode-name{font-size:15px !important;white-space:normal;}
+  [data-skin="skyland"] .mode-desc{font-size:11px !important;}
+  [data-skin="skyland"] .mode-meta span{font-size:10px;}
+  [data-skin="skyland"] .qdbtn{font-size:11px;}
+  [data-skin="skyland"] .mode-go{
+    font-size:11px !important;grid-column:3;grid-row:1 / 5;
+  }
+  [data-skin="skyland"] .mode-go::after{width:14px;}
+  [data-skin="skyland"] .home-opts{
+    grid-column:1;grid-row:4;
+    gap:6px 12px;padding:10px 0 8px;
+  }
+  [data-skin="skyland"] .opt-row{gap:8px;}
+  [data-skin="skyland"] .opt-lb{font-size:10px !important;letter-spacing:.14em;}
+  [data-skin="skyland"] .diffbtn,
+  [data-skin="skyland"] .soloPick{font-size:12px !important;}
+  [data-skin="skyland"] .home-foot{
+    grid-column:1;grid-row:5;
+    gap:6px 12px;padding:8px 0;
+  }
+  [data-skin="skyland"] .home-foot .sk-open-btn,
+  [data-skin="skyland"] .home-foot .btn.ghost,
+  [data-skin="skyland"] .home-foot .btn.ghost.tiny{font-size:11px !important;}
+  [data-skin="skyland"] .home-foot .skb-go{font-size:10px;}
+  [data-skin="skyland"] .home-foot .seed-box label{font-size:10px !important;}
+  [data-skin="skyland"] .home-foot #seedInput{width:64px;font-size:11px;}
+  [data-skin="skyland"] .home-foot .seed-btn{font-size:10.5px !important;}
+  [data-skin="skyland"] .fold summary{font-size:10.5px;}
+  [data-skin="skyland"] #saveBox,
+  [data-skin="skyland"] .save-box{display:none !important;}   /* 窄屏优先保证玩法入口 */
+  [data-skin="skyland"] .home-inner::before{height:56vh;}
+  /* 人物在窄屏退成氛围 */
+  [data-skin="skyland"] .sh-char{
+    left:74% !important;
+    height:min(38vh,300px) !important;
+    opacity:.30;
+  }
   [data-skin="skyland"] .sh-vignette{
     background:
       linear-gradient(180deg,
-        rgba(8,26,48,.34) 0%,
-        rgba(8,26,48,.10) 16%,
-        rgba(8,26,48,.16) 40%,
-        rgba(8,26,48,.46) 66%,
-        rgba(8,26,48,.68) 88%,
-        rgba(8,26,48,.74) 100%),
-      radial-gradient(120% 60% at 50% 30%, transparent 40%, rgba(10,32,58,.26) 100%);
+        rgba(8,24,44,.44) 0%, rgba(8,24,44,.20) 16%,
+        rgba(8,24,44,.26) 42%,
+        rgba(8,24,44,.60) 70%,
+        rgba(8,24,44,.86) 100%);
   }
-  /* 人物退到氛围层 */
-  [data-skin="skyland"] .sh-char{
-    left:66%;bottom:6%;
-    height:min(44vh,340px);width:calc(min(44vh,340px) * 0.379);
-    opacity:.34;
-    filter:drop-shadow(0 10px 24px rgba(30,70,120,.2));
-  }
-  [data-skin="skyland"] .sh-hall-glow{width:86vw;height:34vh;opacity:.7;}
-
-  /* 选项区：两行，标签与选项分行 */
-  [data-skin="skyland"] .hy-selects{
-    gap:6px 12px;padding:10px clamp(8px,2.5vw,14px) 8px;flex-wrap:wrap;
-  }
-  [data-skin="skyland"] .hy-sel{gap:8px;flex:1 1 100%;}
-  [data-skin="skyland"] .hy-seed{margin-left:0;flex:1 1 100%;justify-content:flex-start;}
-  /* ⚠️ flex:1 1 100% 让整行占满，但标签本身会被 flex 挤压换行（"单人"断成两行）。
-     给标签 white-space:nowrap + flex:none。 */
-  [data-skin="skyland"] .hy-sel-lb{
-    font-size:10px;letter-spacing:.16em;
-    flex:none;white-space:nowrap;
-  }
-  [data-skin="skyland"] .diffbtn,
-  [data-skin="skyland"] .soloPick{font-size:11.5px;}
-  [data-skin="skyland"] .diff-row,
-  [data-skin="skyland"] .solo-picks{gap:8px 12px;}
-  [data-skin="skyland"] .hy-seed input{width:70px;}
-  /* ⚠️ saveBox 的 display 由 JS 直接写内联样式（box.style.display='block'），
-     选择器必须带 !important 才盖得住；同时 .save-box 与 #saveBox 两个都写。 */
-  [data-skin="skyland"] #saveBox,
-  [data-skin="skyland"] .save-box{display:none !important;}   /* 窄屏优先保证玩法入口 */
 }
 
-@media (max-width: 480px){
-  [data-skin="skyland"] .hy-plaque .htitle{font-size:clamp(26px,8.6vw,34px);}
-  [data-skin="skyland"] .mode-name{font-size:13px;}
-  [data-skin="skyland"] .mode-ico{font-size:14px;}
-  [data-skin="skyland"] .hy-tool{font-size:10.5px;padding:4px 6px;}
-  [data-skin="skyland"] .sh-char{opacity:.24;left:70%;}
+@media (max-width: 520px){
+  [data-skin="skyland"] .htitle{font-size:clamp(26px,8vw,38px) !important;}
+  [data-skin="skyland"] .mode-name{font-size:14px !important;}
+  [data-skin="skyland"] .mode-ico{font-size:14px;width:1.8em;}
+  [data-skin="skyland"] .mode-go{display:none !important;}
+  [data-skin="skyland"] .sh-char{opacity:.20;}
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   终稿修正 · 天空皮肤的标题与文字对比
+   拱廊照片左上是过曝的白金色柱头，标题用蔚蓝渐变压上去几乎看不见。
+   做法：给标题换一套「白 → 金 → 白」的渐变（亮底上靠金与白的分界读字形），
+   再叠一圈深色描边；副题与成员名同理。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="skyland"]{
+  --title-grad:linear-gradient(102deg,#FFFFFF 0%,#FFF6E0 18%,#FFD98A 34%,#FFFFFF 52%,#FFE9B0 70%,#FFFFFF 88%,#FFD98A 100%);
+}
+[data-skin="skyland"] .htitle{
+  /* 亮底上的白字必须靠「深色外描边」立住，只靠 drop-shadow 不够 */
+  filter:
+    drop-shadow(0 0 2px rgba(8,24,44,.95))
+    drop-shadow(0 2px 6px rgba(8,24,44,.85))
+    drop-shadow(0 6px 24px rgba(8,24,44,.55));
+}
+[data-skin="skyland"] .htitle-wrap::before{
+  width:2px;
+  background:linear-gradient(180deg,
+    rgba(255,235,175,0) 0%, rgba(255,235,175,1) 14%,
+    rgba(255,255,255,.9) 52%, rgba(255,214,120,.6) 88%, rgba(255,214,120,0) 100%);
+  box-shadow:0 0 20px rgba(255,206,110,.95), 0 0 40px rgba(255,190,80,.5);
+}
+[data-skin="skyland"] .hsub{
+  color:#FFF9EC;
+  text-shadow:
+    0 0 2px rgba(8,24,44,.95),
+    0 1px 5px rgba(8,24,44,.9),
+    0 3px 16px rgba(8,24,44,.7);
+}
+[data-skin="skyland"] .idol-pill{
+  color:#FFFFFF;
+  text-shadow:
+    0 0 2px rgba(8,24,44,.98),
+    0 1px 4px rgba(8,24,44,.95),
+    0 0 14px rgba(8,24,44,.75);
+}
+
+/* 光轨：暗雾改成「左侧极浓、右侧完全淡出」的门帘形，
+   形状上像一道从柱子后面透出来的阴影，而不是一块矩形 */
+[data-skin="skyland"] .mode-card::after{
+  background:radial-gradient(120% 160% at 0% 50%,
+    rgba(6,20,40,.72) 0%, rgba(6,20,40,.56) 30%,
+    rgba(6,20,40,.30) 56%, rgba(6,20,40,.10) 76%, rgba(6,20,40,0) 90%) !important;
+}
+[data-skin="skyland"] .mode-card:hover::after{
+  background:radial-gradient(120% 160% at 0% 50%,
+    rgba(8,26,50,.86) 0%, rgba(8,26,50,.68) 30%,
+    rgba(8,26,50,.40) 56%, rgba(8,26,50,.14) 76%, rgba(8,26,50,0) 90%) !important;
+}
+[data-skin="skyland"] .mode-card::before{
+  background:linear-gradient(90deg,
+    rgba(255,235,175,0) 0%, rgba(255,225,150,1) 3%,
+    rgba(255,252,238,1) 20%, rgba(255,240,200,.55) 56%, rgba(255,240,200,0) 100%) !important;
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   游戏内 · 面板改为「透光的磨砂」
+   终稿修正二 · 暗雾不能是矩形，光轨不能压人
    ──────────────────────────────────────────────────────────────────
-   首页那套面板是近乎实心的白玻璃（.985），因为背后是明亮的拱廊墙，
-   不实就糊。但游戏内背后是那张天空城全景 —— 面板一旦实心，
-   整张图就只剩下左右两条十几像素的边，等于白换。
+   问题：
+     ① .mode-card::after 是一块绝对定位的矩形，渐变只在水平方向淡出，
+        上下仍是硬边 —— 放大看就是三个矩形叠在拱廊上，正是要避免的东西。
+     ② 光轨区从 x≈750 铺到 x≈1330，而人物站在 x≈900，两者重叠。
 
-   所以游戏内单独把面板放透：
-     · 底色降到 .74 → 城堡的蓝金色会透上来
-     · backdrop-filter 加 saturate(1.35)，透上来的颜色更饱和、不发灰
-     · 金色内描边保留，它是这套皮肤的识别点，不能丢
-     · 文字仍用深墨：磨砂层已经把背景压到足够浅，对比度够
+   解法：
+     ① 暗雾用 mask-image 在**上下左右四边**都做柔化，
+        形状变成一团没有边界的阴影。
+     ② 人物左移到 34%，让出整个右侧文字区。
    ══════════════════════════════════════════════════════════════════ */
-/* ⚠️ backdrop-filter 的 blur 必须很小。
-   试过 blur(18px)：城堡在面板后面被糊成一团色斑，
-   既看不出是建筑，又压不住文字 —— 两头不落好。
-   这张图本身就很干净（大色块 + 清晰轮廓），
-   只需要 blur(2px) 把边缘软化一点点，形状仍然可辨。 */
-[data-skin="skyland"] #game .panel{
+[data-skin="skyland"] .mode-card::after{
+  content:'';position:absolute;
+  left:-2%;right:-30%;top:-14%;bottom:-14%;
   background:
-    linear-gradient(172deg, rgba(255,255,255,.58) 0%, rgba(252,254,255,.50) 56%, rgba(255,253,246,.48) 100%);
-  backdrop-filter:blur(2px) saturate(1.25);
-  -webkit-backdrop-filter:blur(2px) saturate(1.25);
-  box-shadow:
-    inset 0 0 0 1px rgba(232,180,74,.38),
-    inset 0 1px 0 rgba(255,255,255,.92),
-    0 16px 40px rgba(28,72,128,.18);
+    radial-gradient(96% 120% at 0% 50%,
+      rgba(6,20,40,.78) 0%, rgba(6,20,40,.62) 26%,
+      rgba(6,20,40,.36) 52%, rgba(6,20,40,.12) 74%, rgba(6,20,40,0) 92%) !important;
+  /* 四边柔化：矩形边界彻底消失 */
+  mask-image:radial-gradient(100% 118% at 6% 50%, #000 0%, #000 42%, rgba(0,0,0,.6) 66%, transparent 92%);
+  -webkit-mask-image:radial-gradient(100% 118% at 6% 50%, #000 0%, #000 42%, rgba(0,0,0,.6) 66%, transparent 92%);
+  z-index:0;pointer-events:none;
 }
-/* 中间那块「今日档期」面积最大，也最该让城堡透出来。
-   它是空档位列表，本来就是「留白」，透光正合适。 */
-[data-skin="skyland"] #game .panel:has(.slots){
+[data-skin="skyland"] .mode-card:hover::after{
   background:
-    linear-gradient(172deg, rgba(255,255,255,.46) 0%, rgba(252,254,255,.38) 60%, rgba(255,253,246,.36) 100%);
+    radial-gradient(96% 120% at 0% 50%,
+      rgba(8,26,50,.90) 0%, rgba(8,26,50,.74) 26%,
+      rgba(8,26,50,.46) 52%, rgba(8,26,50,.16) 74%, rgba(8,26,50,0) 92%) !important;
 }
 
-/* 顶栏同样放透，让城堡的天空色透到页眉 */
-[data-skin="skyland"] #game .topbar{
-  background:rgba(255,255,255,.62);
-  backdrop-filter:blur(22px) saturate(1.40);
-  -webkit-backdrop-filter:blur(22px) saturate(1.40);
+/* 人物左移，让出右侧整块文字区 */
+[data-skin="skyland"] .sh-char{
+  left:34% !important;
+  height:min(80vh,760px) !important;
+  opacity:.98;
+}
+@keyframes shCharIdle{
+  0%,100%{transform:translateX(-50%) translateY(0);}
+  50%    {transform:translateX(-50%) translateY(-8px);}
+}
+
+/* 光轨区整体右移一点，与人物拉开距离 */
+[data-skin="skyland"] .mode-grid,
+[data-skin="skyland"] .mode-grid.mode-grid-3{
+  padding-left:clamp(20px,3vw,56px);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   终稿修正三 · 界面在左，画面在右
+   ──────────────────────────────────────────────────────────────────
+   我把方向做反了，在这里记清楚，避免再犯：
+
+     正确的排版（与围炉、竹林一致）：
+       左  标题 / 成员 / 模式光轨 / 选项  —— 所有可读的文字
+       右  拱廊纵深 + 人物背影           —— 只有画面
+
+     我上一版把光轨丢到了右列、人物推到左侧，
+     正好和「左字右画」的规则相反，所以看起来整个首页是翻过来的。
+
+   物理上也好理解：右侧是拱廊的透视线汇入点，光从那里来，
+   人物站在光里；文字必须待在较暗的左半，才读得清。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="skyland"] .home-inner{
+  grid-template-columns:minmax(0,clamp(360px,42%,560px)) minmax(0,1fr);
+  align-items:end;
+}
+
+/* 光轨回到左列 */
+[data-skin="skyland"] .mode-grid,
+[data-skin="skyland"] .mode-grid.mode-grid-3{
+  grid-column:1 !important;
+  grid-row:2 !important;
+  justify-content:flex-end;
+  padding-left:0 !important;
+  padding-right:clamp(8px,1.4vw,24px);
+}
+[data-skin="skyland"] .mode-card{
+  grid-template-columns:auto minmax(0,1fr) auto !important;
+}
+[data-skin="skyland"] .mode-card::after{
+  /* 左列里的暗雾：向右溢出淡出，向左贴边，上下柔化 */
+  left:-3% !important;right:-26% !important;
+  background:
+    radial-gradient(96% 120% at 0% 50%,
+      rgba(6,20,40,.80) 0%, rgba(6,20,40,.64) 26%,
+      rgba(6,20,40,.38) 52%, rgba(6,20,40,.14) 74%, rgba(6,20,40,0) 92%) !important;
+}
+
+/* 人物回到右侧中轴偏左一点，站在拱廊的光里 */
+[data-skin="skyland"] .sh-char{
+  left:70% !important;
+  height:min(78vh,740px) !important;
+  opacity:.98;
+}
+@keyframes shCharIdle{
+  0%,100%{transform:translateX(-50%) translateY(0);}
+  50%    {transform:translateX(-50%) translateY(-8px);}
+}
+
+/* 选项与底部工具行：左对齐，不再跨满整行 */
+[data-skin="skyland"] .home-opts{
+  grid-column:1 !important;
+  max-width:clamp(360px,52%,720px);
+}
+[data-skin="skyland"] .home-foot{
+  grid-column:1 / -1;
+  justify-content:flex-start;
+}
+/* 底部那块统一暗幕只铺左侧，右侧留给画面 */
+[data-skin="skyland"] .home-inner::before{
+  right:38%;
+  background:linear-gradient(180deg,
+    rgba(6,20,40,0) 0%,
+    rgba(6,20,40,.34) 24%,
+    rgba(6,20,40,.62) 50%,
+    rgba(6,20,40,.82) 74%,
+    rgba(6,20,40,.9) 100%);
+  mask-image:linear-gradient(90deg,#000 0%,#000 62%,rgba(0,0,0,.5) 84%,transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 62%,rgba(0,0,0,.5) 84%,transparent 100%);
+}
+/* 左侧整体压暗：让左半的暗与右半的亮形成对比，文字才有底 */
+[data-skin="skyland"] .sh-vignette{
+  background:
+    linear-gradient(96deg,
+      rgba(6,20,40,.62) 0%,
+      rgba(6,20,40,.50) 24%,
+      rgba(6,20,40,.30) 42%,
+      rgba(6,20,40,.10) 58%,
+      rgba(6,20,40,0) 70%),
+    linear-gradient(180deg,
+      rgba(6,20,40,.34) 0%, rgba(6,20,40,.10) 14%,
+      rgba(6,20,40,.04) 52%,
+      rgba(6,20,40,.30) 82%,
+      rgba(6,20,40,.52) 100%);
 }

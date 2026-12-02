@@ -128,70 +128,50 @@
   <div class="sh-vignette"></div>
 </div>
 
-<!-- ══════════ 首页 ══════════
-     v1.7.1 完全重做。
-     旧的首页是「标题 + 三个圆角卡片 + 一排胶囊按钮」——那是所有抽卡手游的默认模板，
-     与拱廊大殿的纵深毫无关系，卡片浮在照片上像贴纸。
-     新的语法：**不做卡片，做「殿内的名牌与光带」**。
-       · 标题：竖排，压在左侧第一根柱子上，像刻在石上的匾
-       · 模式：三道竖向光柱，不是卡片；柱身是中性光，靠亮度与高度区分
-       · 进入：一条横向光带（不是按钮），从中心向两侧生长
-       · 选项：一行无框文字，选中时下方亮起一道短光
-       · 工具：右上角无框小字，用「·」分隔
-     全部承载物只有三种：光、线、字。没有任何矩形面板。 -->
+<!-- ══════════ 首页 ══════════ -->
 <div id="home">
   <div class="home-inner">
-
-    <!-- ── 顶部工具行：无框，靠字距与分隔点组织 ── -->
-    <nav class="hy-tools" id="hyTools">
-      <button class="hy-tool" id="btnSkinHome" title="皮肤商店">
-        <span class="hy-tool-ico">◈</span><span class="skb-cur" id="skbCur">舞台霓虹</span>
-      </button>
-      <span class="hy-dot">·</span>
-      <button class="hy-tool" id="btnZlGacha"><span class="hy-tool-ico">◈</span>皮肤卡池</button>
-      <span class="hy-dot">·</span>
-      <button class="hy-tool" id="btnCodexHome">图鉴</button>
-      <span class="hy-dot">·</span>
-      <button class="hy-tool" id="btnSaveMgr">存档</button>
-      <span class="hy-dot">·</span>
-      <button class="hy-tool" id="btnTut">玩法</button>
-    </nav>
-
-    <!-- ── 主区：左匾 + 右光柱 ── -->
-    <div class="hy-stage">
-
-      <!-- 竖排匾额 -->
-      <header class="hy-plaque">
-        <div class="hy-plaque-line"></div>
-        <h1 class="htitle">时代少年团</h1>
-        <div class="hy-plaque-sub">经纪人养成模拟器</div>
-        <div class="hy-plaque-line short"></div>
-        <div class="hy-idols" id="idolStrip"></div>
-      </header>
-
-      <!-- 三道竖向光柱 = 三个模式 -->
-      <div class="hy-pillars mode-grid" id="modeGrid"></div>
+    <div class="htitle-wrap">
+      <h1 class="htitle">时代少年团</h1>
+      <div class="hsub fade-up" style="animation-delay:.18s">经 纪 人 养 成 模 拟 器</div>
+      <div class="hline fade-up" style="animation-delay:.24s"></div>
     </div>
 
-    <!-- ── 选择行：无框文字 ── -->
-    <div class="hy-selects">
-      <div class="hy-sel">
-        <span class="hy-sel-lb">难度</span>
+    <div class="idol-strip fade-up" style="animation-delay:.3s" id="idolStrip"></div>
+
+    <div class="mode-grid fade-up" style="animation-delay:.4s" id="modeGrid"></div>
+
+    <!-- 难度 / 单人选择 -->
+    <div class="home-opts fade-up" style="animation-delay:.46s">
+      <div class="opt-row">
+        <span class="opt-lb">难度</span>
         <div class="diff-row" id="diffRow"></div>
       </div>
-      <div class="hy-sel" id="soloRow">
-        <span class="hy-sel-lb">单人</span>
+      <div class="opt-row" id="soloRow">
+        <span class="opt-lb">单人特训</span>
         <div class="solo-picks" id="soloPicks"></div>
       </div>
       <div class="diff-panel" id="diffPanel" style="display:none"></div>
-      <div class="hy-seed">
-        <label for="seedInput">种子</label>
-        <input id="seedInput" maxlength="8" placeholder="随机" spellcheck="false" autocomplete="off">
-        <button class="hy-seed-rand" id="seedRand" title="随机种子">⟳</button>
-      </div>
     </div>
 
-    <details class="fold fade-up" id="updFold">
+    <div class="home-foot fade-up" style="animation-delay:.52s">
+      <button class="sk-open-btn" id="btnSkinHome" title="打开皮肤商店">
+        <span class="skb-ico">💎</span>
+        <span class="skb-cur" id="skbCur">舞台霓虹</span>
+        <span class="skb-go">皮肤商店 →</span>
+      </button>
+      <div class="seed-box">
+        <label for="seedInput">种子</label>
+        <input id="seedInput" maxlength="8" placeholder="留空随机" spellcheck="false" autocomplete="off">
+        <button class="seed-btn" id="seedRand">🎲 随机</button>
+      </div>
+      <button class="btn ghost tiny zl-gacha-entry" id="btnZlGacha">🀄 皮肤卡池</button>
+      <button class="btn ghost tiny" id="btnCodexHome">📖 图鉴 · 成就 · 结局</button>
+      <button class="btn ghost tiny" id="btnSaveMgr">💾 存档与战绩</button>
+      <button class="btn ghost tiny" id="btnTut">? 玩法说明</button>
+    </div>
+
+<details class="fold fade-up" id="updFold">
       <summary>更新公告 · v1.7.0</summary>
       <div class="fold-body updbox" id="updBody">
         <b>v1.7.0 更新 · 晴空巡礼</b><br>

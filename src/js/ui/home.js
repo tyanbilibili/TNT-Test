@@ -96,42 +96,25 @@ export function renderHome(){
   ];
   $('modeGrid').classList.add('mode-grid-3');
   /* ══════════════════════════════════════════════════════════════
-     v1.7.1 首页重做：模式 = 三条「光轨」，常态只留编号 + 名称，
-     详情（描述 / meta / 天数快选）在悬停或选中时展开。
-
-     为什么要「收起详情」：
-       三个模式 × (描述 + 3 条 meta + 4~5 个天数按钮) 横向排不进
-       任何一屏，硬塞的结果是文字互相挤压、行高被拉爆。
-       参考图给的启发其实是「海报式信息量」——主体极大，文字极少。
-       所以默认态只给到「编号 + 名称 + 一行副题」，其余等用户靠近再给。
+     ⚠️ 这段 DOM 结构是所有 10 套皮肤共用的，**不能改**。
+     v1.7.1 曾为了晴空首页的光轨排版，把它改成
+     「mode-idx + mode-head(名称/副题) + mode-body(描述/meta/天数)」三层包裹，
+     结果：竹林 / 围炉 / 其余付费皮肤全部依赖 `.mode-card > .mode-name`
+     这类直接子选择器与平铺顺序，结构一变，整个首页全坏（围炉最严重）。
+     结论：新皮肤的排版权限只在它自己的 CSS 里，不许动这里。
      ══════════════════════════════════════════════════════════════ */
   $('modeGrid').innerHTML = modes.map((m,i)=>`
     <div class="mode-card ${m.featured?'featured':''}" data-i="${i}">
-      <span class="mode-idx">0${i+1}</span>
-      <div class="mode-head">
-        <div class="mode-name">${m.ico} ${m.name}</div>
-        <div class="mode-brief">${m.brief||''}</div>
-      </div>
-      <div class="mode-body">
-        <div class="mode-desc">${m.desc}</div>
-        <div class="mode-meta">${m.meta.map(x=>`<span>${x}</span>`).join('')}</div>
-        ${m.quick?`<div class="quickdays">${m.quick.map(([t],j)=>`<button class="qdbtn" data-m="${i}" data-q="${j}">${t}</button>`).join('')}</div>`:''}
-      </div>
-      ${m.go?`<div class="mode-go">${m.go}<span>→</span></div>`:''}
+      <div class="mode-ico">${m.ico}</div>
+      <div class="mode-name">${m.name}</div>
+      <div class="mode-desc">${m.desc}</div>
+      <div class="mode-meta">${m.meta.map(x=>`<span>${x}</span>`).join('')}</div>
+      ${m.quick?`<div class="quickdays">${m.quick.map(([t],j)=>`<button class="qdbtn" data-m="${i}" data-q="${j}">${t}</button>`).join('')}</div>`:''}
+      ${m.go?`<div class="mode-go">${m.go} <span>→</span></div>`:''}
     </div>`).join('');
 
-  /* 常态只展开第一条（推荐），其余收起 —— 首屏要有主次，
-     三条同时展开又回到「信息打架」的老问题。 */
   $('modeGrid').querySelectorAll('.mode-card').forEach((card,i)=>{
-    if(modes[i].featured) card.classList.add('open');
-    card.addEventListener('mouseenter', ()=>{
-      $('modeGrid').querySelectorAll('.mode-card').forEach(c=>c.classList.remove('open'));
-      card.classList.add('open');
-    });
     if(modes[i].act) card.addEventListener('click', modes[i].act);
-  });
-  $('modeGrid').addEventListener('mouseleave', ()=>{
-    $('modeGrid').querySelectorAll('.mode-card').forEach(c=>c.classList.toggle('open', c.classList.contains('featured')));
   });
 
   $('modeGrid').querySelectorAll('.qdbtn').forEach(b=>{
