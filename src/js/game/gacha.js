@@ -12,7 +12,7 @@
      顺序一旦调整，老玩家的出货序列会整体漂移，故 drawOne() 保持原序。
 */
 import { mut } from '../core/store.js';
-import { SKIN_IMG } from '../data/assets.js';
+import { SKIN_IMG, STAGE_MAP, SKIN_FX } from '../data/assets.js';
 import { GACHA_POOLS, POOL_BY_ID, poolState } from '../data/gacha-pools.js';
 import { $, esc } from '../core/util.js';
 import { SKIN_BY_ID } from '../data/skins.js';
@@ -93,7 +93,7 @@ function poolTabsHtml(){
     return `<button class="gp-tab ${p.id===cur?'on':''}" data-pool="${p.id}">
       <span class="gp-tab-ico">${p.emoji}</span>
       <span class="gp-tab-nm">${esc(p.name.replace('卡池',''))}</span>
-      <span class="gp-tab-sub">${esc(p.season)}限定</span>
+      <span class="gp-tab-sub">${esc(p.badge || (p.season ? p.season + '限定' : '限定'))}</span>
       ${owned?'<span class="gp-tab-own">已拥有</span>':''}
     </button>`;
   }).join('')}</div>`;
@@ -304,14 +304,14 @@ export function closeShow(){
 export const zlCloseShow = closeShow;
 
 
-/* ── 墨爆粒子：配色按池取 ── */
+/* ── 墨爆粒子：配色按池取 ──
+   v1.7.0：配色从 data/assets.js 的 SKIN_FX 表读，
+   不再用 pool.id === 'weilu' 的二元判断（加第三套时那会变成嵌套三元）。 */
 export function burst(canvas, count, pool){
   if(!canvas) return;
   pool = pool || POOL_BY_ID.zhulin;
-  /* 竹林幽语：墨与朱；围炉听雪：墨与炉火 */
-  const warm = pool.id === 'weilu' ? 'rgba(217,118,47,1)' : 'rgba(196,74,54,1)';
-  const cold = pool.id === 'weilu' ? 'rgba(86,126,151,1)' : 'rgba(12,14,14,1)';
-  const warmRate = pool.id === 'weilu' ? 0.30 : 0.22;
+  const fx = SKIN_FX[pool.id] || SKIN_FX.zhulin;
+  const warm = fx.warm, cold = fx.cold, warmRate = fx.warmRate;
   const c = canvas.getContext('2d');
   const W2 = canvas.width = canvas.clientWidth;
   const H2 = canvas.height = canvas.clientHeight;
@@ -354,19 +354,14 @@ export const zlBurst = (canvas, count) => burst(canvas, count, POOL_BY_ID.zhulin
 /* ══════ 背景素材填充 ══════
    原单文件用一个立即执行的 IIFE 包裹 paintZlin，并把 applySkin 包一层；
    ES Module 下覆盖导入绑定无效，改为导出函数，由 main.js 调用，
-   并通过 onSkinApplied 钩子在切到对应皮肤时补画。 */
+   并通过 onSkinApplied 钩子在切到对应皮肤时补画。
+
+   v1.7.0：映射表从二元 if/else 改为 data/assets.js 的 STAGE_MAP，
+   新增皮肤只需在表里加一项，本函数不再需要动。 */
 export function paintSkinAssets(skinId){
   const assets = SKIN_IMG[skinId];
-  if(!assets) return;
-  const map = skinId === 'weilu' ? {
-    wlMtn: 'bg_mtn', wlForest: 'bg_forest', wlHouse: 'fig_hero',
-    wlLamp: 'fx_moon', wlInk1: 'fx_ink',
-    wlDeco1: 'deco', wlDeco2: 'deco', wlDeco3: 'deco',
-  } : {
-    zlMtn: 'bg_mtn', zlForest: 'bg_forest', zlMoon: 'fx_moon',
-    zlBlot1: 'fx_ink', zlBlot2: 'fx_ink',
-    zlBam1: 'deco', zlBam2: 'deco', zlBam3: 'deco',
-  };
+  const map = STAGE_MAP[skinId];
+  if(!assets || !map) return;
   for(const id of Object.keys(map)){
     const el = document.getElementById(id);
     if(el && assets[map[id]]) el.style.backgroundImage = `url("${assets[map[id]]}")`;

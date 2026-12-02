@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="./src/css/12-zhulin.css">
   <link rel="stylesheet" href="./src/css/13-gacha.css">
   <link rel="stylesheet" href="./src/css/14-weilu.css">
+  <link rel="stylesheet" href="./src/css/15-skyland.css">
 </head>
 <body>
 
@@ -69,6 +70,21 @@
   <div class="wl-ground"></div>
 </div>
 
+<!-- v1.7.0 晴空巡礼 · 明净天穹舞台（仅 data-skin="skyland" 时显示） -->
+<div id="skyBg">
+  <div class="sk-mtn" id="skMtn"></div>
+  <div class="sk-cloud c1" id="skCloudC1"></div>
+  <div class="sk-cloud c2" id="skCloudMid"></div>
+  <div class="sk-halo" id="skHalo"></div>
+  <div class="sk-beam"></div>
+  <div class="sk-isle" id="skIsle"></div>
+  <div class="sk-ribbon r1" id="skRibbon1"></div>
+  <div class="sk-ribbon r2" id="skRibbon2"></div>
+  <div class="sk-crest" id="skCrest"></div>
+  <div class="sk-spark" id="skSpark"></div>
+  <div class="sk-ground"></div>
+</div>
+
 <svg width="0" height="0" style="position:absolute">
   <defs>
     <linearGradient id="dialGrad" x1="0" y1="0" x2="1" y2="1">
@@ -97,6 +113,22 @@
   <div class="zh-vert">竹 林 幽 语</div>
   <div class="zh-seal" id="zhSeal"></div>
   <div class="zh-vignette"></div>
+</div>
+
+<!-- v1.7.0 晴空巡礼 · 明亮日系幻想首页舞台（仅 data-skin="skyland" 时显示）
+     左侧留给标题与模式卡，右侧是浮空岛，人物背影压在岛前偏右下，
+     底缘渐隐入云海。构图上与竹林 hero 的「剑客+竹」是同一套对峙语法，
+     但光源逻辑完全不同：那里是纸与墨，这里是同一个太阳照亮的所有东西。 -->
+<div id="skyHero">
+  <div class="sh-mtn" id="shMtn"></div>
+  <div class="sh-cloud c1" id="shCloudC1"></div>
+  <div class="sh-cloud c2" id="shCloud"></div>
+  <div class="sh-halo" id="shHalo"></div>
+  <div class="sh-beam"></div>
+  <div class="sh-crest" id="shCrest"></div>
+  <div class="sh-isle" id="shIsle"></div>
+  <div class="sh-char" id="shChar"></div>
+  <div class="sh-ground"></div>
 </div>
 
 <!-- ══════════ 首页 ══════════ -->
@@ -143,8 +175,18 @@
     </div>
 
     <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.6.2</summary>
+      <summary>更新公告 · v1.7.0</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.7.0 更新 · 晴空巡礼</b><br>
+        · 新增限定超级皮肤<b>🕊️ 晴空巡礼</b>：明亮日系幻想，<b>蔚蓝 / 鎏金 / 白玻璃</b>，参照《原神》的开阔晨景与《碧蓝幻想 Relink》的逆光空景；<br>
+        · <b>它不是四季系列</b>：四季是「一浅一深」的节奏，晴空不属于任何季节，卡池角标独立为「天空限定」，与秋季、冬季并列常驻；<br>
+        · <b>专属主菜单</b>：左侧标题与模式卡，右侧浮空岛，人物背影压在岛前、底缘渐隐入云海；<br>
+        · <b>天空舞台</b>：远云山、两层云海、太阳光晕、光之瀑布、飘带、纹章水印——全部围绕同一光源组织；<br>
+        · <b>光羽粒子</b>：光羽上升、金色微尘、光蝶横掠、光簇螺旋——方向与「围炉的下落雪」相反，避免被认成同一套的白天版；<br>
+        · <b>晴空卡池</b>：<b>12 💎 一抽</b>、<b>4%</b> 出率、<b>80 抽保底</b>；未命中补偿钻石或素材（白羽 / 徽记）；<br>
+        · <b>引擎解耦</b>：舞台素材映射、抽卡粒子配色、首页 hero 从「两套衣服写死的 if/else」改为数据表驱动，新增皮肤不再需要改引擎；<br>
+        · <b>可读性校准</b>：亮底皮肤最容易失守的是文字对比度，全站文字按 WCAG AA 重新取色；<br>
+        <br>
         <b>v1.6.2 更新 · 四季系列启动</b><br>
         · <b>🎋 竹林幽语重做</b>：首页完全重新设计为<b>水墨武侠</b>风——剑客主视觉大幅铺满右侧、标题墨到竹绿渐变、右侧竖排落款；<br>
         · <b>四色体系修复</b>：此前「竹绿」被浅色主题的粉紫规则覆盖，界面只剩黑白朱三色；现补全 墨 / 纸 / 朱 / 竹 四色，绿色进入进度条、标签与分隔线；<br>

@@ -1,0 +1,941 @@
+/* 15-skyland.css
+   v1.7.0 晴空巡礼（skyland）— 明亮日系幻想 · 超级皮肤
+   ══════════════════════════════════════════════════════════════════
+   设计定位
+     前两套超级皮肤是同一母题的两个时辰：竹林是「纸·墨·朱」的昼，
+     围炉是「墨夜·雪·炉火」的夜。第三套如果再在水墨里找差异，只会越做越窄，
+     所以换母题——从「东方写意」换到「明亮日系幻想」，
+     参照《原神》的开阔晨景与《碧蓝幻想 Relink》的逆光空景。
+
+     核心不是「一座城」，而是「一段旅程的视野」：
+     一整片明净天穹，云海有体积，浮空岛逆光，光柱斜切画面。
+     所有元素被同一个光源（左上太阳）约束，画面自带秩序感。
+
+   tone 为什么是 'bright' 而不是 'light'
+     项目里有 62 条 [data-tone="light"] 规则，它们是给「温柔奶油」做的
+     浅底可读性补丁（金色文字、中性底槽、语义色），但里面写死了
+     粉 #F2786A / 青 #5EBFB6 / 紫 #9C86E0 —— 那是奶油皮肤的配色。
+     竹林当年写了 tone:'light'，于是这 62 条把竹绿整条色路盖死，
+     四色体系只剩黑白朱。这里给一个全新的 tone 值，继承 0 条，
+     然后在本文件里按需补等效规则（见「浅底可读性补丁」一节）。
+     = 用「显式补齐」替代「意外继承」。
+
+   ⚠️ 本皮肤不写 --blob / --beam：直接 display:none 掉，
+      因为天空舞台自己就是光源，霓虹光斑叠上去会变成脏斑。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="skyland"]{
+  /* ── 底色：天光蓝白 ── */
+  --bg:#EAF4FF;  --bg-2:#DCEBFA;
+  --surface:rgba(255,255,255,.62);  --surface-2:rgba(255,255,255,.80);  --surface-3:rgba(255,255,255,.94);
+  --line:rgba(46,124,246,.15);      --line-2:rgba(46,124,246,.30);
+  --ink:#20364F;  --ink-2:#44617F;  --ink-3:#566E85;
+
+  /* ── 蔚蓝 / 水青 / 雷紫 / 暖粉 ── */
+  --pink:#E8739A;  --cyan:#3FC9D6;  --violet:#8B7BE8;
+  --accent:#2E7CF6;  --accent-2:#5FA8FF;
+  --gold:#E8B44A;  --ok:#277A63;  --bad:#C4455D;
+
+  --glow:0 0 30px rgba(46,124,246,.26);
+  --shadow:0 18px 46px rgba(32,84,148,.18);  --shadow-sm:0 8px 24px rgba(32,84,148,.13);
+
+  /* ── 圆角：比霓虹 30 收敛、比竹林 10 柔和，二次元卡片的手感 ── */
+  --r-lg:18px;  --r-md:12px;  --r-sm:8px;  --blur:20px;
+
+  /* ── 霓虹光斑关掉（见下方 display:none），这里只留占位值 ── */
+  --blob-1:#CFE6FB;  --blob-1-pos:45% 30%;  --blob-2:#DCEEFC;  --blob-3:#E8F3FE;  --blob-4:#F3F9FF;
+  --beam-1:rgba(232,180,74,.30);  --beam-2:rgba(110,176,246,.26);  --beam-3:rgba(255,255,255,.40);
+
+  --title-grad:linear-gradient(102deg,#10386B 0%,#17497F 14%,#1E5CA8 30%,#2E7CF6 52%,#3E8FE8 68%,#2270CE 84%,#10386B 100%);
+  --glow-color:rgba(46,124,246,.22);
+  --grid-color:rgba(46,124,246,.030);
+  --grain-opacity:.020;
+
+  /* ── 光屑纹：细四角星 + 微光点，跟随蔚蓝 ── */
+  --skin-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cdefs%3E%3Cpath id='s' d='M0-9 C1.1-2.2 2.2-1.1 9 0 C2.2 1.1 1.1 2.2 0 9 C-1.1 2.2 -2.2 1.1 -9 0 C-2.2-1.1 -1.1-2.2 0-9 Z'/%3E%3C/defs%3E%3Cuse href='%23s' transform='translate(46 52) scale(1.05)' fill='%232E7CF6' fill-opacity='.20'/%3E%3Cuse href='%23s' transform='translate(168 74) scale(.62)' fill='%23E8B44A' fill-opacity='.26'/%3E%3Cuse href='%23s' transform='translate(112 156) scale(.88)' fill='%232E7CF6' fill-opacity='.16'/%3E%3Cuse href='%23s' transform='translate(210 196) scale(.52)' fill='%23E8B44A' fill-opacity='.20'/%3E%3Ccircle cx='82' cy='112' r='1.7' fill='%232E7CF6' fill-opacity='.22'/%3E%3Ccircle cx='196' cy='32' r='1.2' fill='%23E8B44A' fill-opacity='.26'/%3E%3Ccircle cx='26' cy='188' r='1.4' fill='%232E7CF6' fill-opacity='.18'/%3E%3C/svg%3E");
+  --skin-pattern-size:240px 240px;
+  --skin-pattern-opacity:.40;
+  --skin-pattern-blend:normal;
+  color-scheme:light;
+}
+
+/* ── 关掉霓虹光斑、追光、网格：天空舞台自带光源与秩序 ── */
+[data-skin="skyland"] .blob,
+[data-skin="skyland"] .beam,
+[data-skin="skyland"] .grid-veil{display:none;}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   游戏内舞台 · 六层
+   只在 data-skin="skyland" 时 display:block，其余皮肤 none（零渲染开销）
+   ══════════════════════════════════════════════════════════════════ */
+#skyBg{display:none;}
+[data-skin="skyland"] #skyBg{
+  display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  /* 天穹：顶部饱和度高的蔚蓝 → 地平线暖白。这是整幅画的「大气」，
+     所有图层都在这层光里，所以它必须是一整块连续渐变，不能有硬边。 */
+  background:
+    radial-gradient(120% 66% at 22% -6%, rgba(255,240,200,.62) 0%, rgba(255,240,200,0) 52%),
+    radial-gradient(110% 60% at 78% 104%, rgba(255,246,228,.55) 0%, rgba(255,246,228,0) 60%),
+    linear-gradient(180deg,#94C4F2 0%,#B7D8F8 28%,#D6E9FC 54%,#EFF6FE 76%,#FBF2E2 100%);
+  /* 游戏内界面要压在上面，所以整体再降一档饱和度，给面板让出对比度 */
+  opacity:.86;
+}
+
+/* ── 层1 · 远云山：逆光剪影，最远最小，压成淡蓝 ── */
+#skyBg .sk-mtn{
+  position:absolute;left:-4%;right:-4%;top:6%;height:44%;
+  background-repeat:no-repeat;background-position:center 62%;background-size:118% auto;
+  opacity:.34;
+  filter:saturate(.72) brightness(1.06) contrast(.96);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 26%,#000 76%,rgba(0,0,0,.35) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 26%,#000 76%,rgba(0,0,0,.35) 100%);
+  /* 远景漂移最慢：制造纵深，同时保证画面永不完全静止 */
+  animation:skMtn 46s var(--ease) infinite;
+}
+@keyframes skMtn{
+  0%  {transform:scale(1.02) translate3d(-0.6%,0.4%,0);}
+  50% {transform:scale(1.06) translate3d(1.0%,-0.9%,0);}
+  100%{transform:scale(1.02) translate3d(-0.6%,0.4%,0);}
+}
+
+/* ── 层2 · 中层云海：可横向平铺，两端对称衔接 ── */
+/* ── 云带：单张拉伸，不做平铺 ──
+   ⚠️ 这里不能 repeat-x。
+   bg_forest 的左右边缘本身有色差（生成式素材难免），平铺后每张交界处
+   会出现一条竖直分界；在亮天空上那就是一块边界分明的矩形雾，非常显眼
+   （实拍截图确认过：关掉云层，矩形立刻消失）。
+   改成单张 + 左右各留 40% 溢出的慢速横移，动感靠位移而不是靠平铺。 */
+#skyBg .sk-cloud{
+  position:absolute;left:-40%;width:180%;height:30%;
+  background-repeat:no-repeat;background-position:center bottom;background-size:100% 100%;
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 34%,#000 74%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 34%,#000 74%,transparent 100%);
+}
+#skyBg .sk-cloud.c1{top:34%;opacity:.50;filter:saturate(.86) brightness(1.04);animation:skCloudA 74s linear infinite;}
+#skyBg .sk-cloud.c2{top:46%;height:38%;opacity:.68;animation:skCloudB 96s linear infinite;}
+@keyframes skCloudA{
+  0%  {transform:translate3d(0,0,0) scaleY(1);}
+  50% {transform:translate3d(-3.2%,-1.4%,0) scaleY(1.04);}
+  100%{transform:translate3d(0,0,0) scaleY(1);}
+}
+@keyframes skCloudB{
+  0%  {transform:translate3d(-3.6%,1%,0) scaleY(1.03);}
+  50% {transform:translate3d(0,-0.8%,0) scaleY(1);}
+  100%{transform:translate3d(-3.6%,1%,0) scaleY(1.03);}
+}
+
+/* ── 层3 · 太阳光晕：画面唯一的暖源，左上 ── */
+#skyBg .sk-halo{
+  position:absolute;left:-6%;top:-14%;width:56vw;height:56vw;max-width:760px;max-height:760px;
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:.72;
+  /* ⚠️ 必须有圆形软遮罩。
+     fx_moon 是 640×640 的正方形贴图，光晕只占中间一块；
+     直接用 contain 铺满，会把图片的方形边界（一圈直角）原样显示出来，
+     在亮天空上就是一块边界分明的矩形雾。 */
+  mask-image:radial-gradient(circle at 50% 50%,#000 0%,#000 46%,transparent 78%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0%,#000 46%,transparent 78%);
+  /* 浅底上 screen 无效（白+任何=白），用 normal 半透明暖白即可提亮 */
+  mix-blend-mode:normal;
+  animation:skHalo 9s var(--ease) infinite;
+}
+@keyframes skHalo{
+  0%  {transform:scale(.96) translate3d(0,0,0);      opacity:.64;}
+  46% {transform:scale(1.05) translate3d(1%,1.2%,0); opacity:.80;}
+  100%{transform:scale(.96) translate3d(0,0,0);      opacity:.64;}
+}
+
+/* ── 层4 · 光之瀑布：从左上斜切下来的光柱，程序化，不用素材 ── */
+#skyBg .sk-beam{
+  position:absolute;left:-14%;top:-30%;width:62vw;height:170%;
+  transform:rotate(19deg);transform-origin:50% 0;
+  background:linear-gradient(90deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,250,232,.62) 34%,
+    rgba(255,255,255,.80) 50%,
+    rgba(226,242,255,.42) 68%,
+    rgba(255,255,255,0) 100%);
+  filter:blur(26px);
+  opacity:.22;
+  mix-blend-mode:normal;
+  animation:skBeam 12s var(--ease) infinite;
+}
+@keyframes skBeam{
+  0%  {opacity:.12; transform:rotate(19deg) translate3d(-3%,0,0) scaleX(.94);}
+  42% {opacity:.30; transform:rotate(19deg) translate3d(2.4%,0,0) scaleX(1.08);}
+  100%{opacity:.12; transform:rotate(19deg) translate3d(-3%,0,0) scaleX(.94);}
+}
+
+/* ── 层5 · 浮空岛：主体，偏右，压在云海之上 ── */
+#skyBg .sk-isle{
+  position:absolute;right:6%;top:12%;width:min(42vw,520px);height:min(42vw,520px);
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:.94;
+  filter:drop-shadow(0 18px 40px rgba(32,84,148,.22));
+  animation:skIsle 9.5s var(--ease) infinite;
+}
+@keyframes skIsle{
+  0%  {transform:translate3d(0,0,0) rotate(-.4deg);}
+  50% {transform:translate3d(0,-14px,0) rotate(.5deg);}
+  100%{transform:translate3d(0,0,0) rotate(-.4deg);}
+}
+
+/* ── 层6 · 星屑：低频事件，像空气里的浮尘被阳光点亮 ── */
+#skyBg .sk-spark{
+  position:absolute;left:48%;top:6%;width:min(60vw,700px);height:min(60vw,700px);
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:0;mix-blend-mode:normal;
+  animation:skSpark 17s var(--ease) infinite;
+}
+@keyframes skSpark{
+  0%,100%{opacity:0; transform:scale(.82) rotate(0deg);}
+  8%     {opacity:.34;}
+  34%    {opacity:.16; transform:scale(1.04) rotate(9deg);}
+  52%    {opacity:0;}
+}
+
+/* ── 层7 · 飘带：前景，两处，缓慢飘动 ── */
+#skyBg .sk-ribbon{
+  position:absolute;top:-12%;width:min(30vw,300px);height:min(100vh,900px);
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:.42;filter:blur(.4px);
+}
+#skyBg .sk-ribbon.r1{left:64%;animation:skRibA 26s var(--ease) infinite;}
+#skyBg .sk-ribbon.r2{left:16%;width:min(20vw,200px);opacity:.26;animation:skRibB 34s var(--ease) infinite;}
+@keyframes skRibA{
+  0%  {transform:translate3d(0,0,0) rotate(6deg) scaleY(1);   opacity:.34;}
+  50% {transform:translate3d(-2.2vw,2.4vh,0) rotate(9deg) scaleY(1.05); opacity:.52;}
+  100%{transform:translate3d(0,0,0) rotate(6deg) scaleY(1);   opacity:.34;}
+}
+@keyframes skRibB{
+  0%  {transform:translate3d(0,0,0) rotate(-8deg) scaleY(1.04); opacity:.20;}
+  50% {transform:translate3d(1.6vw,-2vh,0) rotate(-5deg) scaleY(1);  opacity:.34;}
+  100%{transform:translate3d(0,0,0) rotate(-8deg) scaleY(1.04); opacity:.20;}
+}
+
+/* ── 层8 · 纹章：极淡的水印，压在中上部，像天空之城的印记 ── */
+#skyBg .sk-crest{
+  position:absolute;right:3%;top:4%;width:min(22vw,260px);height:min(22vw,260px);
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:.13;mix-blend-mode:multiply;
+  animation:skCrest 7.5s var(--ease) infinite;
+}
+@keyframes skCrest{
+  0%,100%{opacity:.10;}
+  50%    {opacity:.20;}
+}
+
+/* ── 地平线：云海底部的一线暖光，把天地分开 ──
+   ⚠️ 游戏内这层必须「薄」。
+   第一版高度 26% 且末端到 rgba(255,250,240,.94)，等于把画面下四分之一刷成白墙：
+   内容区被面板盖住看不出来，可一旦露出空隙（右侧 rail 下方），
+   就出现一块和上方蓝天断层的大白矩形。现在压到 15%，末端只到 .44。 */
+#skyBg .sk-ground{
+  position:absolute;left:0;right:0;bottom:0;height:15%;
+  background:linear-gradient(180deg,rgba(255,250,238,0) 0%,rgba(255,247,228,.26) 64%,rgba(255,250,242,.44) 100%);
+  animation:skGround 14s var(--ease) infinite;
+}
+@keyframes skGround{
+  0%,100%{opacity:.60;}
+  50%    {opacity:.82;}
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   组件层 · 宝石切角语法
+   竹林是宋式直角 + 印章，围炉是木格窗棂，晴空要有自己的形：
+     · 面板 = 半透明白玻璃 + 金色内描边（外阴影描边在模糊底上会糊）
+     · 分隔线 = 中间一颗菱形宝石，两侧渐隐
+     · 头像 = 双层环（外金内蓝）+ 45° 对角高光
+     · 主按钮 = 蔚蓝渐变 + 顶部白色内高光 + 金边流光
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 面板顶部：白玻璃。同样不用 backdrop-filter —— 面板背后是天空，
+   blur 会把天光吸进来把白玻璃染灰（模式卡上踩过同一个坑）。 */
+[data-skin="skyland"] .panel{
+  background:linear-gradient(172deg,rgba(255,255,255,.985) 0%,rgba(250,253,255,.97) 56%,rgba(255,253,247,.965) 100%);
+  border:1px solid rgba(46,124,246,.16);
+  box-shadow:
+    inset 0 0 0 1px rgba(232,180,74,.32),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    0 14px 38px rgba(32,84,148,.16);
+}
+
+/* 面板顶部的渐变高光条：像圣典的书脊 */
+[data-skin="skyland"] .panel::after{
+  content:'';position:absolute;left:14%;right:14%;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(46,124,246,.55),rgba(63,201,214,.60),rgba(232,180,74,.65),transparent);
+  border-radius:2px;opacity:.72;
+  pointer-events:none;
+}
+[data-skin="skyland"] .panel:hover::after{opacity:1;}
+
+/* 面板头：主标题加一条「✦」引导线 */
+[data-skin="skyland"] .p-head{
+  border-bottom:1px solid rgba(46,124,246,.12);
+}
+
+/* ── 通用分隔线：中缀菱形宝石 ── */
+[data-skin="skyland"] .hline,
+[data-skin="skyland"] .hsub + .hline{
+  position:relative;height:1px;width:min(420px,68vw);
+  background:linear-gradient(90deg,transparent,rgba(46,124,246,.34) 22%,rgba(232,180,74,.55) 50%,rgba(46,124,246,.34) 78%,transparent);
+}
+[data-skin="skyland"] .hline::after{
+  content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;
+  transform:translate(-50%,-50%) rotate(45deg);
+  background:linear-gradient(135deg,#FFF0C8,#E8B44A);
+  box-shadow:0 0 10px rgba(232,180,74,.75);
+}
+
+/* ── 主按钮：蔚蓝渐变 + 金边 ── */
+[data-skin="skyland"] .btn.primary{
+  background:linear-gradient(120deg,#1E63D8 0%,#2E7CF6 48%,#4E9BFF 100%);
+  border:1px solid rgba(232,180,74,.58);
+  color:#FFFFFF;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.42),
+    0 10px 26px rgba(46,124,246,.30);
+  text-shadow:0 1px 2px rgba(16,54,104,.30);
+  position:relative;overflow:hidden;
+}
+/* hover：一道金色流光从左扫到右（3s 一圈，不抢注意力） */
+[data-skin="skyland"] .btn.primary::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,236,190,.62) 48%,transparent 66%);
+  transform:translateX(-120%);
+  animation:skSweep 3.4s var(--ease) infinite;
+}
+@keyframes skSweep{
+  0%  {transform:translateX(-120%);}
+  46% {transform:translateX(120%);}
+  100%{transform:translateX(120%);}
+}
+[data-skin="skyland"] .btn.primary:hover{
+  filter:brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.55),
+    0 14px 34px rgba(46,124,246,.38);
+}
+
+/* ── 次级按钮：白玻璃 + 蓝字 ── */
+[data-skin="skyland"] .btn{
+  background:rgba(255,255,255,.70);
+  border:1px solid rgba(46,124,246,.22);
+  color:var(--ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85);
+}
+[data-skin="skyland"] .btn:hover{
+  background:rgba(255,255,255,.88);
+  border-color:rgba(232,180,74,.55);
+}
+
+/* ── 进度条：蓝→青，末端菱形宝石节点 ── */
+[data-skin="skyland"] .bar{
+  background:rgba(46,124,246,.13);
+  box-shadow:inset 0 1px 2px rgba(32,84,148,.10);
+}
+[data-skin="skyland"] .bar > i.b-stam{background:linear-gradient(90deg,#2E9FD6,#68C8E8);}
+[data-skin="skyland"] .bar > i.b-mood{background:linear-gradient(90deg,#E8B44A,#F5D48A);}
+[data-skin="skyland"] .bar > i.b-skill{background:linear-gradient(90deg,#5B7BE8,#93A8F2);}
+[data-skin="skyland"] .bar > i.b-fame{background:linear-gradient(90deg,#2E7CF6,#6FB2FF);}
+
+/* ── 状态标签 ── */
+[data-skin="skyland"] .chip{
+  background:rgba(255,255,255,.72);
+  border:1px solid rgba(46,124,246,.22);
+  color:var(--ink-2);
+}
+/* 语义色统一压深到白底 ≥5:1。
+   亮底上「浅绿/浅红 + 淡底」的组合看起来清爽，但对比度只有 4.0 上下，
+   数值密集的芯片行读起来很吃力；深一档之后语义没变，可读性明显好。 */
+[data-skin="skyland"] .chip.up{
+  color:#1A7157;border-color:rgba(63,169,140,.46);background:rgba(63,169,140,.12);
+}
+[data-skin="skyland"] .chip.down{
+  color:#AB3D52;border-color:rgba(224,91,114,.42);background:rgba(224,91,114,.10);
+}
+
+/* ── 头像：双层环（外金内蓝）+ 对角切光 ── */
+[data-skin="skyland"] .member{padding:9px 10px;border-radius:var(--r-md);}
+[data-skin="skyland"] .member:hover{
+  background:rgba(255,255,255,.62);
+  box-shadow:inset 0 0 0 1px rgba(232,180,74,.34);
+}
+[data-skin="skyland"] .member .m-avatar{
+  border:2px solid rgba(232,180,74,.62);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.92),
+    0 0 0 3px rgba(46,124,246,.20),
+    0 6px 16px rgba(32,84,148,.18);
+}
+[data-skin="skyland"] .member:hover .m-avatar{
+  border-color:rgba(232,180,74,.92);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.98),
+    0 0 0 3px rgba(46,124,246,.34),
+    0 0 18px rgba(232,180,74,.42),
+    0 8px 20px rgba(32,84,148,.22);
+}
+/* 头像上的霓虹流动高光太「夜店」，换成静态对角高光 */
+[data-skin="skyland"] .m-avatar::after{
+  background:linear-gradient(135deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 46%,rgba(255,246,224,.30) 100%);
+  animation:none;opacity:.85;
+}
+
+/* ── 顶栏：毛玻璃白 ── */
+[data-skin="skyland"] .topbar{
+  background:rgba(255,255,255,.76);
+  border-bottom:1px solid rgba(46,124,246,.16);
+  backdrop-filter:blur(20px) saturate(1.14);
+  box-shadow:0 6px 24px rgba(32,84,148,.10);
+}
+[data-skin="skyland"] .brand b{color:var(--ink);}
+[data-skin="skyland"] .hstat-box{
+  background:rgba(255,255,255,.74);
+  border-color:rgba(46,124,246,.20);
+}
+
+/* ── 浮层：亮底上的浮层要更「实」，否则字会糊进天空 ── */
+[data-skin="skyland"] .overlay{
+  background:rgba(38,74,116,.30);
+  backdrop-filter:blur(14px) saturate(1.06);
+}
+[data-skin="skyland"] .sheet{
+  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(246,251,255,.97));
+  border:1px solid rgba(232,180,74,.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.9),
+    0 28px 70px rgba(24,62,110,.34);
+}
+[data-skin="skyland"] .gtoast,
+[data-skin="skyland"] .exectoast{
+  background:rgba(255,255,255,.96);
+  border:1px solid rgba(232,180,74,.38);
+  box-shadow:0 12px 34px rgba(32,84,148,.22);
+  color:var(--ink);
+}
+[data-skin="skyland"] .toast{
+  background:rgba(255,255,255,.96);
+  color:var(--ink);
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   浅底可读性补丁
+   tone="bright" 继承 0 条 [data-tone="light"] 规则，所以朱色标签、
+   中性底槽、语义色这些必须在这里显式补齐 —— 这正好是竹林事故的镜像解法：
+   那次是「意外继承」把配色盖死，这次是「显式补齐」只补该补的。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="skyland"] .trait{
+  color:#7C540A;background:rgba(232,180,74,.16);border-color:rgba(232,180,74,.42);
+}
+[data-skin="skyland"] .m-syn.rush{color:#AB3D52;background:rgba(224,91,114,.11);}
+[data-skin="skyland"] .m-syn.focus{color:#1A7157;background:rgba(63,169,140,.12);}
+[data-skin="skyland"] .wtag .wbar,
+[data-skin="skyland"] .album-card .wbar,
+[data-skin="skyland"] .infra-bar,
+[data-skin="skyland"] .enc-bar,
+[data-skin="skyland"] .hd-bar,
+[data-skin="skyland"] .wbar.big,
+[data-skin="skyland"] .scoreline .bar{background:rgba(46,124,246,.13);}
+[data-skin="skyland"] .asset-tab.on,
+[data-skin="skyland"] .codex-tab.on,
+[data-skin="skyland"] .act-tab.on{background:#FFFFFF;box-shadow:var(--shadow-sm);}
+/* 日志条目的语义底色：亮白底上淡黄/淡绿非常好认，但会读成「一块黄底」。
+   改成只留 1px 左侧色条 + 极淡底，语义靠色条表达，不靠大面积填色。 */
+[data-skin="skyland"] .lg.good,
+[data-skin="skyland"] .lg.bad,
+[data-skin="skyland"] .lg.warn{background:rgba(255,255,255,.70);border-color:transparent;}
+[data-skin="skyland"] .lg.good{border-left:2px solid rgba(63,169,140,.72);}
+[data-skin="skyland"] .lg.bad {border-left:2px solid rgba(224,91,114,.72);}
+[data-skin="skyland"] .lg.warn{border-left:2px solid rgba(232,180,74,.80);}
+[data-skin="skyland"] .m-slot-tag{background:color-mix(in srgb,var(--mc),transparent 84%);}
+[data-skin="skyland"] .slot-mem{background:color-mix(in srgb,var(--mc),transparent 88%);}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   首页 hero 舞台
+   竹林有整屏剑客 hero，围炉没有。晴空按「带人物背影立绘」定案：
+   左侧标题与模式卡，右侧浮空岛，人物背影压在岛前、偏右下，
+   底缘 mask 渐隐入云海 —— 避免「贴纸感」。
+   ══════════════════════════════════════════════════════════════════ */
+#skyHero{display:none;}
+/* 只在首页出现（JS 进出游戏时切 .hero-on）。游戏内用 #skyBg，
+   两套不能同时在场，否则 fixed 的立绘会穿透面板。 */
+[data-skin="skyland"] #skyHero.hero-on{
+  display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  background:
+    radial-gradient(120% 70% at 20% -8%, rgba(255,242,206,.74) 0%, rgba(255,242,206,0) 56%),
+    linear-gradient(180deg,#8EC1F0 0%,#B2D6F7 26%,#D4E8FC 52%,#EEF6FE 74%,#FCF4E6 100%);
+}
+
+/* ── 首页远云山 ── */
+[data-skin="skyland"] .sh-mtn{
+  position:absolute;left:-6%;right:-6%;top:8%;height:46%;
+  background-repeat:no-repeat;background-position:center 60%;background-size:120% auto;
+  opacity:.40;filter:saturate(.80) brightness(1.04);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 24%,#000 78%,rgba(0,0,0,.30) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 24%,#000 78%,rgba(0,0,0,.30) 100%);
+  animation:shMtn 40s var(--ease) infinite;
+}
+@keyframes shMtn{
+  0%,100%{transform:scale(1.02) translate3d(-0.8%,0,0);}
+  50%    {transform:scale(1.07) translate3d(1.2%,-1%,0);}
+}
+
+/* ── 首页云海 ── */
+/* 同样不平铺：理由见游戏内 .sk-cloud 的注释（左右边缘色差会显成竖线） */
+[data-skin="skyland"] .sh-cloud{
+  position:absolute;left:-40%;width:180%;height:34%;
+  background-repeat:no-repeat;background-position:center bottom;background-size:100% 100%;
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 32%,#000 82%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 32%,#000 82%,transparent 100%);
+}
+[data-skin="skyland"] .sh-cloud.c1{top:52%;opacity:.62;animation:shCloud 82s linear infinite;}
+[data-skin="skyland"] .sh-cloud.c2{top:66%;height:44%;opacity:.88;animation:shCloud 110s linear infinite reverse;}
+@keyframes shCloud{
+  0%  {transform:translate3d(0,0,0) scaleY(1);}
+  50% {transform:translate3d(-2.6%,-0.8%,0) scaleY(1.03);}
+  100%{transform:translate3d(0,0,0) scaleY(1);}
+}
+
+/* ── 首页太阳光晕 ── */
+[data-skin="skyland"] .sh-halo{
+  position:absolute;left:-10%;top:-18%;width:62vw;height:62vw;max-width:880px;max-height:880px;
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:.78;
+  mask-image:radial-gradient(circle at 50% 50%,#000 0%,#000 44%,transparent 76%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0%,#000 44%,transparent 76%);
+  animation:shHalo 8.5s var(--ease) infinite;
+}
+@keyframes shHalo{
+  0%,100%{transform:scale(.97);opacity:.70;}
+  50%    {transform:scale(1.06);opacity:.88;}
+}
+
+/* ── 首页光柱 ── */
+[data-skin="skyland"] .sh-beam{
+  position:absolute;left:-16%;top:-34%;width:66vw;height:180%;
+  transform:rotate(20deg);transform-origin:50% 0;
+  background:linear-gradient(90deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,250,232,.66) 32%,
+    rgba(255,255,255,.86) 50%,
+    rgba(222,240,255,.44) 70%,
+    rgba(255,255,255,0) 100%);
+  filter:blur(30px);opacity:.26;
+  animation:shBeam 13s var(--ease) infinite;
+}
+@keyframes shBeam{
+  0%,100%{opacity:.16;transform:rotate(20deg) translate3d(-2%,0,0) scaleX(.96);}
+  46%    {opacity:.34;transform:rotate(20deg) translate3d(3%,0,0) scaleX(1.06);}
+}
+
+/* ── 首页浮空岛：偏右，构图上与左侧菜单对峙 ──
+   尺寸按高度定、宽度按比例给：岛是 1:1，但视口宽度变化时
+   用 vh 更稳，避免在窄屏上把中间的模式卡压住。 */
+[data-skin="skyland"] .sh-isle{
+  position:absolute;right:-6%;top:3%;height:min(54vh,480px);width:min(54vh,480px);
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:.96;
+  filter:drop-shadow(0 24px 52px rgba(28,78,136,.24)) saturate(.96);
+  animation:shIsle 10s var(--ease) infinite;
+}
+@keyframes shIsle{
+  0%,100%{transform:translate3d(0,0,0) rotate(-.5deg);}
+  50%    {transform:translate3d(0,-18px,0) rotate(.6deg);}
+}
+
+/* ── 首页人物背影：压在岛前，右下 ──
+   ① 必须给 width：只给 height 时宽元素是 0，立绘根本不渲染（踩过）
+   ② 底缘 mask 渐隐入云海，避免「贴纸感」——整张 hero 成败的关键
+   ③ 立绘是 460×1215 的瘦长图，width 要按比例给，不能随手写 */
+[data-skin="skyland"] .sh-char{
+  position:absolute;right:1.5%;bottom:-1%;
+  height:min(62vh,620px);width:calc(min(62vh,620px) * 0.379);
+  /* 左缘再压一道横向渐隐：人像必要时会与内容区重叠，
+     硬边会让它看起来像「从卡片里长出来」，渐隐之后是「站在旁边」 */
+  mask-composite:intersect;
+  background-repeat:no-repeat;background-size:contain;background-position:bottom center;
+  filter:drop-shadow(0 20px 44px rgba(28,78,136,.28));
+  mask-image:
+    linear-gradient(to bottom,#000 0%,#000 70%,rgba(0,0,0,.60) 88%,transparent 100%),
+    linear-gradient(to right,transparent 0%,#000 26%,#000 100%);
+  -webkit-mask-image:
+    linear-gradient(to bottom,#000 0%,#000 70%,rgba(0,0,0,.60) 88%,transparent 100%),
+    linear-gradient(to right,transparent 0%,#000 26%,#000 100%);
+  animation:shChar 11s var(--ease) infinite;
+}
+@keyframes shChar{
+  0%,100%{transform:translate3d(0,0,0);}
+  50%    {transform:translate3d(-6px,-9px,0);}
+}
+
+/* ── 首页纹章水印：压在标题后方，给左侧留白的区域一点质感 ── */
+[data-skin="skyland"] .sh-crest{
+  position:absolute;left:6%;top:16%;width:min(30vw,340px);height:min(30vw,340px);
+  background-repeat:no-repeat;background-size:contain;background-position:center;
+  opacity:.10;mix-blend-mode:multiply;
+  animation:shCrest 9s var(--ease) infinite;
+}
+@keyframes shCrest{
+  0%,100%{opacity:.07;transform:rotate(0deg) scale(1);}
+  50%    {opacity:.16;transform:rotate(3deg) scale(1.03);}
+}
+
+/* ── 首页地平线暖光 ── */
+[data-skin="skyland"] .sh-ground{
+  position:absolute;left:0;right:0;bottom:0;height:24%;
+  background:linear-gradient(180deg,rgba(255,250,238,0) 0%,rgba(255,248,232,.80) 60%,rgba(255,251,242,.96) 100%);
+  animation:shGround 15s var(--ease) infinite;
+}
+@keyframes shGround{
+  0%,100%{opacity:.76;}
+  50%    {opacity:.94;}
+}
+
+/* ── 首页标题：亮底上要压深，否则被天光吃掉 ──
+   .htitle 用 background-clip:text 画渐变，这里只换渐变本身与阴影 */
+[data-skin="skyland"] .hsub{
+  color:#3E6B96;
+  text-shadow:0 1px 2px rgba(255,255,255,.85);
+}
+[data-skin="skyland"] .home-eyebrow{
+  background:rgba(255,255,255,.66);
+  border-color:rgba(232,180,74,.42);
+  color:#41678C;
+  box-shadow:0 4px 16px rgba(32,84,148,.10);
+}
+
+/* ── 首页模式卡：白玻璃 + 金边，hover 时整卡上浮并透出暖光 ──
+   ⚠️ 不要在这里用 backdrop-filter。
+   卡片背后是天空舞台，blur 会把蓝色天光吸进卡片、把白玻璃染灰，
+   实测第一版就是这样灰掉一片的。改用高不透明度的实心渐变，
+   再叠内高光造体积感，比「半透 + 模糊」在亮底上更干净。 */
+[data-skin="skyland"] .mode-card{
+  background:linear-gradient(168deg,#FFFFFF 0%,#FBFDFF 54%,#FFFDF8 100%);
+  border:1px solid rgba(46,124,246,.18);
+  box-shadow:
+    inset 0 0 0 1px rgba(232,180,74,.30),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    0 10px 26px rgba(32,84,148,.11);
+  backdrop-filter:none;
+}
+[data-skin="skyland"] .mode-card::before{
+  background:radial-gradient(340px 200px at var(--mx,50%) var(--my,0%), rgba(232,180,74,.18), transparent 72%);
+}
+[data-skin="skyland"] .mode-card:hover{
+  transform:translateY(-3px);
+  border-color:rgba(232,180,74,.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(232,180,74,.55),
+    inset 0 1px 0 rgba(255,255,255,1),
+    0 18px 42px rgba(32,84,148,.24);
+}
+
+/* ── 首页底部操作区：亮底上的次要控件要够实 ── */
+[data-skin="skyland"] .sk-open-btn{
+  background:rgba(255,255,255,.72);
+  border-color:rgba(232,180,74,.38);
+  color:var(--ink);
+}
+[data-skin="skyland"] .seed-box{
+  background:rgba(255,255,255,.66);
+  border-color:rgba(46,124,246,.20);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   卡池与抽卡演出
+   #zlPullStage 用 data-pool 区分池，已有 zhulin / weilu 两套。
+   这里补 skyland：白昼天空底 + 蔚蓝金爆，文案色全部反转为深色。
+   ══════════════════════════════════════════════════════════════════ */
+/* ⚠️ 抽卡演出按「池」着色，不按「当前皮肤」着色 —— 这里刻意不加
+     [data-skin="skyland"] 前缀。
+     理由是实拍发现的：玩家很可能在「舞台霓虹」皮肤下打开晴空卡池，
+     若演出样式绑在皮肤上，那一屏会退回深色朱红、和刚抽到的晴空完全对不上。
+     演出是池的属性（data-pool），不是当前外观的属性。
+
+   另两处必须处理的继承：
+     ① .zl-pull-bg 用 mix-blend-mode:screen —— 那是给深色底设计的，
+        在亮天空上 screen 会把背景图提亮成一片灰白，必须改回 normal；
+     ② .zl-pull-ink 用 filter:invert(1) —— 亮底上会翻成黑块，一并关掉。 */
+#zlPullStage[data-pool="skyland"]{
+  background:
+    radial-gradient(120% 74% at 24% -6%, rgba(255,242,208,.86) 0%, rgba(255,242,208,0) 54%),
+    radial-gradient(100% 60% at 74% 104%, rgba(255,248,230,.70) 0%, rgba(255,248,230,0) 62%),
+    linear-gradient(180deg,#8EC1F0 0%,#B6D9F8 30%,#DAECFD 62%,#FBF3E4 100%);
+}
+#zlPullStage[data-pool="skyland"] .zl-pull-bg{
+  opacity:0;
+  mix-blend-mode:normal;
+  filter:saturate(.95) brightness(1.02);
+  mask-image:radial-gradient(ellipse 76% 68% at 50% 44%,#000 0%,transparent 84%);
+  -webkit-mask-image:radial-gradient(ellipse 76% 68% at 50% 44%,#000 0%,transparent 84%);
+}
+#zlPullStage[data-pool="skyland"].reveal .zl-pull-bg{
+  opacity:.30;
+  filter:saturate(.95) brightness(1.10) contrast(.96);
+  transform:scale(1.08);
+}
+/* 星屑图同样是给深底做的：invert(1) 在亮底上会变成黑块 */
+#zlPullStage[data-pool="skyland"] .zl-pull-ink{
+  mix-blend-mode:normal;
+  filter:none;
+  opacity:.0;
+}
+#zlPullStage[data-pool="skyland"].burst .zl-pull-ink{
+  animation:skInkBurst 1.5s var(--ease) forwards;
+}
+@keyframes skInkBurst{
+  0%  {opacity:0;transform:scale(.15) rotate(-14deg);}
+  22% {opacity:.55;transform:scale(.72) rotate(-4deg);}
+  52% {opacity:.34;transform:scale(1.06) rotate(2deg);}
+  100%{opacity:0;transform:scale(1.5) rotate(5deg);}
+}
+#zlPullStage[data-pool="skyland"] .zl-pri-card{
+  background:linear-gradient(168deg,rgba(255,255,255,.97),rgba(238,247,255,.94));
+  border:1px solid rgba(46,124,246,.26);
+  box-shadow:
+    inset 0 0 0 1px rgba(232,180,74,.30),
+    0 12px 30px rgba(32,84,148,.20);
+}
+#zlPullStage[data-pool="skyland"] .zl-pri-card.hit{
+  background:linear-gradient(168deg,#FFFDF4,#FFF2CE);
+  border:1px solid rgba(232,180,74,.86);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.9),
+    0 0 34px rgba(232,180,74,.55),
+    0 14px 36px rgba(32,84,148,.22);
+}
+#zlPullStage[data-pool="skyland"] .zl-pri-card.hit::before{
+  background:conic-gradient(from 0deg,transparent,rgba(232,180,74,.34),transparent 42%);
+}
+#zlPullStage[data-pool="skyland"] .zl-pri-ico{color:#2E7CF6;}
+#zlPullStage[data-pool="skyland"] .zl-pri-card.hit .zl-pri-ico{
+  color:#C98A16;text-shadow:0 0 16px rgba(232,180,74,.85),0 0 34px rgba(232,180,74,.45);
+}
+#zlPullStage[data-pool="skyland"] .zl-pri-nm{color:#17324E;}
+#zlPullStage[data-pool="skyland"] .zl-pri-card.hit .zl-pri-nm{color:#7A4E06;}
+#zlPullStage[data-pool="skyland"] .zl-pri-tag{color:#5C7E9E;}
+#zlPullStage[data-pool="skyland"] .zl-pri-card.hit .zl-pri-tag{color:#A8761A;}
+#zlPullStage[data-pool="skyland"] .zl-pr-title b{color:#8A5C08;}
+#zlPullStage[data-pool="skyland"] .zl-rare-beam::before{
+  background:linear-gradient(180deg,
+    rgba(255,252,240,0) 0%,
+    rgba(255,246,214,.86) 34%,
+    rgba(255,255,255,.96) 52%,
+    rgba(232,244,255,.72) 72%,
+    rgba(255,255,255,0) 100%);
+}
+/* ⚠️ 这里必须写死颜色，不能用 var(--ink)：
+   --ink 属于「当前皮肤」（比如 neon 是浅紫白 #F3EEFB），
+   而这场演出是白底，白底 + 白字 = 按钮完全看不见。演出跟池走，
+   它的文字色也必须跟池走，与当前皮肤彻底解耦。 */
+#zlPullStage[data-pool="skyland"] .btn{
+  background:rgba(255,255,255,.90);
+  color:#17324E;
+  border:1px solid rgba(232,180,74,.55);
+  box-shadow:0 8px 24px rgba(32,84,148,.20);
+}
+#zlPullStage[data-pool="skyland"] .btn:hover{
+  background:#FFFFFF;
+  border-color:rgba(232,180,74,.85);
+}
+#zlPullStage[data-pool="skyland"] .zl-pull-skip{
+  color:rgba(20,52,84,.82);
+  background:rgba(255,255,255,.62);
+  border:1px solid rgba(46,124,246,.22);
+  border-radius:999px;padding:7px 16px;
+}
+/* 结果卡片在浅蓝背景上需要更硬的分隔：
+   单靠 .30 的金边不够，加一层冷色外描边把卡片从天上「切」出来 */
+#zlPullStage[data-pool="skyland"] .zl-pri-card{
+  box-shadow:
+    inset 0 0 0 1px rgba(232,180,74,.42),
+    0 0 0 1px rgba(46,124,246,.16),
+    0 12px 30px rgba(24,64,116,.26);
+}
+/* 标题在浅底上要压深 */
+#zlPullStage[data-pool="skyland"] .zl-pr-title{
+  color:#1C3E60;
+  text-shadow:0 1px 0 rgba(255,255,255,.85), 0 0 16px rgba(255,255,255,.7);
+}
+
+/* ── 首页难度 / 单人选项组：与模式卡同一套白玻璃 ── */
+[data-skin="skyland"] .home-opts{
+  background:linear-gradient(172deg,rgba(255,255,255,.975) 0%,rgba(250,253,255,.955) 58%,rgba(255,252,244,.95) 100%);
+  border:1px solid rgba(46,124,246,.18);
+  box-shadow:
+    inset 0 0 0 1px rgba(232,180,74,.26),
+    inset 0 1px 0 rgba(255,255,255,.94),
+    0 10px 28px rgba(32,84,148,.13);
+  backdrop-filter:none;
+}
+
+/* ── 抽卡主按钮：竹林/围炉时代是朱红卷轴，晴空换成蔚蓝 + 金边 ──
+   它用的是 .zl-scroll-btn 而不是 .btn.primary，所以上面的主按钮覆盖打不到它。
+   这个坑值得记一笔：卡池里的「单抽/十连」全是这个类名，漏掉就是一片朱红。 */
+[data-skin="skyland"] .zl-scroll-btn{
+  color:#FFFDF6;
+  background:linear-gradient(160deg,#1C5FD0 0%,#2E7CF6 48%,#14539E 100%);
+  border:1px solid rgba(232,180,74,.62);
+  box-shadow:
+    0 10px 34px rgba(46,124,246,.34),
+    inset 0 1px 0 rgba(255,255,255,.40),
+    inset 0 0 0 1px rgba(255,240,200,.22);
+  text-shadow:0 1px 2px rgba(12,42,84,.34);
+}
+[data-skin="skyland"] .zl-scroll-btn::before{
+  background:
+    radial-gradient(120% 60% at 50% -10%,rgba(255,242,206,.34),transparent 62%),
+    repeating-linear-gradient(92deg,rgba(255,255,255,.045) 0 1px,transparent 1px 7px);
+}
+[data-skin="skyland"] .zl-scroll-btn::after{
+  background:linear-gradient(102deg,transparent 34%,rgba(255,240,196,.52) 50%,transparent 66%);
+}
+[data-skin="skyland"] .zl-scroll-btn:hover{
+  box-shadow:
+    0 14px 40px rgba(46,124,246,.44),
+    inset 0 1px 0 rgba(255,255,255,.52),
+    inset 0 0 0 1px rgba(255,240,200,.34);
+}
+
+/* ── 「推荐」徽章与「皮肤商店」按钮 ──
+   它们原本用 linear-gradient(--pink, --violet)，是霓虹时代的粉紫。
+   亮天空上一块粉紫非常突兀，而且和「蔚蓝=主结构、鎏金=点缀」的分工冲突。
+   徽章属于「重要但不抢眼」的信息，给蔚蓝；商店入口是次级按钮，给金边。 */
+[data-skin="skyland"] .mode-card.featured{
+  border-color:rgba(232,180,74,.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(232,180,74,.40),
+    0 18px 44px -18px rgba(24,78,158,.5);
+}
+[data-skin="skyland"] .mode-card.featured::after{
+  color:#17324E;
+  background:linear-gradient(120deg,#FFE9B0,#E8B44A 62%,#D9A02E);
+  box-shadow:0 4px 16px rgba(232,180,74,.52);
+}
+[data-skin="skyland"] .sk-open-btn .skb-go{
+  color:#FFFFFF;
+  background:linear-gradient(120deg,#1E63D8,#2E7CF6 62%,#4E9BFF);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+}
+[data-skin="skyland"] .sk-open-btn:hover .skb-go{
+  background:linear-gradient(120deg,#2E7CF6,#4E9BFF);
+}
+
+/* ── 标题在亮天空上的对比度 ──
+   渐变本身必须落在 #10386B ~ #2E7CF6 这一档：
+   更浅的青色叠在浅蓝天光上会整字糊掉（实测「团」最轻时只比背景深一档）。
+   另加一层白色 drop-shadow 当「纸边」，让字形从云里浮出来。
+   ⚠️ 不能用 text-shadow：.htitle 的 color 是 transparent，
+      配合 background-clip:text，text-shadow 会被裁进字形里看不见。 */
+[data-skin="skyland"] .htitle{
+  filter:drop-shadow(0 2px 0 rgba(255,255,255,.92))
+         drop-shadow(0 6px 20px rgba(220,238,255,.80))
+         drop-shadow(0 14px 40px rgba(30,90,168,.22));
+}
+/* 副标题同步压深。它常常正好压在立绘的头发/浮空岛边缘上，
+   单一投影不够，用「1px 白描边 + 两层柔光」把它从任何背景上托起来。 */
+[data-skin="skyland"] .hsub{
+  color:#17415F;
+  text-shadow:
+    0 1px 0 rgba(255,255,255,1),
+    0 -1px 0 rgba(255,255,255,.9),
+    1px 0 0 rgba(255,255,255,.9),
+    -1px 0 0 rgba(255,255,255,.9),
+    0 6px 20px rgba(255,255,255,.9),
+    0 10px 30px rgba(200,228,255,.75);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   响应式
+   桌面靠「左侧内容 / 右侧岛与人」的对峙构图，但窄屏上内容会铺满整幅，
+   立绘正好落在卡片后面 —— 半透明白卡透出人体轮廓，像故障而不是设计。
+   所以窄屏直接让立绘与浮空岛退到很淡，只留天空与云作底。
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 900px){
+  /* 平板：内容会铺到画面中段，浮空岛的绿草会正压在卡片后面透出一块绿。
+     所以岛要退到下面 1/4、并压到很淡；人像留在右下角做剪影。 */
+  [data-skin="skyland"] .sh-char{
+    height:min(48vh,430px);width:calc(min(48vh,430px) * 0.379);
+    right:-9%;bottom:-3%;opacity:.34;
+    filter:drop-shadow(0 12px 28px rgba(28,78,136,.14)) saturate(.82);
+  }
+  [data-skin="skyland"] .sh-isle{
+    height:min(34vh,300px);width:min(34vh,300px);
+    right:-20%;top:auto;bottom:-4%;opacity:.26;
+    filter:drop-shadow(0 16px 34px rgba(28,78,136,.14)) saturate(.7) brightness(1.06);
+  }
+  [data-skin="skyland"] .sh-crest{opacity:.05;}
+  [data-skin="skyland"] .sh-mtn{opacity:.30;}
+}
+@media (max-width: 560px){
+  /* 手机上天空本身要更「平」：云层太密会让卡片像浮在噪点里 */
+  [data-skin="skyland"] .sh-char{opacity:.22;}
+  [data-skin="skyland"] .sh-isle{opacity:.30;}
+  [data-skin="skyland"] .sh-cloud.c1{opacity:.40;}
+  [data-skin="skyland"] .sh-cloud.c2{opacity:.58;}
+  [data-skin="skyland"] .htitle{
+    filter:drop-shadow(0 2px 0 rgba(255,255,255,.9)) drop-shadow(0 4px 14px rgba(220,238,255,.75));
+  }
+  /* 游戏内舞台：手机上减少图层，避免滚动时反复合成大图 */
+  #skyBg .sk-ribbon{display:none;}
+  #skyBg .sk-isle{right:-24%;top:auto;bottom:2%;width:min(58vw,300px);height:min(58vw,300px);opacity:.55;}
+  #skyBg .sk-crest{opacity:.07;}
+}
+
+/* ── 难度 / 单人 胶囊按钮 ──
+   .diffbtn.on 原本只给 [data-tone="dark"] 写了渐变，其余 tone 走默认的
+   background:var(--surface-3)。bright 是新 tone，落进了「未定义」那一档，
+   于是选中的「标准」胶囊是白的、未选中的却偏粉 —— 看着像错位。
+   这里把两态都显式定义清楚。 */
+[data-skin="skyland"] .diffbtn{
+  color:#44617F;
+  background:rgba(255,255,255,.62);
+  border:1px solid rgba(46,124,246,.22);
+}
+[data-skin="skyland"] .diffbtn:hover{
+  color:#2A5478;border-color:rgba(232,180,74,.52);background:rgba(255,255,255,.86);
+}
+[data-skin="skyland"] .diffbtn.on{
+  color:#FFFFFF;
+  background:linear-gradient(120deg,#1E63D8,#2E7CF6 58%,#4E9BFF);
+  border-color:rgba(232,180,74,.66);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.42),
+    0 6px 18px rgba(46,124,246,.30);
+}
+[data-skin="skyland"] .soloPick{
+  color:#44617F;
+  background:rgba(255,255,255,.62);
+  border:1px solid rgba(46,124,246,.20);
+}
+[data-skin="skyland"] .soloPick:hover{color:#2A5478;border-color:rgba(232,180,74,.52);}
+/* 单人按钮选中态：成员本色保留在「描边 + 底」上，文字改用深墨。
+   直接用 var(--mc) 当文字色时，浅色成员（金/青）在白底上只有 2.2~2.8:1，
+   名字几乎读不清；本色靠描边表达身份已经足够。 */
+[data-skin="skyland"] .soloPick.on{
+  color:#1B3550;
+  background:color-mix(in srgb,var(--mc),white 82%);
+  border-color:color-mix(in srgb,var(--mc),transparent 22%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.75),
+    0 4px 14px color-mix(in srgb,var(--mc),transparent 74%);
+  font-weight:800;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   文字对比度总校准
+   亮底皮肤最容易被忽略的一点：暗色皮肤里「低对比」是氛围，
+   亮底上低对比就是「看不清」。这里把正文与次要文字的色阶统一收一档，
+   只调 ink 系列，不动结构色。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="skyland"] .lg .t{color:#566E85;}
+[data-skin="skyland"] .logbox::-webkit-scrollbar-thumb{background:rgba(46,124,246,.28);}
+
+/* 首页模式卡里的「开始运营 →」用 --accent 作字色，白底只有 3.54:1。
+   它是引导性最强的元素，给它单独一档更深的蓝（白底 6.0:1）。 */
+[data-skin="skyland"] .mode-go{color:#1B54A8;}
+[data-skin="skyland"] .mode-card:hover .mode-go{color:#16468E;}

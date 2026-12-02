@@ -15,14 +15,18 @@ import { addLog } from './fx.js';
 import { closeSkinShop, openSkinShop } from './skin.js';
 import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
 
-/* 竹林幽语首页舞台的开/关。
-   它是 position:fixed 的整屏插画，若游戏内不关掉会穿透面板，
-   在数据区留下一片灰色斑块（实拍踩过）。 */
+/* 超级皮肤首页舞台的开/关。
+   它们是 position:fixed 的整屏插画，若游戏内不关掉会穿透面板，
+   在数据区留下一片灰色斑块（实拍踩过）。
+   v1.7.0：竹林用 .zh-on、晴空用 .hero-on，两个都用同一个开关函数收拢。 */
+const HERO_STAGES = [['zlinHero', 'zh-on'], ['skyHero', 'hero-on']];
 function toggleZlinStage(on){
-  const el = document.getElementById('zlinHero');
-  if(!el) return;
-  if(on) el.classList.add('zh-on');
-  else el.classList.remove('zh-on');
+  for(const [id, cls] of HERO_STAGES){
+    const el = document.getElementById(id);
+    if(!el) continue;
+    if(on) el.classList.add(cls);
+    else el.classList.remove(cls);
+  }
 }
 
 /* 回到主页：放弃本局并刷新 */
@@ -246,9 +250,11 @@ export function startGame(days, coins, mode, seed){
   /* v1.2.2：外壳改为 #home / #game 双容器（视觉层），玩法数值不变 */
   const homeEl = $('home'); if(homeEl) homeEl.style.display = 'none';
   const gameEl = $('game'); if(gameEl) gameEl.style.display = 'block';
-  /* 进入游戏即收起首页的竹林舞台：它是 fixed 整屏插画，
-     留着会穿透面板，在数据区留下一片灰斑。 */
+  /* 进入游戏即收起首页的超级皮肤舞台：它们是 fixed 整屏插画，
+     留着会穿透面板，在数据区留下一片灰斑。
+     v1.7.0：竹林 .zh-on 与晴空 .hero-on 一并收起。 */
   { const zh = document.getElementById('zlinHero'); if(zh) zh.classList.remove('zh-on'); }
+  { const sk = document.getElementById('skyHero'); if(sk) sk.classList.remove('hero-on'); }
   $('settle').classList.remove('show');
   $('log').innerHTML='';
   addLog('🎉 欢迎成为时代少年团的经纪人！' ,'good');

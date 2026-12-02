@@ -8,6 +8,7 @@ import { $, esc, fmtM, rnd } from '../core/util.js';
 import { cycleExecSpeed, skipDay } from '../game/play.js';
 import { awardGems, checkAchievements, countSettle, renderSaveBox, saveGame } from '../persist/save.js';
 import { fmtN } from '../core/util.js';
+import { createSkySparks } from './spark-skyland.js';
 
 /* ================= 动画工具 ================= */
 /* 通知 toast（v1.1.2：替代阻塞式 alert，不打断操作流；错误类用 cls='bad'） */
@@ -328,6 +329,8 @@ export function initSparks(){
   /* 水墨专用容器 */
   let zLeaves=[], zMotes=[], zBirds=[], zInks=[];
   let zBirdTimer=0, zInkTimer=0, zSeeded=false;
+  /* v1.7.0 晴空巡礼：独立模块，首次切到该皮肤时创建 */
+  let sky = null;
   const TAU = Math.PI*2;
   const rnd = (a,b)=>a+Math.random()*(b-a);
 
@@ -337,6 +340,7 @@ export function initSparks(){
     cv.width = W*dpr; cv.height = H*dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     zSeeded = false;   // 尺寸变化后重新播种水墨粒子
+    if(sky) sky.reset();   // v1.7.0：晴空粒子同样需要重播种
   }
 
   /* ── 霓虹原逻辑 ── */
@@ -701,6 +705,13 @@ export function initSparks(){
         if(I.life > I.max) zInks.splice(i,1);
       }
       ctx.globalAlpha = 1;
+    } else if(skin === 'skyland'){
+      /* ── v1.7.0 晴空巡礼 ──
+         逻辑在 ui/spark-skyland.js，这里只转发尺寸。
+         之所以不把那段代码搬进来：initSparks 已经是三分支，
+         第四套再塞会让它奔着 900 行去，而每加一套都要改这里一次。 */
+      if(!sky) sky = createSkySparks(ctx, () => ({ W, H }));
+      sky.frame();
     } else {
       /* ── 原霓虹粒子（行为完全不变） ── */
       /* 竹林幽语有独立的水墨分支，走不到这里；但 tone=ink 不属于 dark，

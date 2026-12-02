@@ -31,6 +31,11 @@ export const SKINS = [
   /* v1.6.2 围炉听雪：四季系列 · 冬。同样走卡池限定 */
   { id:'weilu',   name:'围炉听雪', emoji:'🏮', price:0,   tone:'dark',  desc:'水墨雪夜 · 雪白墨夜炉火', tag:'四季 · 冬', gachaOnly:true,
     pv:{ bg:'#0B131B', bg2:'#111C26', ink:'#EDF5FB', accent:'#D9762F', accent2:'#7FA8C0', sub:'#7B91A3' } },
+  /* v1.7.0 晴空巡礼：首套「非系列」超级皮肤。
+     四季系列是「一浅一深」的节奏，晴空不属于任何季节——
+     用 badge 字段给出独立角标，不复用 season（否则会给它安一个假季节）。 */
+  { id:'skyland', name:'晴空巡礼', emoji:'🕊️', price:0,   tone:'bright', desc:'蔚蓝金辉 · 白羽与浮空岛', tag:'天空限定', gachaOnly:true,
+    pv:{ bg:'#EAF4FF', bg2:'#DCEBFA', ink:'#20364F', accent:'#2E7CF6', accent2:'#E8B44A', sub:'#8FA6BE' } },
 ];
 
 export const SKIN_BY_ID = SKINS.reduce((o,k)=>{ o[k.id]=k; return o; }, {});

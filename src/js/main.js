@@ -26,6 +26,7 @@ import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui
 import { initSparks, toast } from './ui/fx.js';
 import { showTutorial, closeTutorial, tutNext, tutPrev } from './ui/tutorial.js';
 import { openGacha, openZlGacha, paintSkinAssets } from './game/gacha.js';
+import { HERO_IMG } from './data/assets.js';
 import { clearSlots, executeDay, quickRest } from './game/play.js';
 import { openAssets } from './game/asset.js';
 import { switchEncycTab, toggleEncyc } from './game/event.js';
@@ -53,18 +54,31 @@ Object.assign(window, {
 });
 
 /* ══════════ 3. 限定皮肤素材 ══════════
-   v1.6.2：素材按皮肤分包，切到哪套就补画哪套 */
+   v1.6.2：素材按皮肤分包，切到哪套就补画哪套
+   v1.7.0：晴空巡礼同样走 paintSkinAssets（映射表在 data/assets.js） */
 paintSkinAssets('zhulin');
 paintSkinAssets('weilu');
+paintSkinAssets('skyland');
 onSkinApplied((id) => paintSkinAssets(id));
-/* 竹林首页舞台：换肤到竹林且正停在首页时挂上，换走或进游戏时摘掉 */
+/* 超级皮肤首页舞台：换肤到某套且正停在首页时挂上，换走或进游戏时摘掉。
+   v1.7.0：竹林 zh-on / 晴空 hero-on 用同一套判定，避免两份几乎相同的函数。 */
+const HERO_BY_SKIN = { zhulin:'zlinHero', skyland:'skyHero' };
 function syncZlinStage(){
-  const el = document.getElementById('zlinHero');
-  if(!el) return;
   const onHome = document.getElementById('home')?.style.display !== 'none';
-  const isZL = document.documentElement.dataset.skin === 'zhulin';
-  el.classList.toggle('zh-on', onHome && isZL);
+  const skin = document.documentElement.dataset.skin;
+  for(const [sid, elId] of Object.entries(HERO_BY_SKIN)){
+    const el = document.getElementById(elId);
+    if(!el) continue;
+    const cls = sid === 'zhulin' ? 'zh-on' : 'hero-on';
+    el.classList.toggle(cls, onHome && skin === sid);
+  }
 }
+/* 晴空 hero 的立绘不进 KEYS（只有它有），单独挂 */
+function paintHeroChar(){
+  const el = document.getElementById('shChar');
+  if(el && HERO_IMG.skyland) el.style.backgroundImage = `url("${HERO_IMG.skyland}")`;
+}
+paintHeroChar();
 onSkinApplied(syncZlinStage);
 window.addEventListener('load', syncZlinStage);
 const gachaBtn = document.getElementById('btnZlGacha');

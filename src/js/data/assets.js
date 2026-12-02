@@ -2,6 +2,7 @@
    限定皮肤素材路径
    —— v1.6.1：从内联 base64 剥离为独立 WebP 文件
    —— v1.6.2：按皮肤分包，一套皮肤一个目录、同一组键名，引擎可通用
+   —— v1.7.0：新增 STAGE_MAP / HERO_IMG / SKIN_FX，取消引擎里的二元判断
 
    原先 8 张图以 base64 内联在 JS 里（942 KB），导致：
      · 首屏 HTML 体积过大，手机上解析慢
@@ -18,6 +19,11 @@
                               fx_ink.webp     墨点 / 晕染
                               fx_moon.webp    光源晕（月 / 灯火）
                               fx_seal.webp    印章
+
+   引擎（gacha.js 的 paintSkinAssets / burst）原先用
+     skinId === 'weilu' ? {...} : {...}
+   这种二元判断来区分两套皮肤。加第三套会变成嵌套三元，
+   所以 v1.7.0 把「舞台元素 → 素材键」的映射提到这里，成为数据。
 */
 
 const BASE = new URL('../../assets/skins/', import.meta.url);
@@ -36,9 +42,72 @@ function packOf(skinId){
 export const SKIN_IMG = {
   zhulin: packOf('zhulin'),
   weilu:  packOf('weilu'),
+  skyland: packOf('skyland'),
 };
 
 export const ASSET_KEYS = KEYS;
+
+/* ══════ 舞台元素 → 素材键 映射 ══════
+   每个皮肤一张表：页面里某个 DOM id 该填哪张素材。
+   gacha.js 的 paintSkinAssets() 直接查这张表，不再 if/else。
+
+   注意：表里的键是「页面 DOM id」，值是 SKIN_IMG 里的素材键。
+   新增皮肤 = 加一项，引擎零改动。 */
+export const STAGE_MAP = {
+  zhulin: {
+    zlMtn:    'bg_mtn',
+    zlForest: 'bg_forest',
+    zlMoon:   'fx_moon',
+    zlBlot1:  'fx_ink',
+    zlBlot2:  'fx_ink',
+    zlBam1:   'deco',
+    zlBam2:   'deco',
+    zlBam3:   'deco',
+  },
+  weilu: {
+    wlMtn:    'bg_mtn',
+    wlForest: 'bg_forest',
+    wlHouse:  'fig_hero',
+    wlLamp:   'fx_moon',
+    wlInk1:   'fx_ink',
+    wlDeco1:  'deco',
+    wlDeco2:  'deco',
+    wlDeco3:  'deco',
+  },
+  skyland: {
+    /* 游戏内舞台 */
+    skMtn:    'bg_mtn',
+    skCloudMid: 'bg_forest',
+    skIsle:   'fig_hero',
+    skHalo:   'fx_moon',
+    skSpark:  'fx_ink',
+    skRibbon1:'deco',
+    skRibbon2:'deco',
+    skCrest:  'fx_seal',
+    /* 首页 hero（共用同一批 URL，浏览器直接命中缓存，不增加请求） */
+    shMtn:    'bg_mtn',
+    shCloud:  'bg_forest',
+    shIsle:   'fig_hero',
+    shHalo:   'fx_moon',
+    shCrest:  'fx_seal',
+    shSpark:  'fx_ink',
+  },
+};
+
+/* ══════ 首页 hero 立绘 ══════
+   人物立绘不进 KEYS：它只有部分皮肤有，若并进 packOf()，
+   没有立绘的皮肤目录会 404。单独一张表，按需取。 */
+export const HERO_IMG = {
+  skyland: new URL('fig_char.webp', new URL('skyland/', BASE)).href,
+};
+
+/* ══════ 卡池演出配色 ══════
+   burst() 原先用 pool.id === 'weilu' 判断暖冷两色。同样提成数据。 */
+export const SKIN_FX = {
+  zhulin:  { warm:'rgba(196,74,54,1)',  cold:'rgba(12,14,14,1)',  warmRate:0.22 },
+  weilu:   { warm:'rgba(217,118,47,1)', cold:'rgba(86,126,151,1)', warmRate:0.30 },
+  skyland: { warm:'rgba(232,180,74,1)', cold:'rgba(120,186,246,1)', warmRate:0.34 },
+};
 
 /* 向后兼容：v1.6.0 的调用点仍引用 ZLIN_IMG */
 export const ZLIN_IMG = SKIN_IMG.zhulin;

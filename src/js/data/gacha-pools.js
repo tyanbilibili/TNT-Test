@@ -57,6 +57,28 @@ export const GACHA_POOLS = [
       { id:'letter',name:'雪笺 ×1', ico:'✉️', tag:'素材' },
     ],
   },
+  {
+    id:'skyland',
+    name:'晴空卡池',
+    emoji:'🕊️',
+    skin:'skyland',
+    cost:12, rate:0.04, pity:80,
+    /* 不是四季系列：用 badge 给独立角标，不填 season。
+       切池条渲染时 badge 优先于 «season + 限定»。 */
+    badge:'天空限定',
+    banner:{
+      tag:'天 空 限 定',
+      name:'晴 空 巡 礼',
+      desc:'蔚蓝金辉 · 白羽与浮空岛 · 光之瀑布',
+      accent:'#2E7CF6',
+    },
+    assets:'skyland',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'feather', name:'白羽 ×1', ico:'🕊️', tag:'素材' },
+      { id:'crest',   name:'徽记 ×1', ico:'✦',  tag:'素材' },
+    ],
+  },
 ];
 
 export const POOL_BY_ID = GACHA_POOLS.reduce((o,p)=>{ o[p.id] = p; return o; }, {});
