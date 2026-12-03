@@ -79,6 +79,26 @@ export const GACHA_POOLS = [
       { id:'crest',   name:'徽记 ×1', ico:'✦',  tag:'素材' },
     ],
   },
+  {
+    id:'chunsheng',
+    name:'初声卡池',
+    emoji:'🎚️',
+    skin:'chunsheng',
+    cost:12, rate:0.04, pity:80,
+    season:'春',
+    banner:{
+      tag:'四 季 限 定 · 春',
+      name:'春 声 先 至',
+      desc:'晨雾试音 · 未暖先声 · 第一版春天',
+      accent:'#D2A04A',
+    },
+    assets:'chunsheng',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'wave', name:'声纹 ×1', ico:'∿', tag:'素材' },
+      { id:'take', name:'场记拍 ×1', ico:'▣', tag:'素材' },
+    ],
+  },
 ];
 
 export const POOL_BY_ID = GACHA_POOLS.reduce((o,p)=>{ o[p.id] = p; return o; }, {});

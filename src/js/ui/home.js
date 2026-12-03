@@ -18,8 +18,8 @@ import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
 /* 超级皮肤首页舞台的开/关。
    它们是 position:fixed 的整屏插画，若游戏内不关掉会穿透面板，
    在数据区留下一片灰色斑块（实拍踩过）。
-   v1.7.0：竹林用 .zh-on、晴空用 .hero-on，两个都用同一个开关函数收拢。 */
-const HERO_STAGES = [['zlinHero', 'zh-on'], ['skyHero', 'hero-on']];
+   v1.8.0：竹林 .zh-on、晴空 .hero-on、春声先至 .chun-on 一并收拢。 */
+const HERO_STAGES = [['zlinHero', 'zh-on'], ['skyHero', 'hero-on'], ['chunHero', 'chun-on']];
 function toggleZlinStage(on){
   for(const [id, cls] of HERO_STAGES){
     const el = document.getElementById(id);
@@ -37,7 +37,8 @@ export function backHome(){
 
 export function backToHome(){
   $('modalRoot').innerHTML='';
-  const h = $('home'); if(h) h.style.display='flex';
+  const h = $('home');
+  if(h) h.style.display = document.documentElement.getAttribute('data-skin') === 'chunsheng' ? 'block' : 'flex';
   toggleZlinStage(true);
   renderSaveBox();
 }
@@ -259,6 +260,7 @@ export function startGame(days, coins, mode, seed){
      v1.7.0：竹林 .zh-on 与晴空 .hero-on 一并收起。 */
   { const zh = document.getElementById('zlinHero'); if(zh) zh.classList.remove('zh-on'); }
   { const sk = document.getElementById('skyHero'); if(sk) sk.classList.remove('hero-on'); }
+  { const cs = document.getElementById('chunHero'); if(cs) cs.classList.remove('chun-on'); }
   $('settle').classList.remove('show');
   $('log').innerHTML='';
   addLog('🎉 欢迎成为时代少年团的经纪人！' ,'good');

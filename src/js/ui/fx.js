@@ -9,6 +9,7 @@ import { cycleExecSpeed, skipDay } from '../game/play.js';
 import { awardGems, checkAchievements, countSettle, renderSaveBox, saveGame } from '../persist/save.js';
 import { fmtN } from '../core/util.js';
 import { createSkySparks } from './spark-skyland.js';
+import { createChunSparks } from './spark-chunsheng.js';
 
 /* ================= 动画工具 ================= */
 /* 通知 toast（v1.1.2：替代阻塞式 alert，不打断操作流；错误类用 cls='bad'） */
@@ -232,7 +233,7 @@ export function showRuin(title, sub, txt){
     <div class="settle-actions">
       <button class="btn primary" id="ruinHome">🔄 重新开始</button>
     </div>
-    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.4.0</div>`;
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.8.0</div>`;
   $('game').style.display = 'none';
   $('home').style.display = 'none';
   $('settle').classList.add('show');
@@ -331,6 +332,7 @@ export function initSparks(){
   let zBirdTimer=0, zInkTimer=0, zSeeded=false;
   /* v1.7.0 晴空巡礼：独立模块，首次切到该皮肤时创建 */
   let sky = null;
+  let chun = null;
   const TAU = Math.PI*2;
   const rnd = (a,b)=>a+Math.random()*(b-a);
 
@@ -341,6 +343,7 @@ export function initSparks(){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     zSeeded = false;   // 尺寸变化后重新播种水墨粒子
     if(sky) sky.reset();   // v1.7.0：晴空粒子同样需要重播种
+    if(chun) chun.reset();
   }
 
   /* ── 霓虹原逻辑 ── */
@@ -712,6 +715,11 @@ export function initSparks(){
          第四套再塞会让它奔着 900 行去，而每加一套都要改这里一次。 */
       if(!sky) sky = createSkySparks(ctx, () => ({ W, H }));
       sky.frame();
+    } else if(skin === 'chunsheng'){
+      /* 春季的运动语法是「从人物向外扩散」：
+         浮尘是底噪、声波环是心跳、白花气息是低频事件。 */
+      if(!chun) chun = createChunSparks(ctx, () => ({ W, H }));
+      chun.frame();
     } else {
       /* ── 原霓虹粒子（行为完全不变） ── */
       /* 竹林幽语有独立的水墨分支，走不到这里；但 tone=ink 不属于 dark，

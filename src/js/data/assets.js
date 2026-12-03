@@ -43,6 +43,7 @@ export const SKIN_IMG = {
   zhulin: packOf('zhulin'),
   weilu:  packOf('weilu'),
   skyland: packOf('skyland'),
+  chunsheng: packOf('chunsheng'),
 };
 
 export const ASSET_KEYS = KEYS;
@@ -91,6 +92,19 @@ export const STAGE_MAP = {
     shCrest:  'fx_seal',
     shSpark:  'fx_ink',
   },
+  chunsheng: {
+    /* 游戏内舞台：从控制室回望晨光中的试音厅 */
+    csBgRoom:   'bg_main',
+    csBgPanel:  'bg_forest',
+    csBgGlow:   'fx_moon',
+    csBgWave:   'fx_ink',
+    csBgCrest:  'fx_seal',
+    csBgBranch: 'deco',
+    /* 首页 hero 的整屏空场由 HERO_BG 单独注入；
+       csHall 不放进 STAGE_MAP，避免切肤时被通用映射覆盖为游戏内全景。 */
+    csBranch:   'deco',
+    csCrest:    'fx_seal',
+  },
 };
 
 /* ══════ 首页 hero 立绘 ══════
@@ -98,12 +112,14 @@ export const STAGE_MAP = {
    没有立绘的皮肤目录会 404。单独一张表，按需取。 */
 export const HERO_IMG = {
   skyland: new URL('fig_char.webp', new URL('skyland/', BASE)).href,
+  chunsheng: new URL('fig_char.webp', new URL('chunsheng/', BASE)).href,
 };
 
 /** 整屏大厅背景（v1.7.1：一点透视的白玉拱廊，替换掉旧的浮空岛贴片）
     首页与游戏内舞台共用同一张，只是压暗/裁切方式不同。 */
 export const HERO_BG = {
   skyland: new URL('hero_hall.webp', new URL('skyland/', BASE)).href,
+  chunsheng: new URL('hero_hall.webp', new URL('chunsheng/', BASE)).href,
 };
 
 
@@ -113,6 +129,7 @@ export const SKIN_FX = {
   zhulin:  { warm:'rgba(196,74,54,1)',  cold:'rgba(12,14,14,1)',  warmRate:0.22 },
   weilu:   { warm:'rgba(217,118,47,1)', cold:'rgba(86,126,151,1)', warmRate:0.30 },
   skyland: { warm:'rgba(232,180,74,1)', cold:'rgba(120,186,246,1)', warmRate:0.34 },
+  chunsheng:{ warm:'rgba(210,160,74,1)', cold:'rgba(54,184,170,1)', warmRate:0.38 },
 };
 
 /* 向后兼容：v1.6.0 的调用点仍引用 ZLIN_IMG */

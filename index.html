@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="./src/css/13-gacha.css">
   <link rel="stylesheet" href="./src/css/14-weilu.css">
   <link rel="stylesheet" href="./src/css/15-skyland.css">
+  <link rel="stylesheet" href="./src/css/16-chunsheng.css">
 </head>
 <body>
 
@@ -128,6 +129,38 @@
   <div class="sh-vignette"></div>
 </div>
 
+<!-- v1.8.0 春声先至 · 四季系列春
+     首页不是「左边菜单 + 右边插画」：场景铺满全屏，标题、成员、模式、
+     选项共同组成一张凌晨试音海报；人物、声波与花枝向 UI 之间穿插。 -->
+<div id="chunHero" aria-hidden="true">
+  <div class="cs-hall" id="csHall"></div>
+  <div class="cs-hall-grade"></div>
+  <div class="cs-sunbeam"></div>
+  <div class="cs-sonar"><i></i><i></i><i></i></div>
+  <div class="cs-figure" id="csFigure"></div>
+  <div class="cs-figure-shadow"></div>
+  <div class="cs-branch" id="csBranch"></div>
+  <div class="cs-crest" id="csCrest"></div>
+  <div class="cs-timecode">05:17 <span>/</span> TAKE 01 <span>/</span> 72 BPM</div>
+  <div class="cs-season">四 季 系 列 <b>春</b></div>
+  <div class="cs-vertical-title">春声先至</div>
+  <div class="cs-english">SPRING SOUNDCHECK</div>
+  <div class="cs-film-edge"></div>
+  <div class="cs-vignette"></div>
+</div>
+
+<!-- v1.8.0 春声先至 · 游戏内舞台 -->
+<div id="chunBg" aria-hidden="true">
+  <div class="cs-bg-room" id="csBgRoom"></div>
+  <div class="cs-bg-grade"></div>
+  <div class="cs-bg-panel" id="csBgPanel"></div>
+  <div class="cs-bg-glow" id="csBgGlow"></div>
+  <div class="cs-bg-wave" id="csBgWave"></div>
+  <div class="cs-bg-branch" id="csBgBranch"></div>
+  <div class="cs-bg-crest" id="csBgCrest"></div>
+  <div class="cs-bg-scan"></div>
+</div>
+
 <!-- ══════════ 首页 ══════════ -->
 <div id="home">
   <div class="home-inner">
@@ -172,8 +205,16 @@
     </div>
 
 <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.7.0</summary>
+      <summary>更新公告 · v1.8.0</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.8.0 更新 · 春声先至</b><br>
+        · 新增四季系列 · 春限定超级皮肤<b>🎚️ 春声先至</b>：把春天解释成正式登台前的第一版试音，<b>晨雾灰 / 石墨黑 / 晨光杏 / 校音青</b>，并加入克制的白花枝与春季节标；<br>
+        · <b>全新电影海报式首页</b>：晨光音乐厅铺满全屏，标题、成员名单、三轨调音台入口与难度控制共同构成画面，不再沿用“左侧菜单 + 右侧插画”的固定框架；<br>
+        · <b>凌晨试音舞台</b>：透明人物立绘、窗边晨光、缓慢扩散的声波、浮尘与偶发的白花气息构成新的运动语法——不落、不升，从人物向外呼吸；<br>
+        · <b>初声卡池</b>：<b>12 💎 一抽</b>、<b>4%</b> 出率、<b>80 抽保底</b>；未命中补偿钻石或素材（声纹 / 场记拍），与竹林、围炉、天穹并列常驻；<br>
+        · <b>全站春季主题</b>：游戏内舞台改为晨雾排练厅，面板采用场记纸与调音台刻度语法，顶栏改为深石墨与琥珀信号灯；<br>
+        · <b>隔离验证</b>：新增 Playwright 自动回归，检查 11 套皮肤首页结构、页面零脚本错误、资源零 404、CSS 作用域零越界，并输出桌面 / 手机截图。<br>
+        <br>
         <b>v1.7.0 更新 · 晴空巡礼</b><br>
         · 新增限定超级皮肤<b>🕊️ 晴空巡礼</b>：明亮日系幻想，<b>蔚蓝 / 鎏金 / 白玻璃</b>，参照《原神》的开阔晨景与《碧蓝幻想 Relink》的逆光空景；<br>
         · <b>它不是四季系列</b>：四季是「一浅一深」的节奏，晴空不属于任何季节，卡池角标独立为「天空限定」，与秋季、冬季并列常驻；<br>

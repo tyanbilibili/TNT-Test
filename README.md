@@ -3,7 +3,66 @@
 一个偶像团体养成模拟游戏。你扮演「时代少年团」的经纪人，为 7 名成员安排每天的档期，在 30 天里兼顾赚钱、涨粉、训练与休息，最后按五维评分结算经纪人评级。
 
 > **v1.6.1 起改为多文件架构**（ES Modules + 独立 CSS/资源），不再产出单文件 HTML。
+> **v1.8.0 为开发中版本**（含四季系列 · 春「春声先至」），稳定版仍为 v1.6.2。
 > v1.6.0 及更早的单文件版本完整保留在 `单html旧架构版本+历史文件留档/`。
+
+---
+
+---
+
+## 交接导读：接手这个项目先读什么
+
+> 如果你是新接手的开发者，按这个顺序读，能在一小时内建立完整心智模型。
+
+### 一小时路线
+
+| 顺序 | 读什么 | 为什么 |
+|---|---|---|
+| 1 | 本文「版本说明」表格 | 认清哪个版本是稳定基准、哪个在开发中 |
+| 2 | **「⚠️ 事故复盘」一章** | 这一章能帮你避开本项目最贵的坑 |
+| 3 | **「工作流」一章** | 加皮肤/改首页前必读，是硬性流程 |
+| 4 | 「代码结构」→ 模块依赖方向 | 知道什么能依赖什么 |
+| 5 | 「修改指南」→ 常见改动位置 | 找文件不用翻目录树 |
+
+### 当前状态（v1.8.0）
+
+| 项 | 状态 |
+|---|---|
+| 稳定版 | **v1.6.2**（四季系列 · 冬），线上 `TNTmanagerSimulator` 仓库 |
+| 开发版 | **v1.8.0**（春声先至），线上 `TNT-Test` 仓库 |
+| 皮肤总数 | **11 套** = 2 免费 + 5 付费 + 4 卡池限定 |
+| 卡池 | 4 个并列常驻：竹林（秋限定）· 围炉（冬限定）· 天穹（天空限定）· 初声（春限定） |
+| CSS / JS | 16 个 CSS · 26 个 ES Module |
+
+### 四套超级皮肤速览
+
+| 皮肤 | id | 文件 | 特点 |
+|---|---|---|---|
+| 竹林幽语 | `zhulin` | `12-zhulin.css` | 水墨武侠，`tone:'ink'`，六层水墨舞台，叶/鸟/墨滴粒子 |
+| 围炉听雪 | `weilu` | `14-weilu.css` | 水墨雪夜，暗色，七层雪夜舞台，雪/火星/风阵粒子 |
+| 行于天穹之下 | `skyland` | `15-skyland.css` | 明亮幻想，`tone:'bright'`，拱廊+全景双舞台，光羽上升粒子 |
+| 春声先至 | `chunsheng` | `16-chunsheng.css` | 晨雾试音，`tone:'dawn'`，电影海报式首页，声波/浮尘/白花气息粒子 |
+
+### 动任何代码前的三条自检
+
+1. **我要改的文件，是不是多套皮肤共用的？**
+   `index.html` 的首页结构、`home.js` 的卡片 DOM、`gacha.js` 的渲染函数 —— **都是，不能改**。
+
+2. **我的新 CSS 规则，是不是每一条都带 `[data-skin="xxx"]` 前缀？**
+   跑一遍「工作流」里的作用域审计脚本，结果必须是 `越界规则: 0`。
+
+3. **我验证的方式，能不能抓到「其他皮肤被改坏」？**
+   至少要跑：11 套皮肤的 `direct`（结构探针）+ 越界规则数；涉及位置重排时再补方向断言。
+
+### 常见任务的入口
+
+| 任务 | 看哪里 |
+|---|---|
+| 加一套新的卡池限定皮肤 | 「工作流」一章，严格按六步走 |
+| 改首页布局（任何皮肤） | 「修改指南」→ 常见改动位置 → 首页 |
+| 调数值 | 「修改指南」→ 改数值前请先确认 |
+| 部署 | 「部署到 GitHub Pages」 |
+| 查某个皮肤为什么坏 | 「事故复盘」→ 根因 → 两条契约 |
 
 ---
 
@@ -42,7 +101,9 @@ npm run dev          # 或 node scripts/serve.js
 | v1.5.0 | 周榜对战版 | 新增周榜回合制对战（手牌+骰子+技能，三局两胜） |
 | v1.6.0 | 竹林幽语版（单文件） | 新增限定超级皮肤「竹林幽语」（水墨国风）+ 幽篁卡池 |
 | v1.6.1 | 架构重构版 | 单 HTML → 模块化前端。功能、样式、文案、数值零改动 |
-| **v1.6.2** | **当前正式版** | **四季系列 · 冬**：新增限定超级皮肤「围炉听雪」+ 围炉卡池；卡池重构为数据驱动；首页重排为 3A 主菜单式布局 |
+| v1.6.2 | 四季系列 · 冬 | 新增限定超级皮肤「围炉听雪」+ 围炉卡池；卡池重构为数据驱动；首页重排为 3A 主菜单式布局 |
+| v1.7.0 | 天空限定版 | **行于天穹之下**：首套「非系列」超级皮肤（明亮日系幻想）+ 天穹卡池；引擎解耦（`STAGE_MAP` / `SKIN_FX` / 独立粒子模块）；首页改成零矩形的「光·线·字」排版 |
+| **v1.8.0** | **当前开发版** | **春声先至**：四季系列 · 春，晨雾试音主题；电影海报式整屏首页 + 初声卡池；新增 `dawn` 色调与声波粒子模块 |
 
 ### 为什么废弃 v1.2.3
 
@@ -92,8 +153,8 @@ v1.2.3 在移植视觉时顺带重写了游戏逻辑，改动了大量属于游�
 - **医院机制**：体力归零送医，次日只能休息
 - **一局三难度**：标准 / 困难 / 随心所欲（后两者可调 6 项倍率滑块）
 - **💎 钻石（局外货币）**：跨局累积，打一局按得分/天数/难度发放，每日登录 +10
-- **🎨 皮肤系统**：9 套皮肤（2 免费 + 5 付费 150 💎 + 2 卡池限定），只影响外观
-- **🀄 皮肤卡池**：12 💎 一抽、4% 出率、80 抽保底；四季并列常驻（竹林 · 围炉），各自独立保底
+- **🎨 皮肤系统**：11 套皮肤（2 免费 + 5 付费 150 💎 + 4 卡池限定），只影响外观
+- **🀄 皮肤卡池**：12 💎 一抽、4% 出率、80 抽保底；竹林 · 围炉 · 天穹 · 初声并列常驻，各自独立保底
 - **🏆 周榜对战**：每周结算后与 12 组对手打榜 PK，三局两胜；手牌点数源自成员属性
 
 ---
@@ -391,6 +452,343 @@ SD 本地部署（`anything-v5`）生成 6 张 + 程序化 2 张，8 张合计 7
 | 旧皮肤无回归 | 切回竹林幽语截图比对 | 完全一致 |
 | 抽卡演出 | 实测围炉池十连 | 正常，补偿正确 |
 | 语法 | 全部 23 个 JS 模块 `node --check` | 通过 |
+
+---
+
+## v1.7.0：行于天穹之下（首套「非系列」超级皮肤）
+
+### 定位
+
+三代超级皮肤的关系不是「同一母题的变体」，而是**换了三次母题**：
+
+| 皮肤 | 母题 | 空间感 |
+|---|---|---|
+| 竹林幽语（v1.6.0/1.6.2） | 中式水墨武侠 · 纸墨朱竹 | 平面写意，宣纸上的画 |
+| 围炉听雪（v1.6.2） | 水墨雪夜 · 墨蓝雪白炉火 | 有纵深，但仍是「一幅画」 |
+| **行于天穹之下（v1.7.0）** | 明亮日系幻想 · 蔚蓝鎏金白玉 | **真实空间**，人站在殿里 |
+
+前两套都是「东方水墨」的两个时辰（昼与夜）。第三套如果继续在水墨里找差异，只会越做越窄，
+所以换母题：从「东方写意」换到「明亮日系幻想」，参照《原神》的开阔晨景与《碧蓝幻想 Relink》的逆光空景。
+
+**它不是四季系列**：四季是「一浅一深」的节奏，它不属于任何季节。卡池用 `badge` 字段给出独立角标
+「天空限定」，不与 `season`（秋/冬）混用 —— 给它编一个假季节是错误的数据建模。
+
+### 两张图各管一段
+
+这是本版最重要的构图决定：
+
+| 场景 | 用图 | 语义 |
+|---|---|---|
+| **首页** | `hero_hall.webp` 白玉拱廊走廊 | 「走进去了」——一点透视，视线被收进画面深处，人物站在殿内 |
+| **游戏内** | `bg_main.webp` 天空城全景 | 「退后一步看整座城」——横幅式大景，撑满舞台 |
+
+**废弃了浮空岛贴片。** 旧的「浮空岛 + 瀑布」是孤立的物体贴在平面上，没有场景承托，
+无论怎么调位置都像贴纸。根因不是素材不好看，是**画面里没有空间**。
+换成一点透视的大殿之后，界面元素才成为「殿里的物件」，可以站在地上、挂在柱上。
+
+### 视觉语法：只有光、线、字
+
+首页**没有任何矩形面板**：
+
+| 元素 | 做法 |
+|---|---|
+| 标题 | 左上横排大字，压在一根竖金线上，像刻在柱上的题字 |
+| 成员 | 一行横排小字，每个名字前一点成员本色微光 |
+| 模式 | **三行横向光轨**：只有上下两条光边，中间是空的 |
+| 进入 | 光轨右端射出一道金色光尾 |
+| 选项 | 无框文字，选中项底下亮一道短光 |
+| 工具 | 一条细光下的无框小字，用「·」分隔 |
+
+**布局铁律：界面在左，画面在右。** 与围炉、竹林一致。右侧是拱廊的透视线汇入点，
+光从那里来、人物站在光里；文字必须待在较暗的左半才读得清。
+
+### 三色分工
+
+| 色 | 变量 | 角色 |
+|---|---|---|
+| 蔚蓝 | `--accent` | 主结构：主按钮、进度条、选中态 |
+| 鎏金 | `--accent-2` `--gold` | 点缀与边界：所有描边、光轨、菱形节点 |
+| 白玻璃 | `--surface` | 容器：游戏内面板 |
+
+### tone：为什么是全新的 `bright`
+
+项目里有 62 条 `[data-tone="light"]` 规则，它们是给「温柔奶油」做的浅底可读性补丁，
+但里面写死了粉 `#F2786A` / 青 `#5EBFB6` / 紫 `#9C86E0`。
+
+竹林当年写了 `tone:'light'`，于是这 62 条把竹绿整条色路盖死，四色体系只剩黑白朱。
+
+本版给一个全新的 `tone:'bright'`，继承 **0 条**，然后按需显式补齐等效规则
+（见 `15-skyland.css` 的「浅底可读性补丁」一节）。
+
+> **用「显式补齐」替代「意外继承」。** 这是竹林事故的镜像解法。
+
+### 引擎解耦（前置重构）
+
+新增第三套皮肤如果继续照抄二元判断，引擎会变成嵌套三元。本版先把三处抽成数据表：
+
+| 位置 | 改造前 | 改造后 |
+|---|---|---|
+| `gacha.js` `paintSkinAssets()` | `skinId === 'weilu' ? {...} : {...}` | 查 `STAGE_MAP[skinId]` |
+| `gacha.js` `burst()` | `pool.id === 'weilu' ? 暖 : 冷` | 查 `SKIN_FX[pool.id]` |
+| `gacha.js` `poolTabsHtml()` | `${p.season}限定` | `${p.badge \|\| p.season + '限定'}` |
+| `fx.js` `initSparks()` | 三分支 if 链 | 新增独立模块 `ui/spark-skyland.js` |
+
+新表都在 `src/js/data/assets.js`，**新增皮肤 = 加一项，引擎零改动**。
+
+### 素材
+
+SD WebUI（`anything-v5`）出图 + `rembg`（`isnet-anime`）抠图 + Python 程序化绘制特效：
+
+| 素材 | 来源 | 用途 |
+|---|---|---|
+| `hero_hall.webp` | SD | 首页整屏拱廊（896×504） |
+| `bg_main.webp` | SD | 游戏内全景 / 卡池横幅（1536×864） |
+| `fig_char.webp` | SD + rembg | 经纪人背影立绘（460×1215） |
+| `bg_mtn` `bg_forest` `deco` | SD | 远景 / 云带 / 飘带 |
+| `fx_moon` `fx_ink` `fx_seal` | Python 程序化 | 太阳光晕 / 星屑 / 纹章 |
+
+合计 732 KB，比竹林（1.1M）与围炉（784K）都小。
+
+> **特效素材必须程序化生成**：`fx_*` 与 `deco` 需要透明底且形状可控，
+> SD 生成的透明底不可靠，抠图边缘也容易带噪。
+
+### 粒子：方向是反的
+
+围炉是「雪下落」，竹林是「叶与鸟」，这套是「光上升」。
+
+**方向反过来是有意为之**：明亮的皮肤如果也让粒子往下掉，第一眼会被误认成围炉的白天版。
+
+| 类型 | 频率 | 作用 |
+|---|---|---|
+| 光羽 | 常驻 | 底噪，保证画面任何时刻都在动 |
+| 金色微尘 | 常驻 | 「生命感」的最低频率保底 |
+| 光簇 | 5~8s 一簇 | 中频事件，画面最亮的高潮点 |
+| 光蝶 | 9~16s 一只 | 低频事件，制造节奏 |
+
+逻辑在独立模块 `src/js/ui/spark-skyland.js`（217 行），`fx.js` 只多一个分支转发。
+
+### 可读性校准（量化）
+
+亮底皮肤最容易失守的是**文字对比度**。暗色皮肤里「低对比」是氛围，亮底上就是「看不清」。
+
+用脚本按 WCAG AA 逐元素计算，初测 **150 处不达标**，修正后降到 3 处（全是渐变按钮上的白字，
+属于脚本无法解析渐变的误报）：
+
+| 项 | 修正前 | 修正后 |
+|---|---|---|
+| `--ink-3`（全站标签主色） | `#7C93AB` · 2.85:1 | `#566E85` · 5.5:1 |
+| `.chip.up` / `.chip.down` | 4.0:1 | 5.9:1 |
+| `.trait` 金色 | `#9A6C12` · 4.64:1 | `#7C540A` · 6.71:1 |
+| `.soloPick.on` 用成员本色当文字 | 2.2~2.8:1 | 改深墨，本色只留描边与光点 |
+
+---
+
+## v1.8.0：春声先至（四季系列 · 春）
+
+### 定位
+
+春不做成“樱花、嫩芽、蝴蝶”的风景明信片，而是解释成**正式登台前的第一版试音**：
+
+> 花开之前，排练室先有了回声。
+
+视觉母题是凌晨 5:17 的音乐厅、窗边晨光、耳机里的底噪，以及从人物向外扩散的声波。
+“春”通过四个克制的信号出现：季节点题、晨光杏、校音青、一小枝白色早春花；主体仍然是偶像行业的“未完成”与“第一次”。
+
+与现有超级皮肤的关系：
+
+| 皮肤 | 空间与情绪 |
+|---|---|
+| 竹林幽语 | 白昼、平面、风动 |
+| 围炉听雪 | 深夜、封闭、火光 |
+| 行于天穹之下 | 正午、宏大、向上升腾 |
+| **春声先至** | **破晓前、室内、贴近而尚未开始** |
+
+### 首页：电影海报 × 调音台
+
+首页不再使用“左侧文字 + 右侧大图”的模板。Stable Diffusion 生成晨光音乐厅、游戏内排练厅与透明人物立绘，CSS 再把以下元素编成一张整屏海报：
+
+- 左上：`时代少年团` 大标题、场次编号与成员名单；
+- 右侧：人物背影、声波环、白花枝和竖排名；
+- 下方：三张模式卡改成三轨调音台通道，难度与单人选择作为右侧控制台；
+- 底层：种子、皮肤、卡池、图鉴、存档与说明收成一条细工具轨。
+
+页面元素仍在原有共享 DOM 内，没有改变 `.mode-card > .mode-name` 等既有皮肤依赖的结构。
+
+### 四色与 tone
+
+| 色 | 值 | 角色 |
+|---|---|---|
+| 窗雾灰 | `#DDE6E2` | 浅底、玻璃、场记纸 |
+| 石墨黑 | `#172728` | 文字、轮廓、录音设备 |
+| 晨光杏 | `#D2A04A` | 主按钮、选中态、第一束春光 |
+| 校音青 | `#36B8AA` | 进度、波形、设备刻度 |
+
+`tone:'dawn'` 为全新值，不继承 `light` / `bright` 的旧硬编码规则。
+
+### 资源与模块
+
+| 类型 | 文件 |
+|---|---|
+| 样式 | `src/css/16-chunsheng.css` |
+| 粒子 | `src/js/ui/spark-chunsheng.js` |
+| 首页 / 游戏内 DOM | `index.html` 中的 `#chunHero` 与 `#chunBg` |
+| 素材 | `src/assets/skins/chunsheng/`（8 个通用键 + `hero_hall.webp` + `fig_char.webp`） |
+| 卡池 | `src/js/data/gacha-pools.js` 的 `chunsheng` 项 |
+| 回归 | `scripts/verify-super-skins.cjs` |
+
+### 素材生成
+
+- 背景与人物使用本地已启动的 Stable Diffusion WebUI（`anything-v5`）生成；
+- 人物使用 `isnet-anime` 抠图，再转成 WebP；
+- 白花枝、声波与场记纹章用 SVG 程序化绘制，保证透明边缘稳定；
+- 场景保持低饱和与真实空间，不使用大面积粉色或高饱和绿色。
+
+### 验证
+
+```powershell
+$env:NODE_PATH='C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules'
+& 'C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe' scripts/verify-super-skins.cjs
+```
+
+自动检查：11 套皮肤的首页卡数量与直接子结构、页面脚本错误、资源 404、春季 CSS 作用域、第四卡池与皮肤商店条目；同时输出桌面首页、手机首页、游戏内与卡池截图。
+
+---
+
+## ⚠️ 事故复盘：一次「重做首页」如何搞崩全部 10 套皮肤
+
+> 这一节记录 v1.7.1 开发中的一次严重回归。**它是本项目最贵的一课，值得单独写一章。**
+> 如果你准备做「涉及全面或底层重构的超级皮肤」，请先读完这一节再动手。
+
+### 事故经过
+
+「行于天穹之下」的首页要求「完全颠覆：抛弃现有的按钮和矩形」。
+为了实现竖排匾额、光轨、无框文字，我做了三件当时觉得「理所当然」的事：
+
+1. **改 `index.html` 的首页结构** —— 新增 `hy-tools` / `hy-stage` / `hy-selects` 三层容器，
+   把 `htitle-wrap`、`mode-grid`、`home-opts`、`home-foot` 重新包裹并调换顺序
+2. **改 `home.js` 输出的卡片 DOM** —— 把 `.mode-name` 包进 `.mode-head`，
+   把 `.mode-desc` / `.mode-meta` / `.quickdays` 包进 `.mode-body`，外加一个 `.mode-idx` 序号
+3. **在 `15-skyland.css` 里用 `.hy-*` 类名写排版**
+
+结果：**10 套皮肤全部崩掉。**
+
+| 皮肤 | 破坏表现 |
+|---|---|
+| 围炉听雪（最严重） | 模式卡片被撑到 725px，左右方向整个翻转（文字跑到右边） |
+| 竹林幽语 | `.mode-card > .mode-name` 直接子选择器失效，卡片排版散架 |
+| 其余 7 套付费皮肤 | 卡片 DOM 结构变化，样式全部错位 |
+
+而 `15-skyland.css` 里那些规则全都带 `[data-skin="skyland"]` 前缀 —— **不是 CSS 泄漏，是 DOM 结构被改坏了。**
+
+### 根因：我改的是「共享契约」，不是「我的资产」
+
+`index.html` 的首页结构和 `home.js` 输出的卡片 DOM，是 **10 套皮肤共用的契约**。
+各皮肤的 CSS 都建立在这两个前提上：
+
+**前提一：`.home-inner` 是纵向 flex，子区块按 DOM 顺序堆叠**
+
+```css
+/* 14-weilu.css —— 围炉的两列布局建立在「子元素按顺序进入 grid」上 */
+[data-skin="weilu"] .home-inner{
+  display:grid;
+  grid-template-columns:minmax(400px,38%) minmax(0,1fr);
+}
+[data-skin="weilu"] .htitle-wrap,
+[data-skin="weilu"] .idol-strip,
+[data-skin="weilu"] .mode-grid,
+[data-skin="weilu"] .home-opts{grid-column:1;}
+```
+
+我加了一层 `.hy-stage` 包裹后，`.mode-grid` 从「`.home-inner` 的 grid item」
+退化成「`.hy-stage` 里的普通块级元素」。
+围炉的 `grid-column:1` 仍然会选中它，但**它已经不在那个 grid 里了**，栅格定位无从生效；
+同时 `.mode-grid` 自身的 `repeat(3,1fr)` 在失去列宽约束后，把三张卡片撑成了 725px 宽。
+
+> 这就是「结构一变，布局假设全失效」的具体形态：
+> 选择器仍然匹配，但**它作用的上下文没了**。这类 bug 用肉眼查选择器是查不出来的。
+
+**前提二：`.mode-card` 的子元素是「平铺」的**
+
+```css
+/* 14-weilu.css —— 直接子选择器 */
+[data-skin="weilu"] .mode-card > .mode-name{ ... }
+```
+
+我把 `.mode-name` 包进 `.mode-head` 后，`>` 匹配不到任何东西。
+
+**这两条契约从未写在任何地方。** 它们是通过「所有皮肤都长这样」隐含成立的。
+我改的时候没有意识到自己签了一份合同。
+
+### 为什么当时没发现
+
+**① 我用「晴空皮肤自己的效果」验收，而不是「全部皮肤是否还正常」。**
+每次截图都只看 skyland，看起来一直在变好。
+
+**② 我把异常当成了设计。**
+自动化回归输出了 `skyland 左半=False`，而我当时心想「这是 skyland 自己的设计」——
+实际上那是**方向做反了**：`skyland` 的光轨被我丢到了右列，人物推到了左边，
+与「左字右画」的规则相反，整个首页是翻过来的。
+
+**③ 用户给的截图里，皮肤名是「围炉听雪」，卡片却是我写的 01/02/03 光轨样式** ——
+这就是最直接的证据：我的改动透了进来。而我先入为主地去猜「CSS 泄漏」，
+做了好几轮「给规则加前缀」的无效排查，因为方向错了。
+
+### 三条教训
+
+**① 共享文件 = 合同，不是草稿。**
+
+`index.html` 的首页结构、`home.js` 的卡片 DOM、`gacha.js` 的渲染函数 ——
+凡是被多套皮肤依赖的结构，改动前必须：
+
+- 先 `grep` 所有皮肤对它的依赖（包括 `>` 直接子选择器和 DOM 顺序）
+- 改动必须**向后兼容**（加包裹层时同步补齐所有皮肤的选择器）
+- 或者**根本不改结构**，用 CSS `grid-area` / `order` / 伪元素重排
+
+**② 新皮肤的排版权限，只在它自己的 CSS 里。**
+
+想「完全颠覆」不等于可以改全局结构。CSS 的能力足够：
+`.home-inner` 换成 grid、用 `grid-column/grid-row` 把既有区块摆到任意位置，
+结构一个字节都不用动。`15-skyland.css` 的「首页布局 · 在原始结构上重排」一节就是这么做成的。
+
+**③ 回归必须覆盖「全部皮肤」，且断言要能抓到方向。**
+
+不只截图看「有没有崩」，还要断言**可量化的布局属性**：
+
+```js
+// 断言：所有皮肤的模式卡都在画面左半
+const left = card.getBoundingClientRect().x < window.innerWidth / 2;
+```
+
+这条断言会在 `skyland` 上立刻失败 —— 而我的验收脚本当时把它当成「设计如此」放过了。
+
+> **写断言时，先问「这个值不对会是什么样」。**
+> 如果一条断言失败了你还能给出合理解释，那条断言就是无效的。
+
+### 修复：把结构退回去，用 CSS 重排
+
+| 项 | 处理 |
+|---|---|
+| `index.html` | 恢复原始首页结构（`htitle-wrap` / `idol-strip` / `mode-grid` / `home-opts` / `home-foot` / `fold` / `saveBox`） |
+| `home.js` | 恢复扁平卡片 DOM（`mode-ico` / `mode-name` / `mode-desc` / `mode-meta` / `quickdays` / `mode-go`） |
+| `15-skyland.css` | 全部改写为「在既有结构上用 CSS 重排」，`.hy-*` / `.mode-idx|head|body` 死代码清零 |
+
+修复后的验证：
+
+```
+neon      cards=3 左半=True cardX= 160 w= 352 direct=True 「标准模式」
+cream     cards=3 左半=True cardX= 160 w= 352 direct=True 「标准模式」
+sakura    cards=3 左半=True cardX= 160 w= 352 direct=True 「标准模式」
+ocean     cards=3 左半=True cardX= 160 w= 352 direct=True 「标准模式」
+autumn    cards=3 左半=True cardX= 160 w= 352 direct=True 「标准模式」
+cyber     cards=3 左半=True cardX= 160 w= 352 direct=True 「标准模式」
+guofeng   cards=3 左半=True cardX= 160 w= 352 direct=True 「标准模式」
+zhulin    cards=3 左半=True cardX=  64 w= 430 direct=True 「标准模式」
+weilu     cards=3 左半=True cardX=  59 w= 487 direct=True 「标准模式」
+skyland   cards=3 左半=True cardX=  62 w= 517 direct=True 「标准模式」
+页面错误: 无
+```
+
+`direct=True` 表示 `.mode-card > .mode-name` 这个直接子选择器恢复了匹配 —— 这是最关键的一项。
 
 ---
 
@@ -717,17 +1115,323 @@ v1.2.1 中存在两套语义重复的体力惩罚：
 
 ---
 
+## 工作流：如何做一套「涉及全面/底层重构」的超级皮肤，而不影响其他皮肤
+
+> 这套流程是从上面那次事故里反向长出来的。
+> 核心原则一句话：**能改的只有「你的」；共享结构一个字节都不动。**
+
+### 总览：五层隔离模型
+
+把一次超级皮肤开发拆成五个互不越界的层。**下三层随便改，上两层碰了就会炸。**
+
+```
+┌─────────────────────────────────────────┐
+│ L5  素材层  src/assets/skins/<id>/      │  ← 随便加，新目录 = 零影响
+├─────────────────────────────────────────┤
+│ L4  皮肤样式 src/css/1X-<id>.css        │  ← 随便写，但必须全程带前缀
+├─────────────────────────────────────────┤
+│ L3  皮肤专属 JS  src/js/ui/spark-<id>.js│  ← 新建文件，不改现有模块逻辑
+├─────────────── 以上是你的 ───────────────┤
+│ L2  共享数据表  data/{skins,gacha-pool,…}│  ← 只能「追加一项」，不改已有项
+├─────────────────────────────────────────┤
+│ L1  共享结构    index.html / home.js DOM │  ← 绝对不动
+└─────────────────────────────────────────┘
+```
+
+### Step 0 · 开工前：摸清契约（30 分钟，能省掉一次事故）
+
+在写任何代码之前，先回答三个问题：
+
+**① 首页结构被哪些 CSS 依赖？**
+
+```bash
+# 找出所有皮肤对首页容器的引用
+rg -n "htitle-wrap|idol-strip|mode-grid|home-opts|home-foot|save-box|\.fold" src/css/
+```
+
+**② 卡片内部结构被哪些选择器依赖？**
+
+```bash
+# 关键：找直接子选择器 `>`，它对 DOM 层级最敏感
+rg -n "mode-card > |mode-card>|> \.mode-" src/css/
+```
+
+**③ 有没有既有皮肤依赖某个 DOM 的「顺序」或「直接父级」？**
+
+```bash
+# 围炉/竹林用 grid-column 定位，依赖子元素顺序
+rg -n "grid-column|grid-row|:first-child|nth-child" src/css/12-zhulin.css src/css/14-weilu.css
+```
+
+把结果记下来。**这些就是你这次开发不能碰的东西。**
+
+### Step 1 · 素材层（L5）：新目录，零影响
+
+```
+src/assets/skins/<skinId>/
+  bg_main.webp    游戏内整屏全景 / 卡池横幅
+  bg_mtn.webp     远景
+  bg_forest.webp  中景
+  deco.webp       前景装饰
+  fig_hero.webp   主体（非必须）
+  fx_ink.webp     墨点 / 星屑
+  fx_moon.webp    光源晕
+  fx_seal.webp    印章 / 纹章
+  hero_hall.webp  首页整屏背景（可选，专属）
+  fig_char.webp   首页人物立绘（可选，专属）
+```
+
+**规则一：前 8 个键名是引擎约定的**（`data/assets.js` 的 `KEYS`），必须同名，否则 404。
+
+**规则二：专属素材不进 `KEYS`**。人物立绘、整屏大厅只有你有，
+若并进 `packOf()`，没有立绘的皮肤目录会 404。单独建一张表：
+
+```js
+export const HERO_IMG = {
+  skyland: new URL('fig_char.webp', new URL('skyland/', BASE)).href,
+};
+```
+
+**规则三：特效素材用程序化生成，不用 SD。**
+`fx_*` 与 `deco` 需要透明底且形状可控，SD 生成的透明底不可靠，抠图边缘容易带噪。
+
+### Step 2 · 数据表（L2）：只追加，不改已有项
+
+四处要加，都是**纯追加**：
+
+```js
+// ① src/js/data/skins.js —— 皮肤表
+{ id:'skyland', name:'行于天穹之下', emoji:'🕊️', price:0, tone:'bright',
+  desc:'蔚蓝金辉 · 白玉拱廊', tag:'天空限定', gachaOnly:true, pv:{...} },
+
+// ② src/js/data/gacha-pools.js —— 卡池表
+{ id:'skyland', name:'天穹卡池', skin:'skyland', cost:12, rate:0.04, pity:80,
+  badge:'天空限定',          // ← 不是四季系列时用 badge，不填 season
+  banner:{...}, assets:'skyland', rewards:[...] },
+
+// ③ src/js/data/assets.js —— 素材与舞台映射
+SKIN_IMG.skyland = packOf('skyland');
+STAGE_MAP.skyland = { skMtn:'bg_mtn', /* DOM id → 素材键 */ };
+SKIN_FX.skyland   = { warm:'rgba(232,180,74,1)', cold:'rgba(120,186,246,1)', warmRate:.34 };
+HERO_IMG.skyland  = new URL('fig_char.webp', ...).href;
+HERO_BG.skyland   = new URL('hero_hall.webp', ...).href;
+
+// ④ index.html —— 新增舞台 DOM（只加自己的块，不改别人的）
+<div id="skyBg">...</div>
+<div id="skyHero">...</div>
+```
+
+**`tone` 用一个全新值，不要复用 `light`。**
+
+`[data-tone="light"]` 有 62 条硬编码规则（粉/青/紫），是给「温柔奶油」做的补丁。
+复用它会把自己的配色整条色路盖死 —— 竹林当年就栽在这里。
+
+新 tone 继承 0 条，然后**在自己的 CSS 里显式补齐**该补的浅底可读性规则。
+
+### Step 3 · 皮肤专属 JS（L3）：新建文件，不扩写现有模块
+
+如果新皮肤需要独立的粒子/动画，**新建一个模块**，让原模块只多一个转发分支：
+
+```js
+// src/js/ui/spark-<id>.js —— 新文件，导出最小接口
+export function createSkySparks(ctx, getSize){
+  return { frame(){...}, reset(){...} };
+}
+
+// src/js/ui/fx.js —— 只加一个 else-if，不重写已有三分支
+} else if(skin === 'skyland'){
+  if(!sky) sky = createSkySparks(ctx, () => ({ W, H }));
+  sky.frame();
+}
+```
+
+> **为什么不在原文件里写分支**：`initSparks()` 已经是三分支，
+> 第四套再塞会让它奔着 900 行去，而且每加一套都要改它一次。
+
+### Step 4 · 皮肤样式（L4）：唯一允许「重排」的地方
+
+这是本流程的核心。**想彻底换布局，用 CSS 在既有结构上做**：
+
+```css
+/* 首页换成网格，用 grid-area 把原有区块摆到任意位置 —— 结构不动，位置全变 */
+[data-skin="skyland"] .home-inner{
+  display:grid;
+  grid-template-columns:minmax(0,clamp(360px,42%,560px)) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto auto auto auto;
+  padding:clamp(20px,3.4vh,40px) clamp(24px,4.4vw,68px) 0;
+}
+
+/* 标题：从居中改成左上 */
+[data-skin="skyland"] .htitle-wrap{
+  grid-column:1; grid-row:1;
+  text-align:left;
+}
+
+/* 光轨：用 flex 纵向 + 每行用 grid 排内部 */
+[data-skin="skyland"] .mode-grid,
+[data-skin="skyland"] .mode-grid.mode-grid-3{
+  grid-column:1; grid-row:2;
+  display:flex !important;
+  flex-direction:column !important;
+}
+[data-skin="skyland"] .mode-card{
+  display:grid !important;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto auto;
+}
+[data-skin="skyland"] .mode-name{ grid-column:2; grid-row:1; }
+[data-skin="skyland"] .mode-desc{ grid-column:2; grid-row:2; }
+```
+
+#### 三条硬性要求
+
+**① 每一条规则都要带选择器前缀。**
+
+```css
+/* ✅ */ [data-skin="skyland"] .panel{...}
+/* ❌ */ .panel{...}
+```
+
+**唯一的例外**是卡池演出（`#zlPullStage[data-pool="skyland"]`）——
+演出的配色跟**池**走，不跟**当前皮肤**走。玩家可能在「舞台霓虹」皮肤下打开天空卡池，
+若演出样式绑在皮肤上，那一屏会退回深色朱红、和刚抽到的天空完全对不上。
+
+**② 覆盖共享规则时要连 `display` / `grid-template` 一起盖。**
+
+```css
+/* ⚠️ 04-home.css 里 .mode-grid{display:grid;grid-template-columns:repeat(4,1fr)}，
+      09-panels.css 里 .mode-grid-3{repeat(3,1fr)}。
+      只写 .hy-pillars{display:flex} 会被它们盖掉（类名数量相同，顺序更靠后）。 */
+[data-skin="skyland"] .mode-grid,
+[data-skin="skyland"] .mode-grid.mode-grid-3{
+  display:flex !important;
+  grid-template-columns:none !important;
+}
+```
+
+**③ 清背景时别忘了 `backdrop-filter`。**
+
+```css
+/* ❌ 只清 background：blur(20px) 还在，背后亮底被糊成一块边界分明的浅色横带 */
+[data-skin="skyland"] .fold{ background:none; }
+
+/* ✅ */
+[data-skin="skyland"] .fold{
+  background:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+```
+
+#### 亮度翻转的两个必踩坑
+
+新皮肤如果和旧皮肤明暗相反（比如在暗色项目里做浅底皮肤），必然撞上：
+
+**坑一：`min-height` 被写死。**
+`04-home.css` 有 `.mode-card{min-height:214px}`，是给「三张等高卡片」定的。
+横向光轨会被撑成 214px 高的空带，文字被拉到天涯海角。
+
+```css
+[data-skin="skyland"] .mode-card{ min-height:0 !important; }
+```
+
+**坑二：`#xxxHero` 缺默认隐藏。**
+`div` 默认就是 `block`。只写 `.hero-on` 的显示态等于**永远显示**，
+退出首页时元素仍铺在游戏界面上，把游戏内背景完全盖住。
+
+```css
+#skyHero{display:none;}                              /* ← 基础规则必须有 */
+[data-skin="skyland"] #skyHero.hero-on{display:block;} /* 显示态 */
+```
+
+### Step 5 · 验收：必须覆盖全部皮肤
+
+**每次改动后跑一次全量回归，断言要能抓到「方向」和「结构」。**
+
+```js
+/* 关键断言四项，缺一不可 */
+const r = {
+  skin:  document.documentElement.dataset.skin,
+  cards: document.querySelectorAll('.mode-card').length,   // ① 卡片数量
+  left:  card.getBoundingClientRect().x < innerWidth / 2,  // ② 在左半（方向）
+  direct:!!card.querySelector(':scope > .mode-name'),      // ③ 直接子选择器仍匹配
+  err:   pageErrors.length === 0,                          // ④ 无 JS 报错
+};
+```
+
+**为什么 `direct` 这条最重要**：它是「DOM 结构是否被改动」的探针。
+`direct=False` 说明有人动了卡片内部层级，所有依赖 `>` 的皮肤都会崩。
+
+#### 三层验证清单
+
+| 层 | 方法 | 通过标准 |
+|---|---|---|
+| **结构** | 断言 `:scope > .mode-name` 存在、卡片数 = 3 | 11 套全 `direct=True` |
+| **方向** | 断言卡片在合法视口内；左右布局不再是唯一答案 | 截图为准确认，不能越出视口 |
+| **隔离** | 审计 CSS 选择器，越界规则数 | = 0 |
+| **视觉** | 逐套截图 | 与上一版一致 |
+| **动效** | 连续抽帧 5 秒，算帧间差异 | 无 1 秒以上静止窗口 |
+
+#### CSS 作用域审计脚本
+
+```python
+import re
+s = open('src/css/15-skyland.css', encoding='utf-8').read()
+body = re.sub(r'/\*.*?\*/', '', s, flags=re.S)
+bad = []
+for sel in re.findall(r'(?m)^\s*([^\n{}@/][^\n{}]*)\{', body):
+    for p in [x.strip() for x in sel.split(',')]:
+        if not p or p in ('from','to') or re.match(r'^\d+%', p): continue
+        ok = ('[data-skin="skyland"]' in p
+              or '#zlPullStage[data-pool="skyland"]' in p
+              or p.startswith('#skyBg') or p.startswith('#skyHero'))
+        if not ok: bad.append(p)
+print("越界规则:", len(bad), bad[:5])   # 必须是 0
+```
+
+### Step 6 · 收尾清单
+
+- [ ] 全部 11 套皮肤截图确认无变化
+- [ ] `direct=True` × 11、越界规则 = 0；位置由截图确认
+- [ ] 桌面（≥1400px）与手机（390px）各跑一遍
+- [ ] 游戏内舞台与首页舞台**互斥**（`body:has(#xxxHero.hero-on) #xxxBg{display:none}`）
+- [ ] 删除未使用的素材与死代码（`.hy-*` 那类已废弃的选择器）
+- [ ] `README.md` 的「版本说明」「代码结构」「文件清单」「修改指南」四处同步更新
+
+### 一页速查
+
+```
+能做：
+  ✅ 新建 src/assets/skins/<id>/ 目录
+  ✅ 新建 src/css/1X-<id>.css（全程带前缀）
+  ✅ 新建 src/js/ui/spark-<id>.js
+  ✅ 在 data/*.js 里追加一项
+  ✅ 在 index.html 里追加自己的 <div id="xxxBg">
+  ✅ 用 CSS grid/flex 重排首页既有区块
+
+不能做：
+  ❌ 改 .home-inner 的子元素结构或顺序
+  ❌ 改 .mode-card 的内部层级（破坏 `>` 选择器）
+  ❌ 改共享的渲染函数（改为建独立模块）
+  ❌ 写不带皮肤前缀的 CSS 规则
+  ❌ 复用 light tone
+  ❌ 只验收自己的皮肤
+```
+
+---
+
 ## 代码结构
 
 ### 目录分区（v1.6.1）
 
 ```
-index.html                  入口：14 个 <link> + 1 个 type="module" 脚本
-src/css/                    13 个样式文件（按原单文件分节顺序切出）
+index.html                  入口：15 个 <link> + 1 个 type="module" 脚本
+src/css/                    16 个样式文件（按原单文件分节顺序切出）
   01-base … 08-settle       变量/主题、背景、通用组件、首页、顶栏、网格、浮层、结算
   09-panels … 11-skins      业务面板、皮肤商店、五套付费皮肤
   12-zhulin … 13-gacha      竹林幽语、皮肤卡池
   14-weilu                  围炉听雪（四季 · 冬）：四色体系、七层舞台、3A 主菜单、窗火卡池
+  15-skyland                行于天穹之下：宝石切角语法、拱廊舞台、零矩形首页、窄屏
 src/js/
   main.js                   入口：初始化顺序 + window 挂载
   core/store.js             mut（可变状态容器）+ 核心常量
@@ -736,7 +1440,8 @@ src/js/
   game/                     玩法逻辑
   persist/save.js           存档
   ui/                       界面与反馈
-src/assets/skins/<skinId>/  每套限定皮肤 8 张 WebP（zhulin/ · weilu/）
+src/assets/skins/<skinId>/  每套限定皮肤 8 张 WebP（zhulin/ · weilu/ · skyland/）
+                            skyland 另有 hero_hall.webp（首页整屏）与 fig_char.webp（人物立绘）
 ```
 
 ### 模块依赖方向
@@ -770,8 +1475,11 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 | **game/battle** | `BATTLE_VENUES`(5) `BATTLE_TEAMS`(12) `BATTLE_SKILLS`(8) `battleCardPower` `battleResolveRound` `renderBattle` |
 | **game/gacha** | `zlDrawOne` `zlPull` `openZlGacha` `zlPlayShow` |
 | **persist/save** | `saveGame` `loadGame` `compactSave` → Base58 编解码 · `calcGems` `awardGems` `claimDailyGems` |
-| **ui/skin** | `SKINS`(8 套) `SKIN_BY_ID` `applySkin` `openSkinShop` `onSkinApplied`(钩子) |
+| **ui/skin** | `SKINS`(11 套) `SKIN_BY_ID` `applySkin` `openSkinShop` `onSkinApplied`(钩子) |
 | **ui/fx** | `toast` `floatText` `burstConfetti` `showCurtain` `drawRadar` `initSparks` |
+| **ui/spark-skyland** | `createSkySparks` —— 光羽/微尘/光簇/光蝶四类粒子，独立模块，`fx.js` 只转发 |
+| **ui/spark-chunsheng** | `createChunSparks` —— 浮尘/声波环/白花气息三类粒子，从人物向外扩散 |
+| **data/assets** | `SKIN_IMG` `STAGE_MAP`(舞台映射) `HERO_IMG` `HERO_BG` `SKIN_FX`(演出配色) |
 
 ### 关键设计约定
 
@@ -784,6 +1492,8 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 7. **对战逻辑与界面分离** —— `battleResolveRound` 等纯函数不改 DOM，界面层只负责呈现；否则「自动战斗」无法复用。
 8. **平局必须收口** —— 三局两胜若出现平局会 1:1 无法判胜，必须逐级打破。
 9. **可变状态集中在 `mut`** —— 跨模块共享的可写状态一律放 `core/store.js` 的 `mut`，不用模块级 `let`（ES Module 的导入绑定只读，跨模块赋值会失败）。
+10. **共享 DOM 是不可变的契约** —— `index.html` 的首页结构与 `home.js` 输出的卡片 DOM 被 11 套皮肤共同依赖，**任何皮肤开发都不得改动它**。要换布局，用 CSS `grid-column` / `grid-row` / 伪元素在既有结构上重排（详见「工作流」一章）。
+11. **新皮肤的 CSS 必须全程带 `[data-skin="xxx"]` 前缀** —— 唯一例外是卡池演出（`#zlPullStage[data-pool="xxx"]`），因为演出跟**池**走、不跟**当前皮肤**走。
 
 ---
 
@@ -815,6 +1525,14 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 | 竹林幽语素材 | 替换 `src/assets/skins/zhulin/*.webp`（保持同名即可） |
 | 围炉听雪素材 | 替换 `src/assets/skins/weilu/*.webp`（保持同名即可） |
 | 围炉听雪配色/舞台 | `src/css/14-weilu.css` |
+| 行于天穹之下配色/舞台/首页 | `src/css/15-skyland.css` |
+| 行于天穹之下素材 | 替换 `src/assets/skins/skyland/*.webp`（`hero_hall` 首页整屏、`fig_char` 立绘、`bg_main` 游戏内全景） |
+| 天空粒子（光羽/微尘/光簇/光蝶） | `src/js/ui/spark-skyland.js` |
+| 春声先至配色/舞台/首页 | `src/css/16-chunsheng.css` |
+| 春声先至素材 | 替换 `src/assets/skins/chunsheng/*.webp`（`hero_hall` 晨光音乐厅、`fig_char` 立绘、`bg_main` 游戏内排练厅） |
+| 春声先至粒子（浮尘/声波/白花气息） | `src/js/ui/spark-chunsheng.js` |
+| 舞台素材映射（DOM id → 素材键） | `src/js/data/assets.js` · `STAGE_MAP` |
+| 卡池演出配色 | `src/js/data/assets.js` · `SKIN_FX` |
 | 冬夜粒子（雪/火星/风阵） | `src/js/ui/fx.js` · `initSparks()` 的 `isWL` 分支 |
 | 钻石产出 | `src/js/persist/save.js` · `calcGems()` |
 | 结算速度 | `src/js/core/store.js` · `SPEED_FACTOR` |
@@ -830,6 +1548,7 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 2. **新增内联 onclick** → 若函数在模块里，必须在 `main.js` 的 `Object.assign(window, {...})` 里挂上。
 3. **想让皮肤改 UI** → 用 `[data-skin="xxx"]` 前缀写 CSS 覆盖，或在 `onSkinApplied()` 注册回调。
 4. **新增文件** → 记得在 `index.html` 里加 `<link>`/import，CSS 顺序会影响层叠。
+5. **新增皮肤** → 严格走「工作流」五层隔离：只追加数据表、只新建自己的 CSS/JS/素材目录，**不改共享结构**。改完运行 `scripts/verify-super-skins.cjs`，覆盖 11 套皮肤结构、资源与作用域回归。
 
 ### 验证脚本示例（Playwright）
 
@@ -866,13 +1585,14 @@ startGame(30, 80000, '标准', SEED);
 ```
 时代少年团经纪人模拟器/
 ├── README.md                       ← 本文件
-├── index.html                      ← 页面入口（引用 14 个 CSS + 1 个 ES Module 入口）
+├── index.html                      ← 页面入口（引用 16 个 CSS + 1 个 ES Module 入口）
 ├── package.json                    ← 仅用于 npm run dev，项目零依赖无构建
 ├── .nojekyll                       ← 告诉 GitHub Pages 不要走 Jekyll
 ├── scripts/
-│   └── serve.js                    ← 本地开发服务器（ES Modules 必须走 http）
+│   ├── serve.js                    ← 本地开发服务器（ES Modules 必须走 http）
+│   └── verify-super-skins.cjs      ← 全皮肤结构、资源、作用域与截图回归
 ├── src/
-│   ├── css/                        ← 13 个样式文件，按原单文件分节切出
+│   ├── css/                        ← 16 个样式文件（含 4 套超级皮肤）
 │   │   ├── 01-base.css             变量与主题（深色/浅色）
 │   │   ├── 02-background.css       背景层：光斑/追光/网格/噪点/皮肤纹理
 │   │   ├── 03-common.css           通用组件：按钮、卡片、进度条、徽章
@@ -885,8 +1605,11 @@ startGame(30, 80000, '标准', SEED);
 │   │   ├── 10-skin-shop.css        皮肤商店与迷你预览
 │   │   ├── 11-skins.css            五套付费皮肤变量与纹理
 │   │   ├── 12-zhulin.css           竹林幽语：四色体系、六层背景
-│   │   └── 13-gacha.css            皮肤卡池界面与抽卡演出
-│   ├── js/                         ← 22 个 ES Module
+│   │   ├── 13-gacha.css            皮肤卡池界面与抽卡演出
+│   │   ├── 14-weilu.css            围炉听雪：四色体系、七层雪夜舞台
+│   │   ├── 15-skyland.css          行于天穹之下：宝石切角、拱廊舞台、零矩形首页
+│   │   └── 16-chunsheng.css        春声先至：电影海报首页、晨光试音厅、初声卡池
+│   ├── js/                         ← 26 个 ES Module
 │   │   ├── main.js                 入口：初始化顺序、全局挂载
 │   │   ├── core/
 │   │   │   ├── infra.js            基础设施：DOM、格式化、转义、随机、种子
@@ -900,7 +1623,7 @@ startGame(30, 80000, '标准', SEED);
 │   │   │   ├── events.js           随机事件表
 │   │   │   ├── skins.js            皮肤表
 │   │   │   ├── battle.js           对战场地/对手/技能
-│   │   │   ├── assets.js           竹林幽语素材路径解析
+│   │   │   ├── assets.js           限定皮肤素材路径、舞台映射与卡池配色
 │   │   │   └── index.js            其他常量
 │   │   ├── game/
 │   │   │   ├── play.js             核心玩法：成员、行动、周目标、时间线
@@ -913,13 +1636,22 @@ startGame(30, 80000, '标准', SEED);
 │   │   │   └── save.js             存档、导入导出、战绩、钻石
 │   │   └── ui/
 │   │       ├── fx.js               提示、飘字、彩带、幕布、雷达图、粒子
+│   │       ├── spark-skyland.js    天空粒子（光羽/微尘/光簇/光蝶），独立模块
+│   │       ├── spark-chunsheng.js  春季粒子（浮尘/声波环/白花气息），独立模块
 │   │       ├── skin.js             皮肤系统
-│   │       ├── home.js             首页
+│   │       ├── home.js             首页（⚠️ 输出的卡片 DOM 是共享契约，勿改）
 │   │       └── tutorial.js         新手教程
-│   └── assets/skins/               ← 8 张水墨素材（原为内联 base64）
-│       ├── bg_main.webp  bg_mtn.webp  bg_forest.webp
-│       ├── deco_bam.webp  fig_hero.webp
-│       └── fx_ink.webp  fx_moon.webp  fx_seal.webp
+│   └── assets/skins/               ← 每套超级皮肤一个目录，同名 8 张 WebP
+│       ├── zhulin/                 竹林幽语（水墨）
+│       ├── weilu/                  围炉听雪（雪夜）
+│       ├── skyland/                行于天穹之下（明亮幻想）
+│       │   ├── bg_main.webp        游戏内整屏全景 / 卡池横幅
+│       │   ├── hero_hall.webp      首页整屏拱廊（专属）
+│       │   └── fig_char.webp       首页人物立绘（专属）
+│       └── chunsheng/              春声先至（晨雾试音）
+│           ├── bg_main.webp        游戏内排练厅 / 卡池横幅
+│           ├── hero_hall.webp      首页晨光音乐厅（专属）
+│           └── fig_char.webp       首页人物立绘（专属）
 ├── .github/workflows/deploy.yml    ← GitHub Pages 自动部署
 └── 单html旧架构版本+历史文件留档/    ← v1.6.0 及全部历史版本（原样保留）
     ├── 时代少年团经纪人模拟器_v1.6.0.html

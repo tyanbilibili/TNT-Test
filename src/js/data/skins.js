@@ -36,6 +36,11 @@ export const SKINS = [
      用 badge 字段给出独立角标，不复用 season（否则会给它安一个假季节）。 */
   { id:'skyland', name:'行于天穹之下', emoji:'🕊️', price:0,   tone:'bright', desc:'蔚蓝金辉 · 白玉拱廊', tag:'天空限定', gachaOnly:true,
     pv:{ bg:'#EAF4FF', bg2:'#DCEBFA', ink:'#20364F', accent:'#2E7CF6', accent2:'#E8B44A', sub:'#8FA6BE' } },
+  /* v1.8.0 春声先至：四季系列 · 春。
+     春被设计为「看见之前先听见」的清晨试音，不复用 light / bright。
+     dawn 继承 0 条旧浅色补丁，可避免奶油皮肤的硬编码颜色污染。 */
+  { id:'chunsheng', name:'春声先至', emoji:'🎚️', price:0, tone:'dawn', desc:'晨雾试音 · 未暖先声', tag:'四季 · 春', gachaOnly:true,
+    pv:{ bg:'#DDE6E2', bg2:'#C7D4D0', ink:'#172728', accent:'#D2A04A', accent2:'#36B8AA', sub:'#607471' } },
 ];
 
 export const SKIN_BY_ID = SKINS.reduce((o,k)=>{ o[k.id]=k; return o; }, {});

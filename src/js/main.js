@@ -59,18 +59,22 @@ Object.assign(window, {
 paintSkinAssets('zhulin');
 paintSkinAssets('weilu');
 paintSkinAssets('skyland');
+paintSkinAssets('chunsheng');
 onSkinApplied((id) => paintSkinAssets(id));
 /* 超级皮肤首页舞台：换肤到某套且正停在首页时挂上，换走或进游戏时摘掉。
-   v1.7.0：竹林 zh-on / 晴空 hero-on 用同一套判定，避免两份几乎相同的函数。 */
-const HERO_BY_SKIN = { zhulin:'zlinHero', skyland:'skyHero' };
+   v1.8.0：竹林 / 晴空 / 春季共用同一套判定。 */
+const HERO_BY_SKIN = {
+  zhulin:   { id:'zlinHero', cls:'zh-on' },
+  skyland:  { id:'skyHero', cls:'hero-on' },
+  chunsheng:{ id:'chunHero', cls:'chun-on' },
+};
 function syncZlinStage(){
   const onHome = document.getElementById('home')?.style.display !== 'none';
   const skin = document.documentElement.dataset.skin;
-  for(const [sid, elId] of Object.entries(HERO_BY_SKIN)){
-    const el = document.getElementById(elId);
+  for(const [sid, hero] of Object.entries(HERO_BY_SKIN)){
+    const el = document.getElementById(hero.id);
     if(!el) continue;
-    const cls = sid === 'zhulin' ? 'zh-on' : 'hero-on';
-    el.classList.toggle(cls, onHome && skin === sid);
+    el.classList.toggle(hero.cls, onHome && skin === sid);
   }
 }
 /* 晴空 hero 的两张图不进 KEYS（只有它有），单独挂：
@@ -81,6 +85,11 @@ function paintHeroScene(){
   if(hall && HERO_BG.skyland) hall.style.backgroundImage = `url("${HERO_BG.skyland}")`;
   const ch = document.getElementById('shChar');
   if(ch && HERO_IMG.skyland) ch.style.backgroundImage = `url("${HERO_IMG.skyland}")`;
+  /* 春季首页：晨光空场、透明人物背影与一小枝早春白花 */
+  const csHall = document.getElementById('csHall');
+  if(csHall && HERO_BG.chunsheng) csHall.style.backgroundImage = `url("${HERO_BG.chunsheng}")`;
+  const csFigure = document.getElementById('csFigure');
+  if(csFigure && HERO_IMG.chunsheng) csFigure.style.backgroundImage = `url("${HERO_IMG.chunsheng}")`;
   /* 游戏内：用抽卡横幅那张全景（bg_main）当整屏背景。
      首页是拱廊（走进去的空镜），游戏内是全景（退后一步看整个世界），
      两张图各管一段，语义上正好衔接。 */
