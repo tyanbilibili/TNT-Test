@@ -61,7 +61,10 @@ async function run() {
       headless: true,
       executablePath: EDGE,
     });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 2,
+    });
     const pageErrors = [];
   const failedResponses = [];
     page.on('pageerror', error => pageErrors.push(error.message));
@@ -157,6 +160,44 @@ async function run() {
     });
     assert(mobileLayout.cardHeights.every(height => height >= 60),
       `移动端模式卡被压扁: ${JSON.stringify(mobileLayout)}`);
+    const portraitParticles = await page.evaluate(async () => {
+      const spark = document.getElementById('sparkCanvas');
+      const visibleRings = [...document.querySelectorAll('#chunHero .cs-sonar i')]
+        .filter(node => getComputedStyle(node).display !== 'none').length;
+      const budget = await import('/src/js/ui/particle-budget.js');
+      return {
+        canvasRatio: spark.width / spark.clientWidth,
+        visibleRings,
+        portraitCount: budget.getParticleBudget(390, 844).count(62, 8),
+        landscapeCount: budget.getParticleBudget(844, 390).count(62, 8),
+        portraitDpr: budget.getParticleBudget(390, 844).dprLimit,
+        chunshengIsSuper: budget.isSuperSkin('chunsheng'),
+        sakuraIsSuper: budget.isSuperSkin('sakura'),
+        superSkinIds: budget.SUPER_SKIN_IDS,
+      };
+    });
+    assert(portraitParticles.chunshengIsSuper === true, 'chunsheng 未标记为超级皮肤');
+    assert(portraitParticles.sakuraIsSuper === false, '普通皮肤被误标为超级皮肤');
+    assert(portraitParticles.portraitCount < portraitParticles.landscapeCount,
+      `竖屏粒子预算未降低: ${JSON.stringify(portraitParticles)}`);
+    assert(portraitParticles.canvasRatio <= portraitParticles.portraitDpr + 0.01,
+      `竖屏粒子画布分辨率未降档: ${JSON.stringify(portraitParticles)}`);
+    assert(portraitParticles.visibleRings === 1,
+      `竖屏 CSS 声波应只保留 1 圈，实际 ${portraitParticles.visibleRings}`);
+    assert(portraitParticles.superSkinIds.length === 4,
+      `超级皮肤标记数量应为 4，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
+
+    const portraitRatios = {};
+    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng']) {
+      await page.evaluate(skinId => window.__TNT.applySkin(skinId), id);
+      await page.waitForTimeout(120);
+      portraitRatios[id] = await page.evaluate(() => {
+        const canvas = document.getElementById('sparkCanvas');
+        return canvas.width / canvas.clientWidth;
+      });
+    }
+    assert(Object.values(portraitRatios).every(ratio => ratio <= 1.36),
+      `超级皮肤竖屏画布分辨率未统一降档: ${JSON.stringify(portraitRatios)}`);
     await page.screenshot({
       path: path.join(artifactDir, 'home-mobile.png'),
       fullPage: true,
@@ -240,6 +281,7 @@ async function run() {
       spring,
       pool,
       mobileLayout,
+      portraitParticles,
       screenshots: [
         path.join(artifactDir, 'home-desktop.png'),
         path.join(artifactDir, 'home-laptop.png'),

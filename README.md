@@ -32,7 +32,7 @@
 | 开发版 | **v1.8.0**（春声先至），线上 `TNT-Test` 仓库 |
 | 皮肤总数 | **11 套** = 2 免费 + 5 付费 + 4 卡池限定 |
 | 卡池 | 4 个并列常驻：竹林（秋限定）· 围炉（冬限定）· 天穹（天空限定）· 初声（春限定） |
-| CSS / JS | 16 个 CSS · 26 个 ES Module |
+| CSS / JS | 16 个 CSS · 27 个 ES Module |
 
 ### 四套超级皮肤速览
 
@@ -651,6 +651,19 @@ $env:NODE_PATH='C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime
 ```
 
 自动检查：11 套皮肤的首页卡数量与直接子结构、页面脚本错误、资源 404、春季 CSS 作用域、第四卡池与皮肤商店条目；同时输出桌面首页、手机首页、游戏内与卡池截图。
+
+### 超级皮肤竖屏性能预算
+
+所有超级皮肤统一接入 `src/js/ui/particle-budget.js`：
+
+- 竖屏常驻粒子数量约为横屏的 **44%**；
+- 粒子画布 backing-store 分辨率在竖屏封顶 **1.25×**；
+- 光蝶、光簇、墨滴、落雪团、声波等低频事件间隔拉长约 **65%**，同时存活上限下降；
+- 开启“减少动态效果”时，密度进一步降至 **20%**；
+- 春声先至的首页 CSS 声波在竖屏只保留一圈，其余两圈隐藏。
+
+**以后新增超级皮肤：**在 `src/js/data/skins.js` 标记 `super:true`，并在粒子模块中使用
+`getParticleBudget(W, H)`。即使新皮肤暂时没有独立粒子模块，`fx.js` 的通用兜底粒子也会按竖屏预算自动降档。
 
 ---
 
@@ -1479,6 +1492,7 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 | **ui/fx** | `toast` `floatText` `burstConfetti` `showCurtain` `drawRadar` `initSparks` |
 | **ui/spark-skyland** | `createSkySparks` —— 光羽/微尘/光簇/光蝶四类粒子，独立模块，`fx.js` 只转发 |
 | **ui/spark-chunsheng** | `createChunSparks` —— 浮尘/声波环/白花气息三类粒子，从人物向外扩散 |
+| **ui/particle-budget** | `getParticleBudget` —— 超级皮肤竖屏粒子数量、画布分辨率与事件频率的统一预算 |
 | **data/assets** | `SKIN_IMG` `STAGE_MAP`(舞台映射) `HERO_IMG` `HERO_BG` `SKIN_FX`(演出配色) |
 
 ### 关键设计约定
@@ -1494,6 +1508,7 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 9. **可变状态集中在 `mut`** —— 跨模块共享的可写状态一律放 `core/store.js` 的 `mut`，不用模块级 `let`（ES Module 的导入绑定只读，跨模块赋值会失败）。
 10. **共享 DOM 是不可变的契约** —— `index.html` 的首页结构与 `home.js` 输出的卡片 DOM 被 11 套皮肤共同依赖，**任何皮肤开发都不得改动它**。要换布局，用 CSS `grid-column` / `grid-row` / 伪元素在既有结构上重排（详见「工作流」一章）。
 11. **新皮肤的 CSS 必须全程带 `[data-skin="xxx"]` 前缀** —— 唯一例外是卡池演出（`#zlPullStage[data-pool="xxx"]`），因为演出跟**池**走、不跟**当前皮肤**走。
+12. **超级皮肤必须接入竖屏粒子预算** —— 在 `data/skins.js` 标记 `super:true`，粒子模块必须使用 `getParticleBudget()`；新增超级皮肤要同时继承桌面表现与手机帧率保护。
 
 ---
 
@@ -1531,6 +1546,7 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 | 春声先至配色/舞台/首页 | `src/css/16-chunsheng.css` |
 | 春声先至素材 | 替换 `src/assets/skins/chunsheng/*.webp`（`hero_hall` 晨光音乐厅、`fig_char` 立绘、`bg_main` 游戏内排练厅） |
 | 春声先至粒子（浮尘/声波/白花气息） | `src/js/ui/spark-chunsheng.js` |
+| 超级皮肤手机竖屏粒子预算 | `src/js/ui/particle-budget.js` · `getParticleBudget()` |
 | 舞台素材映射（DOM id → 素材键） | `src/js/data/assets.js` · `STAGE_MAP` |
 | 卡池演出配色 | `src/js/data/assets.js` · `SKIN_FX` |
 | 冬夜粒子（雪/火星/风阵） | `src/js/ui/fx.js` · `initSparks()` 的 `isWL` 分支 |
@@ -1609,7 +1625,7 @@ startGame(30, 80000, '标准', SEED);
 │   │   ├── 14-weilu.css            围炉听雪：四色体系、七层雪夜舞台
 │   │   ├── 15-skyland.css          行于天穹之下：宝石切角、拱廊舞台、零矩形首页
 │   │   └── 16-chunsheng.css        春声先至：电影海报首页、晨光试音厅、初声卡池
-│   ├── js/                         ← 26 个 ES Module
+│   ├── js/                         ← 27 个 ES Module
 │   │   ├── main.js                 入口：初始化顺序、全局挂载
 │   │   ├── core/
 │   │   │   ├── infra.js            基础设施：DOM、格式化、转义、随机、种子
@@ -1638,6 +1654,7 @@ startGame(30, 80000, '标准', SEED);
 │   │       ├── fx.js               提示、飘字、彩带、幕布、雷达图、粒子
 │   │       ├── spark-skyland.js    天空粒子（光羽/微尘/光簇/光蝶），独立模块
 │   │       ├── spark-chunsheng.js  春季粒子（浮尘/声波环/白花气息），独立模块
+│   │       ├── particle-budget.js  超级皮肤竖屏粒子数量/分辨率/事件预算
 │   │       ├── skin.js             皮肤系统
 │   │       ├── home.js             首页（⚠️ 输出的卡片 DOM 是共享契约，勿改）
 │   │       └── tutorial.js         新手教程
