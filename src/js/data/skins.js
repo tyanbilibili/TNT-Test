@@ -26,21 +26,25 @@ export const SKINS = [
      历史上它写的是 'light'，于是继承了奶油皮肤那批硬编码的粉/青/紫/橙规则
      （约 60 条 [data-tone="light"] 覆盖），把「竹绿」整条色路盖死，
      四色体系里只剩黑白朱三色。给它一个独立的 tone 值，与奶油皮肤解耦。 */
-  { id:'zhulin',  name:'竹林幽语', emoji:'🎋', price:0,   tone:'ink', desc:'水墨国风 · 竹墨纸朱', tag:'限定 · 卡池', gachaOnly:true,
+  { id:'zhulin',  name:'竹林幽语', emoji:'🎋', price:0,   tone:'ink', desc:'水墨国风 · 竹墨纸朱', tag:'限定 · 卡池', gachaOnly:true, super:true,
     pv:{ bg:'#F4EFE2', bg2:'#E2DAC8', ink:'#171B1D', accent:'#B23A2A', accent2:'#5E8058', sub:'#4C565A' } },
   /* v1.6.2 围炉听雪：四季系列 · 冬。同样走卡池限定 */
-  { id:'weilu',   name:'围炉听雪', emoji:'🏮', price:0,   tone:'dark',  desc:'水墨雪夜 · 雪白墨夜炉火', tag:'四季 · 冬', gachaOnly:true,
+  { id:'weilu',   name:'围炉听雪', emoji:'🏮', price:0,   tone:'dark',  desc:'水墨雪夜 · 雪白墨夜炉火', tag:'四季 · 冬', gachaOnly:true, super:true,
     pv:{ bg:'#0B131B', bg2:'#111C26', ink:'#EDF5FB', accent:'#D9762F', accent2:'#7FA8C0', sub:'#7B91A3' } },
   /* v1.7.0 行于天穹之下：首套「非系列」超级皮肤。
      四季系列是「一浅一深」的节奏，它不属于任何季节——
      用 badge 字段给出独立角标，不复用 season（否则会给它安一个假季节）。 */
-  { id:'skyland', name:'行于天穹之下', emoji:'🕊️', price:0,   tone:'bright', desc:'蔚蓝金辉 · 白玉拱廊', tag:'天空限定', gachaOnly:true,
+  { id:'skyland', name:'行于天穹之下', emoji:'🕊️', price:0,   tone:'bright', desc:'蔚蓝金辉 · 白玉拱廊', tag:'天空限定', gachaOnly:true, super:true,
     pv:{ bg:'#EAF4FF', bg2:'#DCEBFA', ink:'#20364F', accent:'#2E7CF6', accent2:'#E8B44A', sub:'#8FA6BE' } },
   /* v1.8.0 春声先至：四季系列 · 春。
      春被设计为「看见之前先听见」的清晨试音，不复用 light / bright。
      dawn 继承 0 条旧浅色补丁，可避免奶油皮肤的硬编码颜色污染。 */
-  { id:'chunsheng', name:'春声先至', emoji:'🎚️', price:0, tone:'dawn', desc:'晨雾试音 · 未暖先声', tag:'四季 · 春', gachaOnly:true,
+  { id:'chunsheng', name:'春声先至', emoji:'🎚️', price:0, tone:'dawn', desc:'晨雾试音 · 未暖先声', tag:'四季 · 春', gachaOnly:true, super:true,
     pv:{ bg:'#DDE6E2', bg2:'#C7D4D0', ink:'#172728', accent:'#D2A04A', accent2:'#36B8AA', sub:'#607471' } },
+  /* v1.9.0 纸上剧场：首套非季节、非自然景观的「媒介世界」超级皮肤。
+     纸既是空间、也是界面与动效载体；craft 色调继承 0 条旧规则。 */
+  { id:'paperstage', name:'纸上剧场', emoji:'🎭', price:0, tone:'craft', desc:'立体纸雕 · 折页成台', tag:'剧场限定', gachaOnly:true, super:true,
+    pv:{ bg:'#E6D4B6', bg2:'#C7A77E', ink:'#2D2321', accent:'#9F3A32', accent2:'#255953', sub:'#77645A' } },
 ];
 
 export const SKIN_BY_ID = SKINS.reduce((o,k)=>{ o[k.id]=k; return o; }, {});

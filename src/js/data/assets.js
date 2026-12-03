@@ -44,6 +44,7 @@ export const SKIN_IMG = {
   weilu:  packOf('weilu'),
   skyland: packOf('skyland'),
   chunsheng: packOf('chunsheng'),
+  paperstage: packOf('paperstage'),
 };
 
 export const ASSET_KEYS = KEYS;
@@ -105,6 +106,19 @@ export const STAGE_MAP = {
     csBranch:   'deco',
     csCrest:    'fx_seal',
   },
+  paperstage: {
+    /* 游戏内纸雕舞台 */
+    psBgRoom:   'bg_main',
+    psBgPanel:  'bg_forest',
+    psBgGlow:   'fx_moon',
+    psBgScraps: 'fx_ink',
+    psBgCrest:  'fx_seal',
+    /* 首页折页舞台 */
+    psLayerMtn: 'bg_mtn',
+    psLayerMid: 'bg_forest',
+    psArch:     'deco',
+    psCrest:    'fx_seal',
+  },
 };
 
 /* ══════ 首页 hero 立绘 ══════
@@ -113,6 +127,7 @@ export const STAGE_MAP = {
 export const HERO_IMG = {
   skyland: new URL('fig_char.webp', new URL('skyland/', BASE)).href,
   chunsheng: new URL('fig_char.webp', new URL('chunsheng/', BASE)).href,
+  paperstage: new URL('fig_char.webp', new URL('paperstage/', BASE)).href,
 };
 
 /** 整屏大厅背景（v1.7.1：一点透视的白玉拱廊，替换掉旧的浮空岛贴片）
@@ -120,6 +135,7 @@ export const HERO_IMG = {
 export const HERO_BG = {
   skyland: new URL('hero_hall.webp', new URL('skyland/', BASE)).href,
   chunsheng: new URL('hero_hall.webp', new URL('chunsheng/', BASE)).href,
+  paperstage: new URL('hero_hall.webp', new URL('paperstage/', BASE)).href,
 };
 
 
@@ -130,6 +146,7 @@ export const SKIN_FX = {
   weilu:   { warm:'rgba(217,118,47,1)', cold:'rgba(86,126,151,1)', warmRate:0.30 },
   skyland: { warm:'rgba(232,180,74,1)', cold:'rgba(120,186,246,1)', warmRate:0.34 },
   chunsheng:{ warm:'rgba(210,160,74,1)', cold:'rgba(54,184,170,1)', warmRate:0.38 },
+  paperstage:{ warm:'rgba(190,105,65,1)', cold:'rgba(49,105,99,1)', warmRate:0.52 },
 };
 
 /* 向后兼容：v1.6.0 的调用点仍引用 ZLIN_IMG */

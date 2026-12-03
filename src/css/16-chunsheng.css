@@ -1479,6 +1479,12 @@
   }
 }
 
+@media (orientation:portrait){
+  [data-skin="chunsheng"] #chunHero .cs-sonar i:nth-child(n+2){
+    display:none;
+  }
+}
+
 @media (prefers-reduced-motion:reduce){
   [data-skin="chunsheng"] #chunHero .cs-hall,
   [data-skin="chunsheng"] #chunHero .cs-figure,

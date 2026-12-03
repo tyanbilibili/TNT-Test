@@ -3,7 +3,7 @@
 一个偶像团体养成模拟游戏。你扮演「时代少年团」的经纪人，为 7 名成员安排每天的档期，在 30 天里兼顾赚钱、涨粉、训练与休息，最后按五维评分结算经纪人评级。
 
 > **v1.6.1 起改为多文件架构**（ES Modules + 独立 CSS/资源），不再产出单文件 HTML。
-> **v1.8.0 为开发中版本**（含四季系列 · 春「春声先至」），稳定版仍为 v1.6.2。
+> **v1.9.0 为开发中版本**（含「纸上剧场」），稳定版仍为 v1.6.2。
 > v1.6.0 及更早的单文件版本完整保留在 `单html旧架构版本+历史文件留档/`。
 
 ---
@@ -24,17 +24,17 @@
 | 4 | 「代码结构」→ 模块依赖方向 | 知道什么能依赖什么 |
 | 5 | 「修改指南」→ 常见改动位置 | 找文件不用翻目录树 |
 
-### 当前状态（v1.8.0）
+### 当前状态（v1.9.0）
 
 | 项 | 状态 |
 |---|---|
 | 稳定版 | **v1.6.2**（四季系列 · 冬），线上 `TNTmanagerSimulator` 仓库 |
-| 开发版 | **v1.8.0**（春声先至），线上 `TNT-Test` 仓库 |
-| 皮肤总数 | **11 套** = 2 免费 + 5 付费 + 4 卡池限定 |
-| 卡池 | 4 个并列常驻：竹林（秋限定）· 围炉（冬限定）· 天穹（天空限定）· 初声（春限定） |
-| CSS / JS | 16 个 CSS · 27 个 ES Module |
+| 开发版 | **v1.9.0**（纸上剧场），线上 `TNT-Test` 仓库 |
+| 皮肤总数 | **12 套** = 2 免费 + 5 付费 + 5 卡池限定 |
+| 卡池 | 5 个并列常驻：竹林（秋限定）· 围炉（冬限定）· 天穹（天空限定）· 初声（春限定）· 纸境（剧场限定） |
+| CSS / JS | 17 个 CSS · 29 个 ES Module |
 
-### 四套超级皮肤速览
+### 五套超级皮肤速览
 
 | 皮肤 | id | 文件 | 特点 |
 |---|---|---|---|
@@ -42,6 +42,7 @@
 | 围炉听雪 | `weilu` | `14-weilu.css` | 水墨雪夜，暗色，七层雪夜舞台，雪/火星/风阵粒子 |
 | 行于天穹之下 | `skyland` | `15-skyland.css` | 明亮幻想，`tone:'bright'`，拱廊+全景双舞台，光羽上升粒子 |
 | 春声先至 | `chunsheng` | `16-chunsheng.css` | 晨雾试音，`tone:'dawn'`，电影海报式首页，声波/浮尘/白花气息粒子 |
+| 纸上剧场 | `paperstage` | `17-paperstage.css` | 立体纸雕，`tone:'craft'`，八层折页舞台，惯性视差与纸纤维粒子 |
 
 ### 动任何代码前的三条自检
 
@@ -52,7 +53,7 @@
    跑一遍「工作流」里的作用域审计脚本，结果必须是 `越界规则: 0`。
 
 3. **我验证的方式，能不能抓到「其他皮肤被改坏」？**
-   至少要跑：11 套皮肤的 `direct`（结构探针）+ 越界规则数；涉及位置重排时再补方向断言。
+   至少要跑：12 套皮肤的 `direct`（结构探针）+ 越界规则数；涉及位置重排时再补方向断言。
 
 ### 常见任务的入口
 
@@ -103,7 +104,8 @@ npm run dev          # 或 node scripts/serve.js
 | v1.6.1 | 架构重构版 | 单 HTML → 模块化前端。功能、样式、文案、数值零改动 |
 | v1.6.2 | 四季系列 · 冬 | 新增限定超级皮肤「围炉听雪」+ 围炉卡池；卡池重构为数据驱动；首页重排为 3A 主菜单式布局 |
 | v1.7.0 | 天空限定版 | **行于天穹之下**：首套「非系列」超级皮肤（明亮日系幻想）+ 天穹卡池；引擎解耦（`STAGE_MAP` / `SKIN_FX` / 独立粒子模块）；首页改成零矩形的「光·线·字」排版 |
-| **v1.8.0** | **当前开发版** | **春声先至**：四季系列 · 春，晨雾试音主题；电影海报式整屏首页 + 初声卡池；新增 `dawn` 色调与声波粒子模块 |
+| v1.8.0 | 春季限定版 | **春声先至**：四季系列 · 春，晨雾试音主题；电影海报式整屏首页 + 初声卡池；新增 `dawn` 色调与声波粒子模块 |
+| **v1.9.0** | **当前开发版** | **纸上剧场**：立体纸雕媒介主题；八层折页舞台、惯性视差、纸拉片菜单 + 纸境卡池；新增 `craft` 色调与纸张粒子 |
 
 ### 为什么废弃 v1.2.3
 
@@ -153,8 +155,8 @@ v1.2.3 在移植视觉时顺带重写了游戏逻辑，改动了大量属于游�
 - **医院机制**：体力归零送医，次日只能休息
 - **一局三难度**：标准 / 困难 / 随心所欲（后两者可调 6 项倍率滑块）
 - **💎 钻石（局外货币）**：跨局累积，打一局按得分/天数/难度发放，每日登录 +10
-- **🎨 皮肤系统**：11 套皮肤（2 免费 + 5 付费 150 💎 + 4 卡池限定），只影响外观
-- **🀄 皮肤卡池**：12 💎 一抽、4% 出率、80 抽保底；竹林 · 围炉 · 天穹 · 初声并列常驻，各自独立保底
+- **🎨 皮肤系统**：12 套皮肤（2 免费 + 5 付费 150 💎 + 5 卡池限定），只影响外观
+- **🀄 皮肤卡池**：12 💎 一抽、4% 出率、80 抽保底；竹林 · 围炉 · 天穹 · 初声 · 纸境并列常驻，各自独立保底
 - **🏆 周榜对战**：每周结算后与 12 组对手打榜 PK，三局两胜；手牌点数源自成员属性
 
 ---
@@ -583,6 +585,59 @@ SD WebUI（`anything-v5`）出图 + `rembg`（`isnet-anime`）抠图 + Python �
 
 ---
 
+## v1.9.0：纸上剧场（立体纸雕超级皮肤）
+
+### 定位
+
+纸不只是纹理，而是**空间、界面和动效共同使用的材料**：
+
+> 一册舞台书被打开，台口、幕布、灯光与演员从纸页中依次立起。
+
+它不属于季节系列，也不复用水墨、雪夜、天空或录音棚母题。核心动作是“展开”：
+
+| 层 | 内容 | 动势 |
+|---|---|---|
+| 纸页 | 左右书页、装订脊、页边压痕 | 整本书从桌面抬升展开 |
+| 远景 | 舞台深处与远处拱门 | 先升起，位移最小 |
+| 台口 | 双层纸雕拱门与装饰刻线 | 从折线中直立 |
+| 幕布 | 左右酒红纸质幕布 | 两侧向中央落位 |
+| 舞台地面 | 梯形硬卡纸台面 | 从书页平面翻起 |
+| 演员 | 透明纸雕演员背影与剧本 | 最后升起，获得最强视差 |
+
+### 首页交互
+
+- 桌面指针驱动远景、中景、演员三档惯性视差；使用 `requestAnimationFrame` 平滑收敛，避免直接跟随鼠标抖动。
+- 触屏设备、竖屏和设备开启“减少动态效果”时，不启用指针视差。
+- 模式卡改为三张切角纸拉片：悬停整张向外拉动、纸张硬投影拉开，同时提高舞台聚光。
+- 模式、道具、选项、存档与公告仍使用共享 DOM，未改变既有 `.mode-card > .mode-name` 契约。
+
+### 四色与 tone
+
+| 色 | 值 | 角色 |
+|---|---|---|
+| 暖纸白 | `#E6D4B6` | 书页、面板、戏票 |
+| 舞台酒红 | `#9F3A32` | 主操作、幕布、印章 |
+| 靛青 | `#255953` | 台口结构、进度、辅助文字 |
+| 金铜 | `#C99A47` | 灯光、刻线、徽记 |
+
+`tone:'craft'` 为独立值，不继承旧浅色或亮色规则。
+
+### 资源与模块
+
+| 类型 | 文件 |
+|---|---|
+| 样式 | `src/css/17-paperstage.css` |
+| 惯性视差 | `src/js/ui/paperstage.js` |
+| 纸张粒子 | `src/js/ui/spark-paperstage.js` |
+| 首页 / 游戏内 DOM | `index.html` 中的 `#paperHero` 与 `#paperBg` |
+| 素材 | `src/assets/skins/paperstage/`（8 个通用键 + `hero_hall.webp` + `fig_char.webp`） |
+| 卡池 | `src/js/data/gacha-pools.js` 的 `paperstage` 项 |
+
+本地 Stable Diffusion（`anything-v5`）负责舞台背景、游戏内场景与演员立绘；
+台口、纸屑、灯光和纸张纤维使用可控 SVG 与 CSS 层生成。
+
+---
+
 ## v1.8.0：春声先至（四季系列 · 春）
 
 ### 定位
@@ -650,7 +705,7 @@ $env:NODE_PATH='C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime
 & 'C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe' scripts/verify-super-skins.cjs
 ```
 
-自动检查：11 套皮肤的首页卡数量与直接子结构、页面脚本错误、资源 404、春季 CSS 作用域、第四卡池与皮肤商店条目；同时输出桌面首页、手机首页、游戏内与卡池截图。
+自动检查：12 套皮肤的首页卡数量与直接子结构、页面脚本错误、资源 404、春季与纸上剧场 CSS 作用域、五个卡池与皮肤商店条目；同时输出桌面首页、手机首页、游戏内与卡池截图。
 
 ### 超级皮肤竖屏性能预算
 
@@ -1379,7 +1434,7 @@ const r = {
 
 | 层 | 方法 | 通过标准 |
 |---|---|---|
-| **结构** | 断言 `:scope > .mode-name` 存在、卡片数 = 3 | 11 套全 `direct=True` |
+| **结构** | 断言 `:scope > .mode-name` 存在、卡片数 = 3 | 12 套全 `direct=True` |
 | **方向** | 断言卡片在合法视口内；左右布局不再是唯一答案 | 截图为准确认，不能越出视口 |
 | **隔离** | 审计 CSS 选择器，越界规则数 | = 0 |
 | **视觉** | 逐套截图 | 与上一版一致 |
@@ -1404,8 +1459,8 @@ print("越界规则:", len(bad), bad[:5])   # 必须是 0
 
 ### Step 6 · 收尾清单
 
-- [ ] 全部 11 套皮肤截图确认无变化
-- [ ] `direct=True` × 11、越界规则 = 0；位置由截图确认
+- [ ] 全部 12 套皮肤截图确认无变化
+- [ ] `direct=True` × 12、越界规则 = 0；位置由截图确认
 - [ ] 桌面（≥1400px）与手机（390px）各跑一遍
 - [ ] 游戏内舞台与首页舞台**互斥**（`body:has(#xxxHero.hero-on) #xxxBg{display:none}`）
 - [ ] 删除未使用的素材与死代码（`.hy-*` 那类已废弃的选择器）
@@ -1438,13 +1493,15 @@ print("越界规则:", len(bad), bad[:5])   # 必须是 0
 ### 目录分区（v1.6.1）
 
 ```
-index.html                  入口：15 个 <link> + 1 个 type="module" 脚本
-src/css/                    16 个样式文件（按原单文件分节顺序切出）
+index.html                  入口：17 个 <link> + 1 个 type="module" 脚本
+src/css/                    17 个样式文件（按原单文件分节顺序切出）
   01-base … 08-settle       变量/主题、背景、通用组件、首页、顶栏、网格、浮层、结算
   09-panels … 11-skins      业务面板、皮肤商店、五套付费皮肤
   12-zhulin … 13-gacha      竹林幽语、皮肤卡池
   14-weilu                  围炉听雪（四季 · 冬）：四色体系、七层舞台、3A 主菜单、窗火卡池
   15-skyland                行于天穹之下：宝石切角语法、拱廊舞台、零矩形首页、窄屏
+  16-chunsheng              春声先至：电影海报首页、晨光试音厅、初声卡池
+  17-paperstage             纸上剧场：八层折纸舞台、惯性视差、纸拉片首页、纸境卡池
 src/js/
   main.js                   入口：初始化顺序 + window 挂载
   core/store.js             mut（可变状态容器）+ 核心常量
@@ -1453,8 +1510,8 @@ src/js/
   game/                     玩法逻辑
   persist/save.js           存档
   ui/                       界面与反馈
-src/assets/skins/<skinId>/  每套限定皮肤 8 张 WebP（zhulin/ · weilu/ · skyland/）
-                            skyland 另有 hero_hall.webp（首页整屏）与 fig_char.webp（人物立绘）
+src/assets/skins/<skinId>/  每套限定皮肤 8 张 WebP（zhulin/ · weilu/ · skyland/ · chunsheng/ · paperstage/）
+                            各超级皮肤另有 hero_hall.webp（首页整屏）与 fig_char.webp（人物立绘）
 ```
 
 ### 模块依赖方向
@@ -1488,10 +1545,12 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 | **game/battle** | `BATTLE_VENUES`(5) `BATTLE_TEAMS`(12) `BATTLE_SKILLS`(8) `battleCardPower` `battleResolveRound` `renderBattle` |
 | **game/gacha** | `zlDrawOne` `zlPull` `openZlGacha` `zlPlayShow` |
 | **persist/save** | `saveGame` `loadGame` `compactSave` → Base58 编解码 · `calcGems` `awardGems` `claimDailyGems` |
-| **ui/skin** | `SKINS`(11 套) `SKIN_BY_ID` `applySkin` `openSkinShop` `onSkinApplied`(钩子) |
+| **ui/skin** | `SKINS`(12 套) `SKIN_BY_ID` `applySkin` `openSkinShop` `onSkinApplied`(钩子) |
 | **ui/fx** | `toast` `floatText` `burstConfetti` `showCurtain` `drawRadar` `initSparks` |
 | **ui/spark-skyland** | `createSkySparks` —— 光羽/微尘/光簇/光蝶四类粒子，独立模块，`fx.js` 只转发 |
 | **ui/spark-chunsheng** | `createChunSparks` —— 浮尘/声波环/白花气息三类粒子，从人物向外扩散 |
+| **ui/spark-paperstage** | `createPaperSparks` —— 纸纤维与彩色折片，沿统一气流横移 |
+| **ui/paperstage** | `initPaperStage` —— 桌面端惯性视差，按远景/中景/前景分配位移 |
 | **ui/particle-budget** | `getParticleBudget` —— 超级皮肤竖屏粒子数量、画布分辨率与事件频率的统一预算 |
 | **data/assets** | `SKIN_IMG` `STAGE_MAP`(舞台映射) `HERO_IMG` `HERO_BG` `SKIN_FX`(演出配色) |
 
@@ -1506,7 +1565,7 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 7. **对战逻辑与界面分离** —— `battleResolveRound` 等纯函数不改 DOM，界面层只负责呈现；否则「自动战斗」无法复用。
 8. **平局必须收口** —— 三局两胜若出现平局会 1:1 无法判胜，必须逐级打破。
 9. **可变状态集中在 `mut`** —— 跨模块共享的可写状态一律放 `core/store.js` 的 `mut`，不用模块级 `let`（ES Module 的导入绑定只读，跨模块赋值会失败）。
-10. **共享 DOM 是不可变的契约** —— `index.html` 的首页结构与 `home.js` 输出的卡片 DOM 被 11 套皮肤共同依赖，**任何皮肤开发都不得改动它**。要换布局，用 CSS `grid-column` / `grid-row` / 伪元素在既有结构上重排（详见「工作流」一章）。
+10. **共享 DOM 是不可变的契约** —— `index.html` 的首页结构与 `home.js` 输出的卡片 DOM 被 12 套皮肤共同依赖，**任何皮肤开发都不得改动它**。要换布局，用 CSS `grid-column` / `grid-row` / 伪元素在既有结构上重排（详见「工作流」一章）。
 11. **新皮肤的 CSS 必须全程带 `[data-skin="xxx"]` 前缀** —— 唯一例外是卡池演出（`#zlPullStage[data-pool="xxx"]`），因为演出跟**池**走、不跟**当前皮肤**走。
 12. **超级皮肤必须接入竖屏粒子预算** —— 在 `data/skins.js` 标记 `super:true`，粒子模块必须使用 `getParticleBudget()`；新增超级皮肤要同时继承桌面表现与手机帧率保护。
 
@@ -1546,6 +1605,10 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 | 春声先至配色/舞台/首页 | `src/css/16-chunsheng.css` |
 | 春声先至素材 | 替换 `src/assets/skins/chunsheng/*.webp`（`hero_hall` 晨光音乐厅、`fig_char` 立绘、`bg_main` 游戏内排练厅） |
 | 春声先至粒子（浮尘/声波/白花气息） | `src/js/ui/spark-chunsheng.js` |
+| 纸上剧场配色/折页舞台/首页 | `src/css/17-paperstage.css` |
+| 纸上剧场素材 | 替换 `src/assets/skins/paperstage/*.webp`（`hero_hall` 舞台、`fig_char` 纸雕演员、`deco` 台口） |
+| 纸上剧场惯性视差 | `src/js/ui/paperstage.js` · `initPaperStage()` |
+| 纸上剧场纸张粒子 | `src/js/ui/spark-paperstage.js` |
 | 超级皮肤手机竖屏粒子预算 | `src/js/ui/particle-budget.js` · `getParticleBudget()` |
 | 舞台素材映射（DOM id → 素材键） | `src/js/data/assets.js` · `STAGE_MAP` |
 | 卡池演出配色 | `src/js/data/assets.js` · `SKIN_FX` |
@@ -1564,7 +1627,7 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 2. **新增内联 onclick** → 若函数在模块里，必须在 `main.js` 的 `Object.assign(window, {...})` 里挂上。
 3. **想让皮肤改 UI** → 用 `[data-skin="xxx"]` 前缀写 CSS 覆盖，或在 `onSkinApplied()` 注册回调。
 4. **新增文件** → 记得在 `index.html` 里加 `<link>`/import，CSS 顺序会影响层叠。
-5. **新增皮肤** → 严格走「工作流」五层隔离：只追加数据表、只新建自己的 CSS/JS/素材目录，**不改共享结构**。改完运行 `scripts/verify-super-skins.cjs`，覆盖 11 套皮肤结构、资源与作用域回归。
+5. **新增皮肤** → 严格走「工作流」五层隔离：只追加数据表、只新建自己的 CSS/JS/素材目录，**不改共享结构**。改完运行 `scripts/verify-super-skins.cjs`，覆盖 12 套皮肤结构、资源与作用域回归。
 
 ### 验证脚本示例（Playwright）
 
@@ -1601,14 +1664,14 @@ startGame(30, 80000, '标准', SEED);
 ```
 时代少年团经纪人模拟器/
 ├── README.md                       ← 本文件
-├── index.html                      ← 页面入口（引用 16 个 CSS + 1 个 ES Module 入口）
+├── index.html                      ← 页面入口（引用 17 个 CSS + 1 个 ES Module 入口）
 ├── package.json                    ← 仅用于 npm run dev，项目零依赖无构建
 ├── .nojekyll                       ← 告诉 GitHub Pages 不要走 Jekyll
 ├── scripts/
 │   ├── serve.js                    ← 本地开发服务器（ES Modules 必须走 http）
 │   └── verify-super-skins.cjs      ← 全皮肤结构、资源、作用域与截图回归
 ├── src/
-│   ├── css/                        ← 16 个样式文件（含 4 套超级皮肤）
+│   ├── css/                        ← 17 个样式文件（含 5 套超级皮肤）
 │   │   ├── 01-base.css             变量与主题（深色/浅色）
 │   │   ├── 02-background.css       背景层：光斑/追光/网格/噪点/皮肤纹理
 │   │   ├── 03-common.css           通用组件：按钮、卡片、进度条、徽章
@@ -1624,8 +1687,9 @@ startGame(30, 80000, '标准', SEED);
 │   │   ├── 13-gacha.css            皮肤卡池界面与抽卡演出
 │   │   ├── 14-weilu.css            围炉听雪：四色体系、七层雪夜舞台
 │   │   ├── 15-skyland.css          行于天穹之下：宝石切角、拱廊舞台、零矩形首页
-│   │   └── 16-chunsheng.css        春声先至：电影海报首页、晨光试音厅、初声卡池
-│   ├── js/                         ← 27 个 ES Module
+│   │   ├── 16-chunsheng.css        春声先至：电影海报首页、晨光试音厅、初声卡池
+│   │   └── 17-paperstage.css       纸上剧场：八层折纸舞台、惯性视差、纸拉片首页
+│   ├── js/                         ← 29 个 ES Module
 │   │   ├── main.js                 入口：初始化顺序、全局挂载
 │   │   ├── core/
 │   │   │   ├── infra.js            基础设施：DOM、格式化、转义、随机、种子
@@ -1655,6 +1719,8 @@ startGame(30, 80000, '标准', SEED);
 │   │       ├── spark-skyland.js    天空粒子（光羽/微尘/光簇/光蝶），独立模块
 │   │       ├── spark-chunsheng.js  春季粒子（浮尘/声波环/白花气息），独立模块
 │   │       ├── particle-budget.js  超级皮肤竖屏粒子数量/分辨率/事件预算
+│   │       ├── paperstage.js       纸上剧场惯性视差与三级纸层响应
+│   │       ├── spark-paperstage.js 纸张纤维/彩色折片粒子，独立模块
 │   │       ├── skin.js             皮肤系统
 │   │       ├── home.js             首页（⚠️ 输出的卡片 DOM 是共享契约，勿改）
 │   │       └── tutorial.js         新手教程
@@ -1665,10 +1731,14 @@ startGame(30, 80000, '标准', SEED);
 │       │   ├── bg_main.webp        游戏内整屏全景 / 卡池横幅
 │       │   ├── hero_hall.webp      首页整屏拱廊（专属）
 │       │   └── fig_char.webp       首页人物立绘（专属）
-│       └── chunsheng/              春声先至（晨雾试音）
-│           ├── bg_main.webp        游戏内排练厅 / 卡池横幅
-│           ├── hero_hall.webp      首页晨光音乐厅（专属）
-│           └── fig_char.webp       首页人物立绘（专属）
+│       ├── chunsheng/              春声先至（晨雾试音）
+│       │   ├── bg_main.webp        游戏内排练厅 / 卡池横幅
+│       │   ├── hero_hall.webp      首页晨光音乐厅（专属）
+│       │   └── fig_char.webp       首页人物立绘（专属）
+│       └── paperstage/             纸上剧场（立体纸雕）
+│           ├── bg_main.webp        游戏内纸雕舞台 / 卡池横幅
+│           ├── hero_hall.webp      首页剧院舞台（专属）
+│           └── fig_char.webp       首页纸雕演员（专属）
 ├── .github/workflows/deploy.yml    ← GitHub Pages 自动部署
 └── 单html旧架构版本+历史文件留档/    ← v1.6.0 及全部历史版本（原样保留）
     ├── 时代少年团经纪人模拟器_v1.6.0.html

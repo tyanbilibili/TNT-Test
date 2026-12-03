@@ -99,6 +99,26 @@ export const GACHA_POOLS = [
       { id:'take', name:'场记拍 ×1', ico:'▣', tag:'素材' },
     ],
   },
+  {
+    id:'paperstage',
+    name:'纸境卡池',
+    emoji:'🎭',
+    skin:'paperstage',
+    cost:12, rate:0.04, pity:80,
+    badge:'剧场限定',
+    banner:{
+      tag:'剧 场 限 定',
+      name:'纸 上 剧 场',
+      desc:'立体纸雕 · 折页成台 · 一页一世界',
+      accent:'#9F3A32',
+    },
+    assets:'paperstage',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'cardstock', name:'卡纸 ×1', ico:'▤', tag:'素材' },
+      { id:'ticket', name:'戏票 ×1', ico:'🎟️', tag:'素材' },
+    ],
+  },
 ];
 
 export const POOL_BY_ID = GACHA_POOLS.reduce((o,p)=>{ o[p.id] = p; return o; }, {});

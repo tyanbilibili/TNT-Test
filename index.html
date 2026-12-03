@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="./src/css/14-weilu.css">
   <link rel="stylesheet" href="./src/css/15-skyland.css">
   <link rel="stylesheet" href="./src/css/16-chunsheng.css">
+  <link rel="stylesheet" href="./src/css/17-paperstage.css">
 </head>
 <body>
 
@@ -161,6 +162,53 @@
   <div class="cs-bg-scan"></div>
 </div>
 
+<!-- v1.9.0 纸上剧场 · 立体纸雕超级皮肤
+     首页是一册打开的舞台书：纸页、拱形台口、幕布、演员和灯光分属不同深度，
+     由指针视差与分段入场动画共同形成真实的“纸从页面上站起来”的空间。 -->
+<div id="paperHero" aria-hidden="true">
+  <div class="ps-desk-grain"></div>
+  <div class="ps-book">
+    <div class="ps-page ps-page-left"></div>
+    <div class="ps-page ps-page-right"></div>
+    <div class="ps-spine"></div>
+    <div class="ps-stage">
+      <div class="ps-layer ps-backdrop" id="psBackdrop"></div>
+      <div class="ps-layer ps-far" id="psLayerMtn"></div>
+      <div class="ps-layer ps-mid" id="psLayerMid"></div>
+      <div class="ps-layer ps-arch" id="psArch"></div>
+      <div class="ps-layer ps-curtain ps-curtain-left"></div>
+      <div class="ps-layer ps-curtain ps-curtain-right"></div>
+      <div class="ps-layer ps-floor"></div>
+      <div class="ps-layer ps-performer">
+        <div class="ps-figure" id="psFigure"></div>
+      </div>
+      <div class="ps-spot"></div>
+    </div>
+    <div class="ps-crest" id="psCrest"></div>
+    <div class="ps-skin-title">纸上剧场</div>
+    <div class="ps-act-mark">ACT I <span>·</span> THE PAPER STAGE</div>
+    <div class="ps-page-number">01</div>
+    <div class="ps-ribbon"></div>
+    <div class="ps-cover">
+      <span>纸上剧场</span>
+      <small>立体纸雕 / 第一幕</small>
+    </div>
+    <div class="ps-edge-mark m1"></div>
+    <div class="ps-edge-mark m2"></div>
+  </div>
+</div>
+
+<!-- v1.9.0 纸上剧场 · 游戏内舞台 -->
+<div id="paperBg" aria-hidden="true">
+  <div class="ps-bg-room" id="psBgRoom"></div>
+  <div class="ps-bg-paper"></div>
+  <div class="ps-bg-panel" id="psBgPanel"></div>
+  <div class="ps-bg-glow" id="psBgGlow"></div>
+  <div class="ps-bg-scraps" id="psBgScraps"></div>
+  <div class="ps-bg-crest" id="psBgCrest"></div>
+  <div class="ps-bg-fold"></div>
+</div>
+
 <!-- ══════════ 首页 ══════════ -->
 <div id="home">
   <div class="home-inner">
@@ -205,8 +253,16 @@
     </div>
 
 <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.8.0</summary>
+      <summary>更新公告 · v1.9.0</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.9.0 更新 · 纸上剧场</b><br>
+        · 新增剧场限定超级皮肤<b>🎭 纸上剧场</b>：暖纸白 / 舞台酒红 / 靛青 / 金铜，纸既是场景，也是首页界面与动效材料；<br>
+        · <b>会展开的首页</b>：封面翻开后，远景、台口、两侧幕布、舞台地面与演员按不同深度依次升起；8 个舞台层拥有独立延迟与透视；<br>
+        · <b>惯性视差</b>：桌面端指针驱动三层不同幅度的纸片位移与轻微 3D 倾斜，并带缓动收敛；触屏和减少动态效果模式自动降为静态稳定构图；<br>
+        · <b>纸拉片菜单</b>：模式卡改为带切角、压痕与硬纸投影的拉片，悬停时整张拉动并改变舞台聚光；<br>
+        · <b>纸境卡池</b>：<b>12 💎 一抽</b>、<b>4%</b> 出率、<b>80 抽保底</b>；未命中补偿钻石或素材（卡纸 / 戏票），与竹林、围炉、天穹、初声并列常驻；<br>
+        · <b>全站纸雕主题</b>：游戏内面板、顶栏、按钮、进度条和弹出层统一为纸质材质；继续使用超级皮肤竖屏粒子预算。<br>
+        <br>
         <b>v1.8.0 更新 · 春声先至</b><br>
         · 新增四季系列 · 春限定超级皮肤<b>🎚️ 春声先至</b>：把春天解释成正式登台前的第一版试音，<b>晨雾灰 / 石墨黑 / 晨光杏 / 校音青</b>，并加入克制的白花枝与春季节标；<br>
         · <b>全新电影海报式首页</b>：晨光音乐厅铺满全屏，标题、成员名单、三轨调音台入口与难度控制共同构成画面，不再沿用“左侧菜单 + 右侧插画”的固定框架；<br>

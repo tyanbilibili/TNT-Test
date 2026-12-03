@@ -2,10 +2,12 @@
    春声先至专属粒子：浮尘是底噪，声波是心跳，偶尔掠过的白花气息是事件。
    运动语法与前三套不同：不向下落、不向上飞，而是从人物/麦克风向外扩散。
 */
+import { getParticleBudget } from './particle-budget.js';
 
 export function createChunSparks(ctx, getSize) {
   const TAU = Math.PI * 2;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let budget = getParticleBudget(1, 1, { reducedMotion: reduced });
   let W = 0;
   let H = 0;
   let motes = [];
@@ -79,13 +81,15 @@ export function createChunSparks(ctx, getSize) {
     const size = getSize();
     W = size.W;
     H = size.H;
-    const n = W < 640 ? 30 : 62;
+    budget = getParticleBudget(W, H, { reducedMotion: reduced });
+    const n = budget.count(W < 640 ? 30 : 62, 8);
     motes = Array.from({ length: n }, () => mote(true));
     rings = [];
     breath = [];
     tick = 0;
     ringClock = 0;
-    breathClock = rand(180, 420);
+    const [breathMin, breathMax] = budget.interval(180, 420);
+    breathClock = rand(breathMin, breathMax);
   }
 
   function drawMote(m) {
@@ -146,9 +150,10 @@ export function createChunSparks(ctx, getSize) {
     if (!reduced) {
       ringClock--;
       if (ringClock <= 0) {
-        ringClock = rand(42, 62); // 约 72 BPM，与试音主题同步
+        const [ringMin, ringMax] = budget.interval(42, 62); // 约 72 BPM，与试音主题同步
+        ringClock = rand(ringMin, ringMax);
         rings.push(ring(anchor()));
-        if (rings.length > 11) rings.shift();
+        if (rings.length > budget.max(11, 3)) rings.shift();
       }
       for (let i = rings.length - 1; i >= 0; i--) {
         const r = rings[i];
@@ -160,9 +165,10 @@ export function createChunSparks(ctx, getSize) {
 
       breathClock--;
       if (breathClock <= 0) {
-        breathClock = rand(420, 780);
+        const [breathMin, breathMax] = budget.interval(420, 780);
+        breathClock = rand(breathMin, breathMax);
         breath.push(breathPetal());
-        if (Math.random() < 0.34) breath.push(breathPetal());
+        if (Math.random() < (budget.portrait ? 0.12 : 0.34)) breath.push(breathPetal());
       }
       for (let i = breath.length - 1; i >= 0; i--) {
         const b = breath[i];

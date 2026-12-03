@@ -18,11 +18,14 @@
      ③ 光蝶：低频事件（9~16s 一只）横掠，制造节奏
      ④ 光簇：中频事件（5~8s 一簇）螺旋上升，是最明显的高潮点
    ══════════════════════════════════════════════════════════════════ */
+import { getParticleBudget } from './particle-budget.js';
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createSkySparks(ctx, getSize){
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let budget = getParticleBudget(1, 1, { reducedMotion: reduced });
   let feathers = [], motes = [], butterflies = [], clusters = [];
   let seeded = false;
   let bfTimer = 0, clTimer = 0;
@@ -31,12 +34,19 @@ export function createSkySparks(ctx, getSize){
   function seed(){
     const { W, H } = getSize();
     const dense = W < 640;
-    feathers = Array.from({ length: dense ? 18 : 34 }, () => feather(true, W, H));
-    motes = Array.from({ length: dense ? 30 : 58 }, () => mote(true, W, H));
+    budget = getParticleBudget(W, H, { reducedMotion: reduced });
+    feathers = Array.from({
+      length: budget.count(dense ? 18 : 34, 6),
+    }, () => feather(true, W, H));
+    motes = Array.from({
+      length: budget.count(dense ? 30 : 58, 10),
+    }, () => mote(true, W, H));
     butterflies = [];
     clusters = [];
-    bfTimer = rnd(240, 520);
-    clTimer = rnd(90, 200);
+    const [bfMin, bfMax] = budget.interval(240, 520);
+    const [clMin, clMax] = budget.interval(90, 200);
+    bfTimer = rnd(bfMin, bfMax);
+    clTimer = rnd(clMin, clMax);
     seeded = true;
   }
 
@@ -79,7 +89,9 @@ export function createSkySparks(ctx, getSize){
   function cluster(W, H){
     const cx = rnd(W * 0.10, W * 0.90);
     const cy = rnd(H * 0.52, H * 0.86);
-    const n = 4 + Math.floor(Math.random() * 5);
+    const n = budget.portrait
+      ? 3 + Math.floor(Math.random() * 3)
+      : 4 + Math.floor(Math.random() * 5);
     const dir = Math.random() < 0.5 ? 1 : -1;
     const out = [];
     for(let i = 0; i < n; i++){
@@ -167,9 +179,10 @@ export function createSkySparks(ctx, getSize){
     }
 
     /* 光蝶：低频事件 */
-    if(--bfTimer <= 0){
-      bfTimer = rnd(540, 960);       // ≈ 9~16s @60fps
-      if(butterflies.length < 2) butterflies.push(butterfly(W, H));
+    if(!budget.reducedMotion && --bfTimer <= 0){
+      const [min, max] = budget.interval(540, 960);
+      bfTimer = rnd(min, max);       // 横屏约 9~16s @60fps
+      if(butterflies.length < budget.max(2, 1)) butterflies.push(butterfly(W, H));
     }
     for(let i = butterflies.length - 1; i >= 0; i--){
       const B = butterflies[i];
@@ -182,8 +195,9 @@ export function createSkySparks(ctx, getSize){
     }
 
     /* 光簇：中频事件，画面最亮的高潮点 */
-    if(--clTimer <= 0){
-      clTimer = rnd(300, 480);       // ≈ 5~8s @60fps
+    if(!budget.reducedMotion && --clTimer <= 0){
+      const [min, max] = budget.interval(300, 480);
+      clTimer = rnd(min, max);       // 横屏约 5~8s @60fps
       clusters.push(cluster(W, H));
     }
     for(let i = clusters.length - 1; i >= 0; i--){

@@ -24,6 +24,7 @@ import { loadGame, claimDailyGems } from './persist/save.js';
 import { initTheme, applySkin, onSkinApplied, openSkinShop } from './ui/skin.js';
 import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui/home.js';
 import { initSparks, toast } from './ui/fx.js';
+import { initPaperStage } from './ui/paperstage.js';
 import { showTutorial, closeTutorial, tutNext, tutPrev } from './ui/tutorial.js';
 import { openGacha, openZlGacha, paintSkinAssets } from './game/gacha.js';
 import { HERO_IMG, HERO_BG, SKIN_IMG } from './data/assets.js';
@@ -60,6 +61,7 @@ paintSkinAssets('zhulin');
 paintSkinAssets('weilu');
 paintSkinAssets('skyland');
 paintSkinAssets('chunsheng');
+paintSkinAssets('paperstage');
 onSkinApplied((id) => paintSkinAssets(id));
 /* 超级皮肤首页舞台：换肤到某套且正停在首页时挂上，换走或进游戏时摘掉。
    v1.8.0：竹林 / 晴空 / 春季共用同一套判定。 */
@@ -67,6 +69,7 @@ const HERO_BY_SKIN = {
   zhulin:   { id:'zlinHero', cls:'zh-on' },
   skyland:  { id:'skyHero', cls:'hero-on' },
   chunsheng:{ id:'chunHero', cls:'chun-on' },
+  paperstage:{ id:'paperHero', cls:'paper-on' },
 };
 function syncZlinStage(){
   const onHome = document.getElementById('home')?.style.display !== 'none';
@@ -90,6 +93,10 @@ function paintHeroScene(){
   if(csHall && HERO_BG.chunsheng) csHall.style.backgroundImage = `url("${HERO_BG.chunsheng}")`;
   const csFigure = document.getElementById('csFigure');
   if(csFigure && HERO_IMG.chunsheng) csFigure.style.backgroundImage = `url("${HERO_IMG.chunsheng}")`;
+  const psBackdrop = document.getElementById('psBackdrop');
+  if(psBackdrop && HERO_BG.paperstage) psBackdrop.style.backgroundImage = `url("${HERO_BG.paperstage}")`;
+  const psFigure = document.getElementById('psFigure');
+  if(psFigure && HERO_IMG.paperstage) psFigure.style.backgroundImage = `url("${HERO_IMG.paperstage}")`;
   /* 游戏内：用抽卡横幅那张全景（bg_main）当整屏背景。
      首页是拱廊（走进去的空镜），游戏内是全景（退后一步看整个世界），
      两张图各管一段，语义上正好衔接。 */
@@ -105,6 +112,7 @@ if (gachaBtn) gachaBtn.onclick = openZlGacha;
 
 /* ══════════ 4. 启动（顺序与 v1.6.0 一致） ══════════ */
 initTheme();
+initPaperStage();
 setDifficulty('标准');
 renderHome();
 syncZlinStage();

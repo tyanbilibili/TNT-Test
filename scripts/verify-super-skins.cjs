@@ -9,7 +9,7 @@ const PORT = 8097;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const EXPECTED_SKINS = [
   'neon', 'cream', 'sakura', 'ocean', 'autumn', 'cyber', 'guofeng',
-  'zhulin', 'weilu', 'skyland', 'chunsheng',
+  'zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage',
 ];
 
 const MIME = {
@@ -184,11 +184,11 @@ async function run() {
       `竖屏粒子画布分辨率未降档: ${JSON.stringify(portraitParticles)}`);
     assert(portraitParticles.visibleRings === 1,
       `竖屏 CSS 声波应只保留 1 圈，实际 ${portraitParticles.visibleRings}`);
-    assert(portraitParticles.superSkinIds.length === 4,
-      `超级皮肤标记数量应为 4，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
+    assert(portraitParticles.superSkinIds.length === 5,
+      `超级皮肤标记数量应为 5，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
 
     const portraitRatios = {};
-    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng']) {
+    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage']) {
       await page.evaluate(skinId => window.__TNT.applySkin(skinId), id);
       await page.waitForTimeout(120);
       portraitRatios[id] = await page.evaluate(() => {
@@ -212,7 +212,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(pool.tabCount === 4, `卡池数量应为 4，实际 ${pool.tabCount}`);
+    assert(pool.tabCount === 5, `卡池数量应为 5，实际 ${pool.tabCount}`);
     assert(pool.activeTab === 'chunsheng', `初声卡池未选中，实际 ${pool.activeTab}`);
     assert(pool.banner.replace(/\s+/g, '').includes('春声先至'), `春季卡池横幅缺失，实际“${pool.banner}”`);
     assert(pool.bannerImage.includes('/chunsheng/'), '初声卡池未使用春季专属素材');
@@ -229,6 +229,105 @@ async function run() {
     const shopHasSpring = await page.locator('[data-skin-card="chunsheng"]').count();
     assert(shopHasSpring === 1, '皮肤商店未出现春声先至');
     await page.evaluate(() => document.getElementById('skinOverlay')?.classList.remove('show'));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => {
+      document.getElementById('home').style.display = '';
+      window.__TNT.applySkin('paperstage');
+    });
+    await page.waitForTimeout(1400);
+    const paperBeforeMove = await page.evaluate(() => ({
+      skin: document.documentElement.dataset.skin,
+      tone: document.documentElement.dataset.tone,
+      heroDisplay: getComputedStyle(document.getElementById('paperHero') || document.body).display,
+      title: document.querySelector('#paperHero .ps-skin-title')?.textContent.trim() || '',
+      heroStageImage: document.getElementById('psBackdrop')?.style.backgroundImage || '',
+      layers: document.querySelectorAll('#paperHero .ps-layer').length,
+      animatedLayers: [...document.querySelectorAll('#paperHero .ps-layer')]
+        .filter(node => getComputedStyle(node).animationName !== 'none').length,
+      backTransform: getComputedStyle(document.querySelector('#paperHero .ps-backdrop')).transform,
+      px: getComputedStyle(document.documentElement).getPropertyValue('--ps-px').trim(),
+      cardNames: [...document.querySelectorAll('#modeGrid > .mode-card > .mode-name')]
+        .map(node => node.textContent.trim()),
+    }));
+    assert(paperBeforeMove.skin === 'paperstage', `未切换到 paperstage，实际 ${paperBeforeMove.skin}`);
+    assert(paperBeforeMove.tone === 'craft', `纸上剧场应使用 craft 色调，实际 ${paperBeforeMove.tone}`);
+    assert(paperBeforeMove.heroDisplay !== 'none', '纸上剧场首页舞台未显示');
+    assert(paperBeforeMove.title.includes('纸上剧场'), '纸上剧场首页缺少标题标识');
+    assert(paperBeforeMove.heroStageImage.includes('hero_hall.webp'), '纸上剧场首页误用了游戏内背景');
+    assert(paperBeforeMove.layers >= 6, `纸上剧场折页层级不足，实际 ${paperBeforeMove.layers}`);
+    assert(paperBeforeMove.animatedLayers >= 6, '纸上剧场折页入场动画未生效');
+    assert(paperBeforeMove.cardNames.length === 3, '纸上剧场模式卡结构被破坏');
+
+    await page.mouse.move(260, 680);
+    await page.mouse.move(1190, 170, { steps: 5 });
+    await page.waitForTimeout(180);
+    const paperAfterMove = await page.evaluate(() => ({
+      px: getComputedStyle(document.documentElement).getPropertyValue('--ps-px').trim(),
+      py: getComputedStyle(document.documentElement).getPropertyValue('--ps-py').trim(),
+      backTransform: getComputedStyle(document.querySelector('#paperHero .ps-backdrop')).transform,
+    }));
+    assert(paperAfterMove.px !== '' && paperAfterMove.px !== paperBeforeMove.px,
+      `纸上剧场鼠标视差未响应: ${JSON.stringify({ paperBeforeMove, paperAfterMove })}`);
+    assert(paperAfterMove.backTransform !== paperBeforeMove.backTransform,
+      '纸上剧场视差变量未实际驱动舞台层');
+    const stageGlowBefore = await page.evaluate(() => {
+      const stage = document.querySelector('#paperHero .ps-stage');
+      return Number(getComputedStyle(stage, '::after').opacity);
+    });
+    await page.locator('#modeGrid > .mode-card').first().hover();
+    await page.waitForTimeout(620);
+    const stageGlowAfter = await page.evaluate(() => {
+      const stage = document.querySelector('#paperHero .ps-stage');
+      return Number(getComputedStyle(stage, '::after').opacity);
+    });
+    assert(stageGlowAfter > stageGlowBefore,
+      `纸上剧场模式悬停未点亮舞台: ${stageGlowBefore} -> ${stageGlowAfter}`);
+    await page.screenshot({
+      path: path.join(artifactDir, 'paperstage-home-desktop.png'),
+      fullPage: true,
+    });
+
+    await page.evaluate(() => {
+      document.querySelector('#modeGrid > .mode-card')?.click();
+    });
+    await page.waitForTimeout(320);
+    await page.screenshot({
+      path: path.join(artifactDir, 'paperstage-game-desktop.png'),
+      fullPage: true,
+    });
+    await page.evaluate(() => {
+      document.getElementById('game').style.display = 'none';
+      document.getElementById('home').style.display = '';
+      document.getElementById('paperHero')?.classList.add('paper-on');
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(1200);
+    await page.screenshot({
+      path: path.join(artifactDir, 'paperstage-home-mobile.png'),
+      fullPage: true,
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => window.openGacha('paperstage'));
+    await page.waitForTimeout(250);
+    const paperPool = await page.evaluate(() => ({
+      tabCount: document.querySelectorAll('#zlGachaSheet [data-pool]').length,
+      banner: document.querySelector('#zlGachaSheet .zl-banner-name')?.textContent.trim() || '',
+      activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
+      bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
+    }));
+    assert(paperPool.tabCount === 5, `卡池数量应为 5，实际 ${paperPool.tabCount}`);
+    assert(paperPool.activeTab === 'paperstage', `纸境卡池未选中，实际 ${paperPool.activeTab}`);
+    assert(paperPool.banner.replace(/\s+/g, '').includes('纸上剧场'),
+      `纸上剧场卡池横幅缺失，实际“${paperPool.banner}”`);
+    assert(paperPool.bannerImage.includes('/paperstage/'), '纸境卡池未使用专属素材');
+    await page.screenshot({
+      path: path.join(artifactDir, 'paperstage-gacha-desktop.png'),
+      fullPage: true,
+    });
+    await page.evaluate(() => document.getElementById('zlGachaOverlay')?.classList.remove('show'));
 
     const regressionFailures = [];
     for (const skin of EXPECTED_SKINS) {
@@ -253,18 +352,24 @@ async function run() {
     assert(pageErrors.length === 0, `页面脚本报错: ${pageErrors.join(' | ')}`);
     assert(failedResponses.length === 0, `资源加载失败: ${failedResponses.join(' | ')}`);
 
-    const cssPath = path.join(ROOT, 'src', 'css', '16-chunsheng.css');
-    assert(fs.existsSync(cssPath), '缺少 src/css/16-chunsheng.css');
-    const css = fs.readFileSync(cssPath, 'utf8');
-    const outsideScope = [...css.matchAll(/^\s*([^\n{}@/][^\n{}]*)\{/gm)]
-      .flatMap(match => match[1].split(',').map(selector => selector.trim()))
-      .filter(Boolean)
-      .filter(selector => !selector.startsWith('from') && !selector.startsWith('to') && !/^\d+%/.test(selector))
-      .filter(selector => !selector.includes('[data-skin="chunsheng"]')
-        && !selector.startsWith('#chunBg')
-        && !selector.startsWith('#chunHero')
-        && !selector.startsWith('#zlPullStage[data-pool="chunsheng"]'));
-    assert(outsideScope.length === 0, `春季 CSS 越界规则: ${outsideScope.slice(0, 8).join(' | ')}`);
+    const scopeChecks = [
+      { file: '16-chunsheng.css', skin: 'chunsheng', ids: ['#chunBg', '#chunHero'] },
+      { file: '17-paperstage.css', skin: 'paperstage', ids: ['#paperBg', '#paperHero'] },
+    ];
+    for (const check of scopeChecks) {
+      const cssPath = path.join(ROOT, 'src', 'css', check.file);
+      assert(fs.existsSync(cssPath), `缺少 src/css/${check.file}`);
+      const css = fs.readFileSync(cssPath, 'utf8');
+      const outsideScope = [...css.matchAll(/^\s*([^\n{}@/][^\n{}]*)\{/gm)]
+        .flatMap(match => match[1].split(',').map(selector => selector.trim()))
+        .filter(Boolean)
+        .filter(selector => !selector.startsWith('from') && !selector.startsWith('to') && !/^\d+%/.test(selector))
+        .filter(selector => !selector.includes(`[data-skin="${check.skin}"]`)
+          && !check.ids.some(id => selector.startsWith(id))
+          && !selector.startsWith(`#zlPullStage[data-pool="${check.skin}"]`));
+      assert(outsideScope.length === 0,
+        `${check.skin} CSS 越界规则: ${outsideScope.slice(0, 8).join(' | ')}`);
+    }
 
     const requiredAssets = [
       'bg_main.webp', 'bg_mtn.webp', 'bg_forest.webp', 'deco.webp',
@@ -275,6 +380,10 @@ async function run() {
       assert(fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'chunsheng', asset)),
         `缺少春季素材 ${asset}`);
     }
+    for (const asset of requiredAssets) {
+      assert(fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'paperstage', asset)),
+        `缺少纸上剧场素材 ${asset}`);
+    }
 
     console.log(JSON.stringify({
       ok: true,
@@ -282,12 +391,20 @@ async function run() {
       pool,
       mobileLayout,
       portraitParticles,
+      paper: paperBeforeMove,
+      paperAfterMove,
+      stageGlow: [stageGlowBefore, stageGlowAfter],
+      paperPool,
       screenshots: [
         path.join(artifactDir, 'home-desktop.png'),
         path.join(artifactDir, 'home-laptop.png'),
         path.join(artifactDir, 'home-mobile.png'),
         path.join(artifactDir, 'game-desktop.png'),
         path.join(artifactDir, 'gacha-desktop.png'),
+        path.join(artifactDir, 'paperstage-home-desktop.png'),
+        path.join(artifactDir, 'paperstage-home-mobile.png'),
+        path.join(artifactDir, 'paperstage-game-desktop.png'),
+        path.join(artifactDir, 'paperstage-gacha-desktop.png'),
       ],
     }, null, 2));
   } finally {

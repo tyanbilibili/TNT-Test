@@ -10,6 +10,8 @@ import { awardGems, checkAchievements, countSettle, renderSaveBox, saveGame } fr
 import { fmtN } from '../core/util.js';
 import { createSkySparks } from './spark-skyland.js';
 import { createChunSparks } from './spark-chunsheng.js';
+import { createPaperSparks } from './spark-paperstage.js';
+import { getParticleBudget, isSuperSkin } from './particle-budget.js';
 
 /* ================= 动画工具 ================= */
 /* 通知 toast（v1.1.2：替代阻塞式 alert，不打断操作流；错误类用 cls='bad'） */
@@ -233,7 +235,7 @@ export function showRuin(title, sub, txt){
     <div class="settle-actions">
       <button class="btn primary" id="ruinHome">🔄 重新开始</button>
     </div>
-    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.8.0</div>`;
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.9.0</div>`;
   $('game').style.display = 'none';
   $('home').style.display = 'none';
   $('settle').classList.add('show');
@@ -326,6 +328,9 @@ export function initSparks(){
   const cv = $('sparkCanvas');
   if(!cv) return;
   const ctx = cv.getContext('2d');
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let activeSkin = document.documentElement.getAttribute('data-skin');
+  let budget = getParticleBudget(1, 1, { reducedMotion });
   let W=0, H=0, parts=[], raf=0;
   /* 水墨专用容器 */
   let zLeaves=[], zMotes=[], zBirds=[], zInks=[];
@@ -333,17 +338,21 @@ export function initSparks(){
   /* v1.7.0 晴空巡礼：独立模块，首次切到该皮肤时创建 */
   let sky = null;
   let chun = null;
+  let paper = null;
   const TAU = Math.PI*2;
   const rnd = (a,b)=>a+Math.random()*(b-a);
 
   function resize(){
-    const dpr = Math.min(window.devicePixelRatio||1, 2);
     W = cv.clientWidth; H = cv.clientHeight;
+    budget = getParticleBudget(W, H, { reducedMotion });
+    const dprCap = isSuperSkin(activeSkin) ? budget.dprLimit : 2;
+    const dpr = Math.min(window.devicePixelRatio||1, dprCap);
     cv.width = W*dpr; cv.height = H*dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     zSeeded = false;   // 尺寸变化后重新播种水墨粒子
     if(sky) sky.reset();   // v1.7.0：晴空粒子同样需要重播种
     if(chun) chun.reset();
+    if(paper) paper.reset();
   }
 
   /* ── 霓虹原逻辑 ── */
@@ -368,12 +377,20 @@ export function initSparks(){
   let wEmberTimer=0, wFallTimer=0;
 
   function wSeed(){
-    const n = W<640 ? 42 : 74;
+    const n = budget.count(W<640 ? 42 : 74, 12);
     wFlakes = Array.from({length:n}, ()=>wFlake(true));
     wEmbers = [];
     wClumps = [];
-    wGustT = 0; wGustAmp = 0; wGustCd = rnd(180,420);
-    wEmberTimer = 0; wFallTimer = rnd(320,560);
+    wGustT = 0; wGustAmp = 0;
+    {
+      const [min, max] = budget.interval(180, 420);
+      wGustCd = rnd(min, max);
+    }
+    wEmberTimer = 0;
+    {
+      const [min, max] = budget.interval(320, 560);
+      wFallTimer = rnd(min, max);
+    }
     wSeeded = true;
   }
   function wFlake(init){
@@ -474,11 +491,17 @@ export function initSparks(){
   }
 
   function zSeed(){
-    zLeaves = Array.from({length: W<640?34:58}, ()=>zLeaf(true));
-    zMotes  = Array.from({length: W<640?26:48}, ()=>zMote(true));
+    zLeaves = Array.from({length: budget.count(W<640?34:58, 10)}, ()=>zLeaf(true));
+    zMotes  = Array.from({length: budget.count(W<640?26:48, 8)}, ()=>zMote(true));
     zBirds = []; zInks = [];
-    zBirdTimer = rnd(60, 160);
-    zInkTimer  = rnd(40, 110);
+    {
+      const [min, max] = budget.interval(60, 160);
+      zBirdTimer = rnd(min, max);
+    }
+    {
+      const [min, max] = budget.interval(40, 110);
+      zInkTimer = rnd(min, max);
+    }
     zSeeded = true;
   }
   function zLeaf(init){
@@ -613,8 +636,9 @@ export function initSparks(){
          位置不硬编码，而是读 .wl-lamp 的实际包围盒 ——
          这样改布局、换分辨率、响应式收缩时火星都不会跑到别处。 */
       if(--wEmberTimer <= 0){
-        wEmberTimer = rnd(20, 46);
-        if(wEmbers.length < 26){
+        const [min, max] = budget.interval(20, 46);
+        wEmberTimer = rnd(min, max);
+        if(wEmbers.length < budget.max(26, 8)){
           const box = emberAnchor();
           const e = wEmber();
           e.x = box.x + rnd(-box.rx, box.rx);
@@ -634,8 +658,9 @@ export function initSparks(){
 
       /* 落雪团：低频事件，每 6~10 秒一簇，最能提「活」 */
       if(--wFallTimer <= 0){
-        wFallTimer = rnd(360, 600);
-        const n = 1 + Math.floor(Math.random()*2);
+        const [min, max] = budget.interval(360, 600);
+        wFallTimer = rnd(min, max);
+        const n = budget.portrait ? 1 : 1 + Math.floor(Math.random()*2);
         for(let k=0;k<n;k++){
           wClumps.push({
             x: rnd(W*0.08, W*0.92), y: rnd(-60, H*0.05),
@@ -676,8 +701,9 @@ export function initSparks(){
       /* 飞鸟 */
       zBirdTimer--;
       if(zBirdTimer <= 0){
-        zBirdTimer = rnd(210,360);
-        const n = Math.random()<0.45 ? 1 : (Math.random()<0.7 ? 2 : 3);
+        const [min, max] = budget.interval(210, 360);
+        zBirdTimer = rnd(min, max);
+        const n = budget.portrait ? 1 : (Math.random()<0.45 ? 1 : (Math.random()<0.7 ? 2 : 3));
         const base = zBird();
         for(let k=0;k<n;k++){
           const b = Object.assign({}, base);
@@ -698,8 +724,9 @@ export function initSparks(){
       /* 墨滴 */
       zInkTimer--;
       if(zInkTimer <= 0){
-        zInkTimer = rnd(96,190);
-        if(zInks.length < 6) zInks.push(zInk());
+        const [min, max] = budget.interval(96, 190);
+        zInkTimer = rnd(min, max);
+        if(zInks.length < budget.max(6, 2)) zInks.push(zInk());
       }
       for(let i=zInks.length-1;i>=0;i--){
         const I = zInks[i];
@@ -720,13 +747,18 @@ export function initSparks(){
          浮尘是底噪、声波环是心跳、白花气息是低频事件。 */
       if(!chun) chun = createChunSparks(ctx, () => ({ W, H }));
       chun.frame();
+    } else if(skin === 'paperstage'){
+      /* 纸纤维与折片沿气流横移，服务于折页舞台的纸张材质。 */
+      if(!paper) paper = createPaperSparks(ctx, () => ({ W, H }));
+      paper.frame();
     } else {
       /* ── 原霓虹粒子（行为完全不变） ── */
       /* 竹林幽语有独立的水墨分支，走不到这里；但 tone=ink 不属于 dark，
          所以显式把非 dark 也归到浅色取色，避免落入 hsla 高饱和色。 */
       const toneAttr = document.documentElement.getAttribute('data-tone');
       const light = toneAttr === 'light' || toneAttr === 'ink';
-      for(let i=0;i<parts.length;i++){
+      const drawCount = isSuperSkin(skin) ? budget.count(parts.length, 8) : parts.length;
+      for(let i=0;i<drawCount;i++){
         const p = parts[i];
         p.x += p.vx; p.y += p.vy; p.tw += .02;
         const alpha = p.a * (.62 + .38*Math.sin(p.tw));
@@ -742,6 +774,16 @@ export function initSparks(){
     raf = requestAnimationFrame(frame);
   }
 
+  const skinObserver = new MutationObserver(() => {
+    const nextSkin = document.documentElement.getAttribute('data-skin');
+    if(nextSkin === activeSkin) return;
+    activeSkin = nextSkin;
+    resize();
+  });
+  skinObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-skin'],
+  });
   resize();
   parts = Array.from({length: W<640?26:52}, ()=>spawn());
   parts.forEach(p=>{ p.y = Math.random()*H; });
