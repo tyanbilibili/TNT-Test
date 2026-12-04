@@ -45,6 +45,7 @@ export const SKIN_IMG = {
   skyland: packOf('skyland'),
   chunsheng: packOf('chunsheng'),
   paperstage: packOf('paperstage'),
+  shengxia: packOf('shengxia'),
 };
 
 export const ASSET_KEYS = KEYS;
@@ -119,6 +120,23 @@ export const STAGE_MAP = {
     psArch:     'deco',
     psCrest:    'fx_seal',
   },
+  shengxia: {
+    /* 游戏内：日光游乐园全景，前景叠彩旗与摩天轮 */
+    sxBgPark:  'bg_main',
+    sxBgFar:   'bg_mtn',
+    sxBgMid:   'bg_forest',
+    sxBgSun:   'fx_moon',
+    sxBgFlags: 'deco',
+    sxBgWheel: 'fig_hero',
+    sxBgCrest: 'fx_seal',
+    /* 首页 hero：整屏游乐园由 HERO_BG 单独注入，这里只放可动的前景层。
+       摩天轮用 fig_hero（透明线稿）由 CSS 匀速旋转，
+       彩旗用 deco，日光用 fx_moon —— 三者都不进 HERO_BG。 */
+    sxFlags:   'deco',
+    sxWheel:   'fig_hero',
+    sxSun:     'fx_moon',
+    sxCrest:   'fx_seal',
+  },
 };
 
 /* ══════ 首页 hero 立绘 ══════
@@ -128,6 +146,7 @@ export const HERO_IMG = {
   skyland: new URL('fig_char.webp', new URL('skyland/', BASE)).href,
   chunsheng: new URL('fig_char.webp', new URL('chunsheng/', BASE)).href,
   paperstage: new URL('fig_char.webp', new URL('paperstage/', BASE)).href,
+  shengxia: new URL('fig_char.webp', new URL('shengxia/', BASE)).href,
 };
 
 /** 整屏大厅背景（v1.7.1：一点透视的白玉拱廊，替换掉旧的浮空岛贴片）
@@ -136,6 +155,7 @@ export const HERO_BG = {
   skyland: new URL('hero_hall.webp', new URL('skyland/', BASE)).href,
   chunsheng: new URL('hero_hall.webp', new URL('chunsheng/', BASE)).href,
   paperstage: new URL('hero_hall.webp', new URL('paperstage/', BASE)).href,
+  shengxia: new URL('hero_hall.webp', new URL('shengxia/', BASE)).href,
 };
 
 
@@ -147,6 +167,8 @@ export const SKIN_FX = {
   skyland: { warm:'rgba(232,180,74,1)', cold:'rgba(120,186,246,1)', warmRate:0.34 },
   chunsheng:{ warm:'rgba(210,160,74,1)', cold:'rgba(54,184,170,1)', warmRate:0.38 },
   paperstage:{ warm:'rgba(190,105,65,1)', cold:'rgba(49,105,99,1)', warmRate:0.52 },
+  /* 夏日：落日橙为暖、汽水青为冷；暖色占比高，抽卡演出更像彩纸喷发 */
+  shengxia:  { warm:'rgba(255,106,61,1)', cold:'rgba(22,184,196,1)', warmRate:0.58 },
 };
 
 /* 向后兼容：v1.6.0 的调用点仍引用 ZLIN_IMG */

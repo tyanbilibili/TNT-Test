@@ -11,6 +11,7 @@ import { fmtN } from '../core/util.js';
 import { createSkySparks } from './spark-skyland.js';
 import { createChunSparks } from './spark-chunsheng.js';
 import { createPaperSparks } from './spark-paperstage.js';
+import { createSummerSparks } from './spark-shengxia.js';
 import { getParticleBudget, isSuperSkin } from './particle-budget.js';
 
 /* ================= 动画工具 ================= */
@@ -339,6 +340,7 @@ export function initSparks(){
   let sky = null;
   let chun = null;
   let paper = null;
+  let summer = null;
   const TAU = Math.PI*2;
   const rnd = (a,b)=>a+Math.random()*(b-a);
 
@@ -751,6 +753,10 @@ export function initSparks(){
       /* 纸纤维与折片沿气流横移，服务于折页舞台的纸张材质。 */
       if(!paper) paper = createPaperSparks(ctx, () => ({ W, H }));
       paper.frame();
+    } else if(skin === 'shengxia'){
+      /* 盛夏的运动全部沿环线与弧线：气泡绕轨道、彩纸做弧线滑翔。 */
+      if(!summer) summer = createSummerSparks(ctx, () => ({ W, H }));
+      summer.frame();
     } else {
       /* ── 原霓虹粒子（行为完全不变） ── */
       /* 竹林幽语有独立的水墨分支，走不到这里；但 tone=ink 不属于 dark，

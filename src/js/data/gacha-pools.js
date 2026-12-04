@@ -119,6 +119,26 @@ export const GACHA_POOLS = [
       { id:'ticket', name:'戏票 ×1', ico:'🎟️', tag:'素材' },
     ],
   },
+  {
+    id:'shengxia',
+    name:'晴日卡池',
+    emoji:'🎡',
+    skin:'shengxia',
+    cost:12, rate:0.04, pity:80,
+    season:'夏',
+    banner:{
+      tag:'四 季 限 定 · 夏',
+      name:'盛 夏 环 游',
+      desc:'日光游园 · 环形动线 · 一路走亮',
+      accent:'#FF6A3D',
+    },
+    assets:'shengxia',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'soda',  name:'汽水 ×1', ico:'🥤', tag:'素材' },
+      { id:'voucher',name:'彩券 ×1', ico:'🎫', tag:'素材' },
+    ],
+  },
 ];
 
 export const POOL_BY_ID = GACHA_POOLS.reduce((o,p)=>{ o[p.id] = p; return o; }, {});

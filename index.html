@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="./src/css/15-skyland.css">
   <link rel="stylesheet" href="./src/css/16-chunsheng.css">
   <link rel="stylesheet" href="./src/css/17-paperstage.css">
+  <link rel="stylesheet" href="./src/css/18-shengxia.css">
 </head>
 <body>
 
@@ -209,6 +210,67 @@
   <div class="ps-bg-fold"></div>
 </div>
 
+<!-- v1.10.0 盛夏环游 · 开园闸门
+     入场的第一拍。必须是 body 的直接子元素且 z-index 高于 #home，
+     否则会被首页的层叠上下文压住、根本看不见。 -->
+<div id="shengxiaGate" aria-hidden="true">
+  <i class="sx-gate-l"></i>
+  <i class="sx-gate-r"></i>
+  <b class="sx-gate-seam"></b>
+  <b class="sx-gate-flare"></b>
+  <div class="sx-gate-plate">盛 夏 环 游<small>MIDSUMMER PARADE</small></div>
+</div>
+
+<!-- v1.10.0 盛夏环游 · 四季系列 · 夏
+     空间规则不是「一张风景照 + 光斑」，而是一座正在运转的日光游乐园：
+     摩天轮永远在转、彩旗被同一阵风推动、模式卡被一条弧形路线串成巡游站点。
+     主运动全部来自场景本身（轮盘旋转 / 旗帜摆动 / 光晕推移），粒子只是补充。 -->
+<div id="shengxiaHero" aria-hidden="true">
+  <div class="sx-sky" id="sxSky"></div>
+  <div class="sx-sun" id="sxSun"></div>
+  <div class="sx-cloud c1"></div>
+  <div class="sx-cloud c2"></div>
+  <div class="sx-cloud c3"></div>
+  <div class="sx-far" id="sxFar"></div>
+  <div class="sx-mid" id="sxMid"></div>
+  <div class="sx-wheel">
+    <div class="sx-wheel-stand"></div>
+    <div class="sx-wheel-disc" id="sxWheel"></div>
+  </div>
+  <div class="sx-route">
+    <svg viewBox="0 0 1200 300" preserveAspectRatio="none">
+      <path class="sx-route-track" d="M20 250 C 240 96, 470 96, 620 168 S 980 268, 1180 132" />
+      <path class="sx-route-lit" id="sxRouteLit" d="M20 250 C 240 96, 470 96, 620 168 S 980 268, 1180 132" />
+    </svg>
+    <i class="sx-stop s1"></i>
+    <i class="sx-stop s2"></i>
+    <i class="sx-stop s3"></i>
+  </div>
+  <div class="sx-bunting" id="sxFlags"></div>
+  <div class="sx-bunting low"></div>
+  <div class="sx-figure" id="sxFigure"></div>
+  <div class="sx-figure-shadow"></div>
+  <div class="sx-crest" id="sxCrest"></div>
+  <div class="sx-timecode">16:08 <span>/</span> RIDE 07 <span>/</span> 36 S</div>
+  <div class="sx-season">四 季 系 列 <b>夏</b></div>
+  <div class="sx-title">盛夏环游</div>
+  <div class="sx-english">MIDSUMMER PARADE</div>
+  <div class="sx-vignette"></div>
+</div>
+
+<!-- v1.10.0 盛夏环游 · 游戏内舞台 -->
+<div id="shengxiaBg" aria-hidden="true">
+  <div class="sx-bg-park" id="sxBgPark"></div>
+  <div class="sx-bg-grade"></div>
+  <div class="sx-bg-far" id="sxBgFar"></div>
+  <div class="sx-bg-mid" id="sxBgMid"></div>
+  <div class="sx-bg-sun" id="sxBgSun"></div>
+  <div class="sx-bg-wheel" id="sxBgWheel"></div>
+  <div class="sx-bg-flags" id="sxBgFlags"></div>
+  <div class="sx-bg-crest" id="sxBgCrest"></div>
+  <div class="sx-bg-vignette"></div>
+</div>
+
 <!-- ══════════ 首页 ══════════ -->
 <div id="home">
   <div class="home-inner">
@@ -253,8 +315,18 @@
     </div>
 
 <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.9.0</summary>
+      <summary>更新公告 · v1.10.0</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.10.0 更新 · 盛夏环游</b><br>
+        · 新增四季系列 · 夏限定超级皮肤<b>🎡 盛夏环游</b>：日光奶油 / 落日橙 / 汽水青 / 叶影绿，把「夏天」做成一座从午后一直运转到黄昏的日光游乐园，而不是海滩风景照；<br>
+        · <b>环线 · 弧线 · 放射线</b>：视觉语法只有这三种，与竹林的风、围炉的静、天穹的上升光、纸上的折页彻底分开；<br>
+        · <b>开园入场</b>：两扇游园木闸门先合上，门缝透光后向左右拉开，日光横扫全屏，摩天轮点火、彩旗自左展开、巡游路线一路走亮、人物走入，UI 最后升起（约 2.4 秒）；<br>
+        · <b>场景自身在动</b>：摩天轮 <b>36 秒匀速转一周</b>、日光晕 <b>9 秒呼吸</b>、三团远景云各自漂移、彩旗以 7.4 秒阵风摆动——不靠粒子撑场面；<br>
+        · <b>风向驱动</b>：指针不只做位移，还改变风向变量，带动彩旗倾角、衣角与三层视差；触屏与减少动态效果模式自动降级；<br>
+        · <b>巡游站点</b>：三张模式卡沿弧线左右错开，悬停时巡游路线逐段点亮，并同步照向对应站点；<br>
+        · <b>晴日卡池</b>：<b>12 💎 一抽</b>、<b>4%</b> 出率、<b>80 抽保底</b>；未命中补偿钻石或素材（汽水 / 彩券），与竹林、围炉、天穹、初声、纸境并列常驻；<br>
+        · <b>隔离验证</b>：Playwright 自动回归扩到 <b>13 套皮肤 / 6 个卡池</b>，新增摩天轮周期、日光呼吸、路线点亮、风向响应、首页与游戏内互斥等断言，并继续审计 CSS 作用域越界。<br>
+        <br>
         <b>v1.9.0 更新 · 纸上剧场</b><br>
         · 新增剧场限定超级皮肤<b>🎭 纸上剧场</b>：暖纸白 / 舞台酒红 / 靛青 / 金铜，纸既是场景，也是首页界面与动效材料；<br>
         · <b>会展开的首页</b>：封面翻开后，远景、台口、两侧幕布、舞台地面与演员按不同深度依次升起；8 个舞台层拥有独立延迟与透视；<br>

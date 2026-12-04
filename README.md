@@ -3,7 +3,7 @@
 一个偶像团体养成模拟游戏。你扮演「时代少年团」的经纪人，为 7 名成员安排每天的档期，在 30 天里兼顾赚钱、涨粉、训练与休息，最后按五维评分结算经纪人评级。
 
 > **v1.6.1 起改为多文件架构**（ES Modules + 独立 CSS/资源），不再产出单文件 HTML。
-> **v1.9.0 为开发中版本**（含「纸上剧场」），稳定版仍为 v1.6.2。
+> **v1.10.0 为开发中版本**（含「盛夏环游」），稳定版仍为 v1.6.2。
 > v1.6.0 及更早的单文件版本完整保留在 `单html旧架构版本+历史文件留档/`。
 
 ---
@@ -24,17 +24,17 @@
 | 4 | 「代码结构」→ 模块依赖方向 | 知道什么能依赖什么 |
 | 5 | 「修改指南」→ 常见改动位置 | 找文件不用翻目录树 |
 
-### 当前状态（v1.9.0）
+### 当前状态（v1.10.0）
 
 | 项 | 状态 |
 |---|---|
 | 稳定版 | **v1.6.2**（四季系列 · 冬），线上 `TNTmanagerSimulator` 仓库 |
-| 开发版 | **v1.9.0**（纸上剧场），线上 `TNT-Test` 仓库 |
-| 皮肤总数 | **12 套** = 2 免费 + 5 付费 + 5 卡池限定 |
-| 卡池 | 5 个并列常驻：竹林（秋限定）· 围炉（冬限定）· 天穹（天空限定）· 初声（春限定）· 纸境（剧场限定） |
-| CSS / JS | 17 个 CSS · 29 个 ES Module |
+| 开发版 | **v1.10.0**（盛夏环游），线上 `TNT-Test` 仓库 |
+| 皮肤总数 | **13 套** = 2 免费 + 5 付费 + 6 卡池限定 |
+| 卡池 | 6 个并列常驻：竹林（秋限定）· 围炉（冬限定）· 天穹（天空限定）· 初声（春限定）· 纸境（剧场限定）· 晴日（夏限定） |
+| CSS / JS | 18 个 CSS · 31 个 ES Module |
 
-### 五套超级皮肤速览
+### 六套超级皮肤速览
 
 | 皮肤 | id | 文件 | 特点 |
 |---|---|---|---|
@@ -43,6 +43,7 @@
 | 行于天穹之下 | `skyland` | `15-skyland.css` | 明亮幻想，`tone:'bright'`，拱廊+全景双舞台，光羽上升粒子 |
 | 春声先至 | `chunsheng` | `16-chunsheng.css` | 晨雾试音，`tone:'dawn'`，电影海报式首页，声波/浮尘/白花气息粒子 |
 | 纸上剧场 | `paperstage` | `17-paperstage.css` | 立体纸雕，`tone:'craft'`，八层折页舞台，惯性视差与纸纤维粒子 |
+| 盛夏环游 | `shengxia` | `18-shengxia.css` | 日光游乐园，`tone:'solar'`，开园闸门入场，摩天轮/彩旗/巡游路线，风向驱动视差 |
 
 ### 动任何代码前的三条自检
 
@@ -53,7 +54,7 @@
    跑一遍「工作流」里的作用域审计脚本，结果必须是 `越界规则: 0`。
 
 3. **我验证的方式，能不能抓到「其他皮肤被改坏」？**
-   至少要跑：12 套皮肤的 `direct`（结构探针）+ 越界规则数；涉及位置重排时再补方向断言。
+   至少要跑：13 套皮肤的 `direct`（结构探针）+ 越界规则数；涉及位置重排时再补方向断言。
 
 ### 常见任务的入口
 
@@ -105,7 +106,8 @@ npm run dev          # 或 node scripts/serve.js
 | v1.6.2 | 四季系列 · 冬 | 新增限定超级皮肤「围炉听雪」+ 围炉卡池；卡池重构为数据驱动；首页重排为 3A 主菜单式布局 |
 | v1.7.0 | 天空限定版 | **行于天穹之下**：首套「非系列」超级皮肤（明亮日系幻想）+ 天穹卡池；引擎解耦（`STAGE_MAP` / `SKIN_FX` / 独立粒子模块）；首页改成零矩形的「光·线·字」排版 |
 | v1.8.0 | 春季限定版 | **春声先至**：四季系列 · 春，晨雾试音主题；电影海报式整屏首页 + 初声卡池；新增 `dawn` 色调与声波粒子模块 |
-| **v1.9.0** | **当前开发版** | **纸上剧场**：立体纸雕媒介主题；八层折页舞台、惯性视差、纸拉片菜单 + 纸境卡池；新增 `craft` 色调与纸张粒子 |
+| v1.9.0 | 剧场限定版 | **纸上剧场**：立体纸雕媒介主题；八层折页舞台、惯性视差、纸拉片菜单 + 纸境卡池；新增 `craft` 色调与纸张粒子 |
+| **v1.10.0** | **当前开发版** | **盛夏环游**：四季系列 · 夏，日光游乐园主题；开园闸门入场、摩天轮/彩旗/巡游路线三段场景自驱动画、风向驱动视差 + 晴日卡池；新增 `solar` 色调与气泡/彩纸粒子 |
 
 ### 为什么废弃 v1.2.3
 
@@ -155,7 +157,7 @@ v1.2.3 在移植视觉时顺带重写了游戏逻辑，改动了大量属于游�
 - **医院机制**：体力归零送医，次日只能休息
 - **一局三难度**：标准 / 困难 / 随心所欲（后两者可调 6 项倍率滑块）
 - **💎 钻石（局外货币）**：跨局累积，打一局按得分/天数/难度发放，每日登录 +10
-- **🎨 皮肤系统**：12 套皮肤（2 免费 + 5 付费 150 💎 + 5 卡池限定），只影响外观
+- **🎨 皮肤系统**：13 套皮肤（2 免费 + 5 付费 150 💎 + 6 卡池限定），只影响外观
 - **🀄 皮肤卡池**：12 💎 一抽、4% 出率、80 抽保底；竹林 · 围炉 · 天穹 · 初声 · 纸境并列常驻，各自独立保底
 - **🏆 周榜对战**：每周结算后与 12 组对手打榜 PK，三局两胜；手牌点数源自成员属性
 
@@ -638,6 +640,121 @@ SD WebUI（`anything-v5`）出图 + `rembg`（`isnet-anime`）抠图 + Python �
 
 ---
 
+## v1.10.0：盛夏环游（四季系列 · 夏）
+
+### 定位
+
+夏季不做「蓝天大海椰树」的风景明信片——那会输给已有的深海电台、春声先至与天穹。
+它被定义成**一座从午后一直运转到黄昏的日光游乐园**：
+
+> 盛夏不是一片海，而是一座永不停机的游园会。
+
+「活着」不靠粒子堆出来，而是由三类持续运动具象化：
+
+| 运动 | 载体 | 周期 |
+|---|---|---|
+| 环线 | 摩天轮轮盘匀速旋转 | **36 秒一周** |
+| 弧线 | 三张模式卡沿巡游路线左右错开，悬停逐段点亮 | 悬停触发 |
+| 放射线 | 日光晕呼吸、光束缓慢扫过 | **9 秒一次呼吸** |
+
+视觉语法只有「环线、弧线、放射线」三种，与竹林的风、围炉的静、天穹的上升光、
+纸上的折页形成明确区隔。
+
+### 与现有超级皮肤的差异
+
+| 皮肤 | 核心体验 | 夏季的差异 |
+|---|---|---|
+| 竹林幽语 | 平面水墨，风动 | 夏季进入开放空间，高饱和、高速度 |
+| 围炉听雪 | 冷夜、封闭、静中一点火光 | 夏季是暖热白昼，画面持续运转 |
+| 行于天穹之下 | 宏大幻想、垂直升腾 | 夏季是现实游乐场，运动沿环线与弧线展开 |
+| 春声先至 | 清晨室内、声音向外扩散 | 夏季是午后户外，颜色与运动直接扑面而来 |
+| 纸上剧场 | 书页展开、纸雕舞台 | 夏季不用纸张媒介，以日光、风与游乐机械构成空间 |
+
+### 入场：开园闸门
+
+与纸上剧场的「纵向翻书、纸层依次立起」完全不同，夏季用**横向的开园叙事**，约 2.4 秒：
+
+```
+0.15s  两扇游园木闸门从中间裂开，向左右拉开（先反向蓄势 2.5% 再拉开）
+0.55s  一道斜向日光横扫全屏
+0.70s  日光晕亮起并开始呼吸
+0.85s  远景浮起
+0.90s  摩天轮点火（亮度先暗后亮，模拟机械起转）
+0.95s  中景升起
+1.05s  彩旗自左向右展开
+1.15s  UI 从下方升起
+1.25s  巡游路线一路走亮
+1.35s  人物走入园区
+1.45s  竖排皮肤落款落位
+```
+
+闸门 `#shengxiaGate` 是 `body` 的直接子元素、`z-index:60`——必须高于 `#home`，
+否则会被首页的层叠上下文压住而完全看不见（第一版就栽在这里）。
+
+**入场动画一律只动 `opacity` / `clip-path`，绝不动 `transform`。**
+因为 `.sx-far` / `.sx-mid` / `.sx-wheel` / `.sx-figure` 的 `transform` 绑定在 `--sx-*` 视差变量上，
+`.sx-sun` 的 `transform` 绑定在无限循环的呼吸动画上；若入场动画也写 `transform`，
+`fill-mode:both` 会把它永久钉死，指针视差与呼吸就再也不会生效。
+
+### 首页交互
+
+- 三张模式卡沿弧形路线左右错开，像三个巡游站点；悬停时路线逐段点亮（`--sx-route` 0.12 → 0.36 → 0.68 → 1）。
+- 路线点亮用事件委托挂在 `#modeGrid` 上：`initSummerStage()` 早于 `renderHome()` 执行，启动时卡片还不存在。
+- 桌面指针改变**风向变量**（`--sx-wind`），进而驱动彩旗倾角、衣角与三层视差；触屏与减少动态效果模式自动关闭。
+- 模式、难度、单人、存档与公告仍使用共享 DOM，`.mode-card > .mode-name` 契约未变。
+
+### 四色与 tone
+
+| 色 | 值 | 角色 |
+|---|---|---|
+| 日光奶油 | `#FFF4D6` | 面板、票券、天空高光 |
+| 落日橙 | `#FF6A3D` | 主按钮、太阳、选中态、巡游路线 |
+| 汽水青 | `#16B8C4` | 路线、进度、次级强调 |
+| 叶影绿 | `#245D43` | 遮阳结构、成功态 |
+| 深夜绿 | `#15372F` | 正文与轮廓，保证浅底可读性 |
+
+橙色负责「热与行动」，青色负责「风与路线」，绿色压住画面，避免变成糖果色海报。
+`tone:'solar'` 为全新值，继承 0 条旧浅色补丁。
+
+### 资源与模块
+
+| 类型 | 文件 |
+|---|---|
+| 样式 | `src/css/18-shengxia.css` |
+| 风向 / 视差 / 路线点亮 | `src/js/ui/shengxia.js` · `initSummerStage()` |
+| 气泡与彩纸粒子 | `src/js/ui/spark-shengxia.js` |
+| 首页 / 游戏内 / 闸门 DOM | `index.html` 中的 `#shengxiaHero`、`#shengxiaBg`、`#shengxiaGate` |
+| 素材 | `src/assets/skins/shengxia/`（8 个通用键 + `hero_hall.webp` + `fig_char.webp`） |
+| 卡池 | `src/js/data/gacha-pools.js` 的 `shengxia` 项 |
+| 素材生成 | `scripts/build-summer-assets.py` |
+
+背景与人物由本地 Stable Diffusion（`anything-v5`）生成，人物用 `isnet-anime` 抠图；
+`fx_moon`（日光晕）、`fx_ink`（汽水气泡）、`fx_seal`（游园徽记）、`deco`（彩旗串）、
+`fig_hero`（透明摩天轮轮盘）全部用 Pillow 程序化绘制——透明底边缘可控，SD 不可靠。
+
+> `fig_hero` 里**不含 A 字支架**：整张图要交给 CSS 做 36s 匀速旋转，
+> 若把支架画进去，转起来就成了风车。支架由 `.sx-wheel-stand` 伪元素另画。
+
+### 验证
+
+```powershell
+$env:NODE_PATH='C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules'
+& 'C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe' scripts/verify-super-skins.cjs
+```
+
+自动检查扩到 **13 套皮肤 / 6 个卡池**，新增断言：
+
+- `tone === 'solar'`、首页舞台与游戏内舞台互斥；
+- 摩天轮动画名 `sxWheelTurn` 且周期 `36s`、日光晕周期 `9s`；
+- 巡游路线初始 `0.12`，悬停第 1 站 >0.12、第 3 站 > 第 1 站；
+- 指针移动后 `--sx-wind` > 0.1 且人物层 `transform` 被实际改写；
+- 手机 390px 下卡片不被压扁、无横向溢出、远景关闭。
+
+另有一次性动效抽帧检查：连续 12 秒每 0.5 秒一帧，逐帧灰度差全部 > 0.8（阈值 0.35），
+无任何 1 秒以上的静止窗口。
+
+---
+
 ## v1.8.0：春声先至（四季系列 · 春）
 
 ### 定位
@@ -705,7 +822,7 @@ $env:NODE_PATH='C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime
 & 'C:\Users\<用户名>\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe' scripts/verify-super-skins.cjs
 ```
 
-自动检查：12 套皮肤的首页卡数量与直接子结构、页面脚本错误、资源 404、春季与纸上剧场 CSS 作用域、五个卡池与皮肤商店条目；同时输出桌面首页、手机首页、游戏内与卡池截图。
+自动检查：13 套皮肤的首页卡数量与直接子结构、页面脚本错误、资源 404、春/纸/夏三套 CSS 作用域、六个卡池与皮肤商店条目；同时输出桌面首页、手机首页、游戏内与卡池截图。
 
 ### 超级皮肤竖屏性能预算
 
@@ -1434,7 +1551,7 @@ const r = {
 
 | 层 | 方法 | 通过标准 |
 |---|---|---|
-| **结构** | 断言 `:scope > .mode-name` 存在、卡片数 = 3 | 12 套全 `direct=True` |
+| **结构** | 断言 `:scope > .mode-name` 存在、卡片数 = 3 | 13 套全 `direct=True` |
 | **方向** | 断言卡片在合法视口内；左右布局不再是唯一答案 | 截图为准确认，不能越出视口 |
 | **隔离** | 审计 CSS 选择器，越界规则数 | = 0 |
 | **视觉** | 逐套截图 | 与上一版一致 |
@@ -1459,7 +1576,7 @@ print("越界规则:", len(bad), bad[:5])   # 必须是 0
 
 ### Step 6 · 收尾清单
 
-- [ ] 全部 12 套皮肤截图确认无变化
+- [ ] 全部 13 套皮肤截图确认无变化
 - [ ] `direct=True` × 12、越界规则 = 0；位置由截图确认
 - [ ] 桌面（≥1400px）与手机（390px）各跑一遍
 - [ ] 游戏内舞台与首页舞台**互斥**（`body:has(#xxxHero.hero-on) #xxxBg{display:none}`）
@@ -1502,6 +1619,7 @@ src/css/                    17 个样式文件（按原单文件分节顺序切�
   15-skyland                行于天穹之下：宝石切角语法、拱廊舞台、零矩形首页、窄屏
   16-chunsheng              春声先至：电影海报首页、晨光试音厅、初声卡池
   17-paperstage             纸上剧场：八层折纸舞台、惯性视差、纸拉片首页、纸境卡池
+  18-shengxia               盛夏环游：开园闸门入场、摩天轮/彩旗/巡游路线、晴日卡池
 src/js/
   main.js                   入口：初始化顺序 + window 挂载
   core/store.js             mut（可变状态容器）+ 核心常量
@@ -1545,11 +1663,13 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 | **game/battle** | `BATTLE_VENUES`(5) `BATTLE_TEAMS`(12) `BATTLE_SKILLS`(8) `battleCardPower` `battleResolveRound` `renderBattle` |
 | **game/gacha** | `zlDrawOne` `zlPull` `openZlGacha` `zlPlayShow` |
 | **persist/save** | `saveGame` `loadGame` `compactSave` → Base58 编解码 · `calcGems` `awardGems` `claimDailyGems` |
-| **ui/skin** | `SKINS`(12 套) `SKIN_BY_ID` `applySkin` `openSkinShop` `onSkinApplied`(钩子) |
+| **ui/skin** | `SKINS`(13 套) `SKIN_BY_ID` `applySkin` `openSkinShop` `onSkinApplied`(钩子) |
 | **ui/fx** | `toast` `floatText` `burstConfetti` `showCurtain` `drawRadar` `initSparks` |
 | **ui/spark-skyland** | `createSkySparks` —— 光羽/微尘/光簇/光蝶四类粒子，独立模块，`fx.js` 只转发 |
 | **ui/spark-chunsheng** | `createChunSparks` —— 浮尘/声波环/白花气息三类粒子，从人物向外扩散 |
 | **ui/spark-paperstage** | `createPaperSparks` —— 纸纤维与彩色折片，沿统一气流横移 |
+| **ui/spark-shengxia** | `createSummerSparks` —— 气泡沿椭圆轨道绕行、彩纸阵风弧线滑翔、日光尘上升打旋 |
+| **ui/shengxia** | `initSummerStage` —— 风向变量、三层视差、巡游路线逐段点亮 |
 | **ui/paperstage** | `initPaperStage` —— 桌面端惯性视差，按远景/中景/前景分配位移 |
 | **ui/particle-budget** | `getParticleBudget` —— 超级皮肤竖屏粒子数量、画布分辨率与事件频率的统一预算 |
 | **data/assets** | `SKIN_IMG` `STAGE_MAP`(舞台映射) `HERO_IMG` `HERO_BG` `SKIN_FX`(演出配色) |
@@ -1565,7 +1685,7 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 7. **对战逻辑与界面分离** —— `battleResolveRound` 等纯函数不改 DOM，界面层只负责呈现；否则「自动战斗」无法复用。
 8. **平局必须收口** —— 三局两胜若出现平局会 1:1 无法判胜，必须逐级打破。
 9. **可变状态集中在 `mut`** —— 跨模块共享的可写状态一律放 `core/store.js` 的 `mut`，不用模块级 `let`（ES Module 的导入绑定只读，跨模块赋值会失败）。
-10. **共享 DOM 是不可变的契约** —— `index.html` 的首页结构与 `home.js` 输出的卡片 DOM 被 12 套皮肤共同依赖，**任何皮肤开发都不得改动它**。要换布局，用 CSS `grid-column` / `grid-row` / 伪元素在既有结构上重排（详见「工作流」一章）。
+10. **共享 DOM 是不可变的契约** —— `index.html` 的首页结构与 `home.js` 输出的卡片 DOM 被 13 套皮肤共同依赖，**任何皮肤开发都不得改动它**。要换布局，用 CSS `grid-column` / `grid-row` / 伪元素在既有结构上重排（详见「工作流」一章）。
 11. **新皮肤的 CSS 必须全程带 `[data-skin="xxx"]` 前缀** —— 唯一例外是卡池演出（`#zlPullStage[data-pool="xxx"]`），因为演出跟**池**走、不跟**当前皮肤**走。
 12. **超级皮肤必须接入竖屏粒子预算** —— 在 `data/skins.js` 标记 `super:true`，粒子模块必须使用 `getParticleBudget()`；新增超级皮肤要同时继承桌面表现与手机帧率保护。
 
@@ -1609,6 +1729,11 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 | 纸上剧场素材 | 替换 `src/assets/skins/paperstage/*.webp`（`hero_hall` 舞台、`fig_char` 纸雕演员、`deco` 台口） |
 | 纸上剧场惯性视差 | `src/js/ui/paperstage.js` · `initPaperStage()` |
 | 纸上剧场纸张粒子 | `src/js/ui/spark-paperstage.js` |
+| 盛夏环游配色/首页/游戏内舞台 | `src/css/18-shengxia.css` |
+| 盛夏环游素材 | 替换 `src/assets/skins/shengxia/*.webp`（`hero_hall` 游乐园、`fig_char` 人物、`fig_hero` 摩天轮轮盘、`deco` 彩旗） |
+| 盛夏环游风向与视差 | `src/js/ui/shengxia.js` · `initSummerStage()` |
+| 盛夏环游粒子 | `src/js/ui/spark-shengxia.js` |
+| 盛夏环游素材生成 | `python scripts/build-summer-assets.py` |
 | 超级皮肤手机竖屏粒子预算 | `src/js/ui/particle-budget.js` · `getParticleBudget()` |
 | 舞台素材映射（DOM id → 素材键） | `src/js/data/assets.js` · `STAGE_MAP` |
 | 卡池演出配色 | `src/js/data/assets.js` · `SKIN_FX` |
@@ -1627,7 +1752,7 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 2. **新增内联 onclick** → 若函数在模块里，必须在 `main.js` 的 `Object.assign(window, {...})` 里挂上。
 3. **想让皮肤改 UI** → 用 `[data-skin="xxx"]` 前缀写 CSS 覆盖，或在 `onSkinApplied()` 注册回调。
 4. **新增文件** → 记得在 `index.html` 里加 `<link>`/import，CSS 顺序会影响层叠。
-5. **新增皮肤** → 严格走「工作流」五层隔离：只追加数据表、只新建自己的 CSS/JS/素材目录，**不改共享结构**。改完运行 `scripts/verify-super-skins.cjs`，覆盖 12 套皮肤结构、资源与作用域回归。
+5. **新增皮肤** → 严格走「工作流」五层隔离：只追加数据表、只新建自己的 CSS/JS/素材目录，**不改共享结构**。改完运行 `scripts/verify-super-skins.cjs`，覆盖 13 套皮肤结构、资源与作用域回归。
 
 ### 验证脚本示例（Playwright）
 
@@ -1664,7 +1789,7 @@ startGame(30, 80000, '标准', SEED);
 ```
 时代少年团经纪人模拟器/
 ├── README.md                       ← 本文件
-├── index.html                      ← 页面入口（引用 17 个 CSS + 1 个 ES Module 入口）
+├── index.html                      ← 页面入口（引用 18 个 CSS + 1 个 ES Module 入口）
 ├── package.json                    ← 仅用于 npm run dev，项目零依赖无构建
 ├── .nojekyll                       ← 告诉 GitHub Pages 不要走 Jekyll
 ├── scripts/
@@ -1688,7 +1813,8 @@ startGame(30, 80000, '标准', SEED);
 │   │   ├── 14-weilu.css            围炉听雪：四色体系、七层雪夜舞台
 │   │   ├── 15-skyland.css          行于天穹之下：宝石切角、拱廊舞台、零矩形首页
 │   │   ├── 16-chunsheng.css        春声先至：电影海报首页、晨光试音厅、初声卡池
-│   │   └── 17-paperstage.css       纸上剧场：八层折纸舞台、惯性视差、纸拉片首页
+│   │   ├── 17-paperstage.css       纸上剧场：八层折纸舞台、惯性视差、纸拉片首页
+│   │   └── 18-shengxia.css         盛夏环游：开园闸门入场、摩天轮/彩旗/巡游路线
 │   ├── js/                         ← 29 个 ES Module
 │   │   ├── main.js                 入口：初始化顺序、全局挂载
 │   │   ├── core/
@@ -1721,6 +1847,8 @@ startGame(30, 80000, '标准', SEED);
 │   │       ├── particle-budget.js  超级皮肤竖屏粒子数量/分辨率/事件预算
 │   │       ├── paperstage.js       纸上剧场惯性视差与三级纸层响应
 │   │       ├── spark-paperstage.js 纸张纤维/彩色折片粒子，独立模块
+│   │       ├── shengxia.js         盛夏环游风向、三层视差与巡游路线点亮
+│   │       ├── spark-shengxia.js   汽水气泡/彩纸/日光尘粒子，独立模块
 │   │       ├── skin.js             皮肤系统
 │   │       ├── home.js             首页（⚠️ 输出的卡片 DOM 是共享契约，勿改）
 │   │       └── tutorial.js         新手教程
