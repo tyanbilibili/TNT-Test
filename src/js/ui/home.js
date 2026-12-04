@@ -25,6 +25,7 @@ const HERO_STAGES = [
   ['chunHero', 'chun-on'],
   ['paperHero', 'paper-on'],
   ['shengxiaHero', 'sx-on'],
+  ['qiufenHero', 'qf-on'],
 ];
 function toggleZlinStage(on){
   for(const [id, cls] of HERO_STAGES){
@@ -272,6 +273,7 @@ export function startGame(days, coins, mode, seed){
   { const cs = document.getElementById('chunHero'); if(cs) cs.classList.remove('chun-on'); }
   { const ps = document.getElementById('paperHero'); if(ps) ps.classList.remove('paper-on'); }
   { const sx = document.getElementById('shengxiaHero'); if(sx) sx.classList.remove('sx-on'); }
+  { const qf = document.getElementById('qiufenHero'); if(qf) qf.classList.remove('qf-on'); }
   $('settle').classList.remove('show');
   $('log').innerHTML='';
   addLog('🎉 欢迎成为时代少年团的经纪人！' ,'good');

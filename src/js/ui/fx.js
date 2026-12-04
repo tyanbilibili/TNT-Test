@@ -12,6 +12,7 @@ import { createSkySparks } from './spark-skyland.js';
 import { createChunSparks } from './spark-chunsheng.js';
 import { createPaperSparks } from './spark-paperstage.js';
 import { createSummerSparks } from './spark-shengxia.js';
+import { createQfSparks } from './spark-qiufen.js';
 import { getParticleBudget, isSuperSkin } from './particle-budget.js';
 
 /* ================= 动画工具 ================= */
@@ -341,6 +342,7 @@ export function initSparks(){
   let chun = null;
   let paper = null;
   let summer = null;
+  let qf = null;
   const TAU = Math.PI*2;
   const rnd = (a,b)=>a+Math.random()*(b-a);
 
@@ -355,6 +357,7 @@ export function initSparks(){
     if(sky) sky.reset();   // v1.7.0：晴空粒子同样需要重播种
     if(chun) chun.reset();
     if(paper) paper.reset();
+    if(qf) qf.reset();
   }
 
   /* ── 霓虹原逻辑 ── */
@@ -757,6 +760,11 @@ export function initSparks(){
       /* 盛夏的运动全部沿环线与弧线：气泡绕轨道、彩纸做弧线滑翔。 */
       if(!summer) summer = createSummerSparks(ctx, () => ({ W, H }));
       summer.frame();
+    } else if(skin === 'qiufen'){
+      /* 秋分的运动语法是「跳变与往复的节拍」：浮尘底噪、秒点 1Hz 嘀嗒、
+         铜屑下落、对时脉冲齐闪、摆锤弧光跟随 9s 摆动周期。 */
+      if(!qf) qf = createQfSparks(ctx, () => ({ W, H }));
+      qf.frame();
     } else {
       /* ── 原霓虹粒子（行为完全不变） ── */
       /* 竹林幽语有独立的水墨分支，走不到这里；但 tone=ink 不属于 dark，

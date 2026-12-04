@@ -65,6 +65,7 @@ paintSkinAssets('skyland');
 paintSkinAssets('chunsheng');
 paintSkinAssets('paperstage');
 paintSkinAssets('shengxia');
+paintSkinAssets('qiufen');
 onSkinApplied((id) => paintSkinAssets(id));
 /* v1.10.2：入场遮罩层的生命周期。
    皮肤切换时重新计时，播完即由 CSS 依据 data-intro-done 彻底 display:none。
@@ -78,6 +79,7 @@ const HERO_BY_SKIN = {
   chunsheng:{ id:'chunHero', cls:'chun-on' },
   paperstage:{ id:'paperHero', cls:'paper-on' },
   shengxia:{ id:'shengxiaHero', cls:'sx-on' },
+  qiufen:   { id:'qiufenHero', cls:'qf-on' },
 };
 function syncZlinStage(){
   const onHome = document.getElementById('home')?.style.display !== 'none';
@@ -111,6 +113,13 @@ function paintHeroScene(){
   if(sxSky && HERO_BG.shengxia) sxSky.style.backgroundImage = `url("${HERO_BG.shengxia}")`;
   const sxFigure = document.getElementById('sxFigure');
   if(sxFigure && HERO_IMG.shengxia) sxFigure.style.backgroundImage = `url("${HERO_IMG.shengxia}")`;
+  /* 秋分首页：整屏斜阳钟表铺 + 工作台前的背影。
+     挂钟墙、齿轮、夜光晕、怀表链走 STAGE_MAP（都是通用键），
+     这里只补两张专属图。 */
+  const qfHall = document.getElementById('qfHall');
+  if(qfHall && HERO_BG.qiufen) qfHall.style.backgroundImage = `url("${HERO_BG.qiufen}")`;
+  const qfFigure = document.getElementById('qfFigure');
+  if(qfFigure && HERO_IMG.qiufen) qfFigure.style.backgroundImage = `url("${HERO_IMG.qiufen}")`;
   /* 游戏内：用抽卡横幅那张全景（bg_main）当整屏背景。
      首页是拱廊（走进去的空镜），游戏内是全景（退后一步看整个世界），
      两张图各管一段，语义上正好衔接。 */

@@ -26,6 +26,8 @@ const GATE_BY_SKIN = {
   /* 夏季的开园闸门本来就以「两扇门拉开」自然退场，
      但接入同一机制后它也有一致的兜底，不必单开一条路径。 */
   shengxia:  { id: 'shengxiaGate', seconds: 2.45 },
+  /* 秋分 · 钟鸣对时：整层 1.95s 起 0.5s 淡出，2.45s 全透。 */
+  qiufen:    { id: 'qiufenGate',   seconds: 2.45 },
 };
 
 const armed = new WeakMap();

@@ -22,7 +22,10 @@ export const GACHA_POOLS = [
     emoji:'🎋',
     skin:'zhulin',            // 命中时解锁的皮肤 id（见 data/skins.js）
     cost:12, rate:0.04, pity:80,
-    season:'秋',              // 四季系列的归位；竹林幽语是四季之前的老池，单独标注
+    /* v1.11.0：竹林幽语是水墨武侠、四季系列之前的老池，不占季节名分。
+       「秋」让给四季系列 · 钟鸣秋分，竹林改用独立角标 badge（用户拍板），
+       切池条渲染 badge 优先于 season，两个「秋限定」并列的冲突由此消除。 */
+    badge:'水墨限定',
     banner:{
       tag:'限 定 皮 肤',
       name:'竹 林 幽 语',
@@ -137,6 +140,28 @@ export const GACHA_POOLS = [
       ...COMMON_REWARDS,
       { id:'soda',  name:'汽水 ×1', ico:'🥤', tag:'素材' },
       { id:'voucher',name:'彩券 ×1', ico:'🎫', tag:'素材' },
+    ],
+  },
+  {
+    /* v1.11.0 四季系列 · 秋：钟鸣秋分。
+       「更点」= 时刻，报时主题与钟表铺媒介呼应；池参数与其余六池并列常驻。 */
+    id:'qiufen',
+    name:'更点卡池',
+    emoji:'⏱️',
+    skin:'qiufen',
+    cost:12, rate:0.04, pity:80,
+    season:'秋',
+    banner:{
+      tag:'四 季 限 定 · 秋',
+      name:'钟 鸣 秋 分',
+      desc:'斜阳钟表铺 · 昼夜平分 · 每一刻都被校准',
+      accent:'#B08038',
+    },
+    assets:'qiufen',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'gear', name:'齿轮 ×1', ico:'⚙️', tag:'素材' },
+      { id:'mainspring', name:'发条 ×1', ico:'🌀', tag:'素材' },
     ],
   },
 ];

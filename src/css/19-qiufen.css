@@ -1,0 +1,1639 @@
+/* 19-qiufen.css
+   v1.11.0 钟鸣秋分（qiufen）— 四季系列 · 秋超级皮肤
+
+   母题不是「落叶红黄」，而是秋分对时的钟表铺：把游戏本体的「时间管理」
+   （7 档位 / 7 天考核 / 30 天赛程）升华成机制母题。
+   视觉语法只有四条：摆（钟摆往复 9s）、啮合（齿轮 60s 交错自转）、
+   跳变（秒针 60s steps(60)，1Hz 底拍）、鸣（对时脉冲）。
+   与水墨的风、雪夜的静、天穹的上升光、声波的外扩、折页的展开、
+   环线的旋转形成明确区隔 —— 往复与周期跳变是全库唯一的。
+
+   明暗走亮调（斜阳室内），夜光绿双态：
+     · 浅底正文区用可读态 --accent（夜光涂层的白天形态）
+     · 暗区（珐琅钟面 / 卡池演出 / 入场遮罩）用发光态 --qf-glow
+   黄铜金 --accent-2 做结构色（进度条 / 标签 / 刻度线）。
+   tone 使用全新的 chrono，继承 0 条旧浅色补丁，浅底可读性在本文件显式补齐。
+
+   所有规则都带 [data-skin="qiufen"] 前缀；
+   卡池演出跟池走（#zlPullStage[data-pool="qiufen"]），不跟当前皮肤走。
+*/
+
+/* ══════════════════════════════════════════════════════════════════
+   1. 四色体系（双态夜光绿）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="qiufen"]{
+  --bg:#F5EBD9;          /* 斜阳米：被斜阳照暖的墙面 */
+  --bg-2:#EBDCBE;
+  --surface:rgba(252,246,234,.90);
+  --surface-2:rgba(255,251,242,.95);
+  --surface-3:#FFFCF4;
+  --line:rgba(42,33,26,.17);
+  --line-2:rgba(42,33,26,.32);
+  --ink:#2A211A;         /* 胡桃墨：正文标题 */
+  --ink-2:#574739;
+  --ink-3:#8A7660;
+  --pink:#B4432F;        /* 仪表红：警示 / 跌 */
+  --cyan:#3E7A2B;        /* 与 accent 同源：成功 / 涨 */
+  --violet:#7A5A22;      /* 深铜：小字金色必须压深才过 AA */
+  --accent:#3E7A2B;      /* 夜光绿 · 可读态：主按钮 / 选中 / 进度 */
+  --accent-2:#B08038;    /* 黄铜金 · 结构：标签 / 刻度线 / 次级 */
+  --gold:#C9963C;
+  --qf-glow:#9FE870;     /* 夜光绿 · 发光态：只出现在暗区 */
+  --qf-glow-soft:rgba(159,232,112,.40);
+  --ok:#3E7A2B;
+  --bad:#B4432F;
+  --glow:0 0 40px rgba(159,232,112,.24);
+  --shadow:0 22px 54px rgba(42,33,26,.20);
+  --shadow-sm:0 8px 22px rgba(42,33,26,.14);
+  /* 方圆对比：面板微圆（木作温润），表盘与刻度走正圆 */
+  --r-lg:8px;
+  --r-md:4px;
+  --r-sm:2px;
+  --blur:12px;
+  --blob-1:#F7E8C8;
+  --blob-2:#F0DFBC;
+  --blob-3:#F9EED6;
+  --blob-4:#EFD9AE;
+  --beam-1:rgba(255,224,166,.32);
+  --beam-2:rgba(176,128,56,.16);
+  --beam-3:rgba(159,232,112,.13);
+  --title-grad:linear-gradient(104deg,#2A211A 0%,#7A5A22 28%,#B08038 50%,#3E7A2B 74%,#2A211A 100%);
+  --glow-color:rgba(159,232,112,.20);
+  --grid-color:rgba(42,33,26,.030);
+  --grain-opacity:.026;
+  color-scheme:light;
+}
+
+[data-skin="qiufen"] body{
+  background:
+    radial-gradient(72% 54% at 16% 4%,rgba(255,238,200,.94),transparent 62%),
+    radial-gradient(54% 46% at 90% 18%,rgba(244,216,160,.50),transparent 66%),
+    linear-gradient(166deg,#F7EFDD,#F2E6CC 48%,#EBDCBE);
+}
+[data-skin="qiufen"] .blob,
+[data-skin="qiufen"] .beam,
+[data-skin="qiufen"] .grid-veil{
+  opacity:.40;
+  filter:blur(46px);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   2. 首页舞台 #qiufenHero
+   斜阳钟表铺：整屏 hero_hall 打底，左半压暗通道让给菜单，
+   右半窗光、挂钟墙、线稿挂钟（秒针 1Hz / 摆锤 9s）、立绘与表链。
+   主运动全部来自场景本身，粒子只是补充。
+   ══════════════════════════════════════════════════════════════════ */
+#qiufenHero{display:none;}
+[data-skin="qiufen"] body:has(#qiufenHero.qf-on) #qiufenBg{display:none;}
+
+[data-skin="qiufen"] #qiufenHero.qf-on{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background:#F3E8D2;
+}
+
+/* 整屏古董钟店（main.js 注入 HERO_BG） */
+[data-skin="qiufen"] #qiufenHero .qf-hall{
+  position:absolute;
+  inset:-2%;
+  background-position:center;
+  background-size:cover;
+  filter:saturate(1.02) brightness(1.02);
+  animation:qfHallBreath 60s ease-in-out infinite;
+}
+@keyframes qfHallBreath{
+  0%,100%{transform:scale(1.02) translate3d(0,0,0);}
+  50%{transform:scale(1.05) translate3d(-.5%,-.3%,0);}
+}
+/* 左侧压暗通道：围炉教训——文字区必须让出暗通道，而不是压暗整图 */
+[data-skin="qiufen"] #qiufenHero .qf-hall-grade{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(96deg,rgba(26,19,13,.93) 0%,rgba(26,19,13,.80) 30%,rgba(26,19,13,.44) 52%,rgba(26,19,13,.06) 70%,transparent 84%),
+    linear-gradient(180deg,rgba(26,19,13,.28) 0%,transparent 22%,transparent 78%,rgba(26,19,13,.36) 100%);
+}
+/* 斜光带：从左上窗位斜射入，180s 缓移承载「一天在流逝」 */
+[data-skin="qiufen"] #qiufenHero .qf-sunbeam{
+  position:absolute;
+  left:-12%;
+  top:-30%;
+  width:70%;
+  height:150%;
+  background:linear-gradient(112deg,transparent 34%,rgba(255,228,172,.30) 47%,rgba(255,238,200,.10) 57%,transparent 70%);
+  filter:blur(6px);
+  transform:rotate(-4deg);
+  animation:qfBeamDrift 180s ease-in-out infinite alternate,
+            qfBeamBreath 9s ease-in-out infinite;
+}
+@keyframes qfBeamDrift{
+  0%{transform:rotate(-4deg) translate3d(0,0,0);}
+  100%{transform:rotate(-4deg) translate3d(9%,7%,0);}
+}
+@keyframes qfBeamBreath{
+  0%,100%{opacity:.70;}
+  50%{opacity:1;}
+}
+/* 挂钟墙（中景）：光扫过钟面，各钟仿佛都在走时 */
+[data-skin="qiufen"] #qiufenHero .qf-dialwall{
+  position:absolute;
+  right:-4%;
+  top:4%;
+  width:64%;
+  height:52%;
+  background-position:center;
+  background-size:cover;
+  opacity:.34;
+  filter:saturate(.92) blur(1px);
+  mix-blend-mode:multiply;
+  mask-image:radial-gradient(78% 82% at 62% 44%,#000 52%,transparent 96%);
+  -webkit-mask-image:radial-gradient(78% 82% at 62% 44%,#000 52%,transparent 96%);
+  animation:qfWallGlint 40s ease-in-out infinite;
+}
+@keyframes qfWallGlint{
+  0%,100%{opacity:.26;filter:saturate(.9) brightness(1) blur(1px);}
+  50%{opacity:.42;filter:saturate(.96) brightness(1.10) blur(1px);}
+}
+/* 齿轮虚影：右中，-60s 反向自转（与游戏内 +60s 啮合） */
+[data-skin="qiufen"] #qiufenHero .qf-gears{
+  position:absolute;
+  right:2%;
+  top:26%;
+  width:min(34vw,430px);
+  height:min(34vw,430px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.20;
+  animation:qfGearTurn 60s linear infinite reverse;
+}
+@keyframes qfGearTurn{to{transform:rotate(360deg);}}
+
+/* ── 线稿挂钟：首页主运动（秒针 1Hz 跳 / 摆锤 9s 往复） ──
+   钟身底色比背景墙压深一档、黄铜描边加投影光，避免半透明叠深墙时被吃掉。 */
+[data-skin="qiufen"] #qiufenHero .qf-clock{
+  position:absolute;
+  right:5%;
+  top:9%;
+  width:148px;
+  height:320px;
+  border:2.5px solid #D9AE5C;
+  border-radius:70px 70px 8px 8px;
+  background:linear-gradient(180deg,rgba(16,12,9,.84),rgba(16,12,9,.62) 60%,rgba(16,12,9,.80));
+  box-shadow:0 18px 44px rgba(20,14,9,.46),0 0 0 1px rgba(255,236,200,.16),
+             inset 0 0 0 1px rgba(255,236,200,.14),0 0 30px rgba(159,232,112,.12);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+  opacity:0;
+  animation:qfClockIn .9s 1.15s cubic-bezier(.2,.9,.2,1) forwards;
+}
+@keyframes qfClockIn{
+  0%{opacity:0;transform:translateY(14px);}
+  100%{opacity:1;transform:none;}
+}
+[data-skin="qiufen"] #qiufenHero .qf-clock-cap{
+  position:absolute;
+  left:50%;
+  top:-13px;
+  width:44px;
+  height:14px;
+  margin-left:-22px;
+  border:2.5px solid #D9AE5C;
+  border-bottom:0;
+  border-radius:6px 6px 0 0;
+  background:rgba(16,12,9,.7);
+}
+/* 珐琅表盘：黑珐琅底 + 夜光刻度（发光态只出现在这里与卡池演出） */
+[data-skin="qiufen"] #qiufenHero .qf-clock-face{
+  position:absolute;
+  left:50%;
+  top:22px;
+  width:104px;
+  height:104px;
+  margin-left:-52px;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 38% 30%,#26201B 0%,#171310 62%,#100D0B 100%);
+  box-shadow:
+    0 0 0 3px #D9AE5C,
+    0 0 0 6px rgba(16,12,9,.7),
+    0 0 40px rgba(159,232,112,.38),
+    inset 0 0 22px rgba(0,0,0,.6);
+}
+/* 夜光刻度环：12 格，3/6/9/12 加粗；夜光呼吸 7.5s */
+[data-skin="qiufen"] #qiufenHero .qf-clock-face::before{
+  content:'';
+  position:absolute;
+  inset:7px;
+  border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,
+    rgba(159,232,112,.92) 0 1.6deg, transparent 1.6deg 30deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 74%,#000 76%);
+  mask:radial-gradient(circle,transparent 0 74%,#000 76%);
+  animation:qfLume 7.5s ease-in-out infinite;
+}
+@keyframes qfLume{
+  0%,100%{opacity:.72;filter:drop-shadow(0 0 3px rgba(159,232,112,.5));}
+  50%{opacity:1;filter:drop-shadow(0 0 8px rgba(159,232,112,.9));}
+}
+/* 三针：时针定格 6 点（18:00 秋分日落），秒针 60s steps(60) = 1Hz 底拍 */
+[data-skin="qiufen"] #qiufenHero .qf-hand{
+  position:absolute;
+  left:50%;
+  bottom:50%;
+  transform-origin:50% 100%;
+  border-radius:2px;
+}
+[data-skin="qiufen"] #qiufenHero .qf-hand-h{
+  width:5px;
+  height:26px;
+  margin-left:-2.5px;
+  background:#E8DCC4;
+  transform:rotate(180deg);
+}
+[data-skin="qiufen"] #qiufenHero .qf-hand-m{
+  width:3.4px;
+  height:36px;
+  margin-left:-1.7px;
+  background:rgba(232,220,196,.92);
+  transform:rotate(0deg);
+  animation:qfMinute 3600s linear infinite;
+}
+[data-skin="qiufen"] #qiufenHero .qf-hand-s{
+  width:2px;
+  height:40px;
+  margin-left:-1px;
+  background:linear-gradient(180deg,var(--qf-glow),rgba(159,232,112,.35));
+  box-shadow:0 0 7px rgba(159,232,112,.75);
+  animation:qfSecond 60s steps(60) infinite;
+}
+@keyframes qfMinute{to{transform:rotate(360deg);}}
+@keyframes qfSecond{to{transform:rotate(360deg);}}
+[data-skin="qiufen"] #qiufenHero .qf-pivot{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:10px;
+  height:10px;
+  margin:-5px 0 0 -5px;
+  border-radius:50%;
+  background:var(--gold);
+  box-shadow:0 0 0 2px #171310,0 0 10px rgba(159,232,112,.55);
+}
+/* 摆锤：9s 一次完整往复（全库唯一的往复动势） */
+[data-skin="qiufen"] #qiufenHero .qf-pendulum{
+  position:absolute;
+  left:50%;
+  top:136px;
+  width:60px;
+  height:150px;
+  margin-left:-30px;
+  transform-origin:50% 6px;
+  animation:qfPendulum 9s ease-in-out infinite alternate;
+}
+@keyframes qfPendulum{
+  0%{transform:rotate(-7deg);}
+  100%{transform:rotate(7deg);}
+}
+[data-skin="qiufen"] #qiufenHero .qf-pend-rod{
+  position:absolute;
+  left:50%;
+  top:6px;
+  width:2px;
+  height:96px;
+  margin-left:-1px;
+  background:linear-gradient(180deg,rgba(201,150,60,.9),rgba(201,150,60,.45));
+}
+[data-skin="qiufen"] #qiufenHero .qf-pend-bob{
+  position:absolute;
+  left:50%;
+  top:96px;
+  width:44px;
+  height:44px;
+  margin-left:-22px;
+  border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#F3D99A,var(--gold) 58%,#8A6426);
+  box-shadow:0 6px 18px rgba(20,14,9,.4),inset 0 -3px 8px rgba(80,54,14,.5);
+}
+/* 前景怀表链：13s 随风微晃（deco 素材，锚点用顶部中轴） */
+[data-skin="qiufen"] #qiufenHero .qf-chain{
+  position:absolute;
+  right:16%;
+  top:-3%;
+  width:min(30vw,380px);
+  height:auto;
+  aspect-ratio:1400/900;
+  background-position:center top;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.92;
+  transform-origin:50% 0;
+  animation:qfChainSway 13s ease-in-out infinite alternate;
+}
+@keyframes qfChainSway{
+  0%{transform:rotate(-1.4deg);}
+  100%{transform:rotate(1.6deg);}
+}
+/* 夜光晕：贴在表盘后方，7.5s 呼吸（与刻度环同步） */
+[data-skin="qiufen"] #qiufenHero .qf-lamp{
+  position:absolute;
+  right:calc(5% + 74px - 110px);
+  top:calc(9% + 74px - 110px);
+  width:220px;
+  height:220px;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.60;
+  mix-blend-mode:screen;
+  animation:qfLampBreath 7.5s ease-in-out infinite;
+}
+@keyframes qfLampBreath{
+  0%,100%{opacity:.42;transform:scale(.96);}
+  50%{opacity:.78;transform:scale(1.04);}
+}
+/* 人物立绘：工作台前背影，17s 呼吸。
+   ⚠️ 空 div 必须显式给 width，绝对定位下 width:auto 会收缩为 0，
+   背景图就画不出来（探针实测 rect 宽 0，首版就栽在这里）。 */
+[data-skin="qiufen"] #qiufenHero .qf-figure{
+  position:absolute;
+  right:16%;
+  bottom:-2%;
+  width:min(38vw,470px);
+  height:76%;
+  background-position:right bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  filter:drop-shadow(-14px 18px 26px rgba(20,14,9,.34));
+  opacity:0;
+  animation:qfFigureIn 1s 1.25s cubic-bezier(.2,.9,.2,1) forwards,
+            qfFigureBreath 17s 2.3s ease-in-out infinite;
+}
+@keyframes qfFigureIn{
+  0%{opacity:0;transform:translateY(16px);}
+  100%{opacity:1;transform:none;}
+}
+@keyframes qfFigureBreath{
+  0%,100%{transform:translateY(0) scale(1);}
+  50%{transform:translateY(-7px) scale(1.006);}
+}
+[data-skin="qiufen"] #qiufenHero .qf-crest{
+  position:absolute;
+  right:2.2%;
+  bottom:14%;
+  width:min(12vw,150px);
+  height:min(12vw,150px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.30;
+  animation:qfCrestTurn 88s linear infinite;
+}
+@keyframes qfCrestTurn{to{transform:rotate(360deg);}}
+
+/* 落款：右上季节标、右缘竖排标题、右下英文 */
+[data-skin="qiufen"] #qiufenHero .qf-season{
+  position:absolute;
+  top:18px;
+  right:24px;
+  color:rgba(245,235,217,.82);
+  font-size:9.5px;
+  font-weight:700;
+  letter-spacing:.34em;
+  text-shadow:0 1px 8px rgba(20,14,9,.7);
+  z-index:3;
+}
+[data-skin="qiufen"] #qiufenHero .qf-season b{
+  color:var(--qf-glow);
+  font-weight:800;
+  letter-spacing:.1em;
+  text-shadow:0 0 12px rgba(159,232,112,.75);
+}
+[data-skin="qiufen"] #qiufenHero .qf-title{
+  position:absolute;
+  right:12px;
+  top:26%;
+  writing-mode:vertical-rl;
+  color:rgba(245,235,217,.94);
+  font-size:clamp(22px,2.4vw,34px);
+  font-weight:800;
+  letter-spacing:.30em;
+  text-shadow:0 2px 14px rgba(20,14,9,.78),0 0 30px rgba(159,232,112,.24);
+  z-index:3;
+  opacity:0;
+  animation:qfTitleIn .9s 1.5s cubic-bezier(.2,.9,.2,1) forwards;
+}
+@keyframes qfTitleIn{
+  0%{opacity:0;transform:translateY(-12px);}
+  100%{opacity:1;transform:none;}
+}
+[data-skin="qiufen"] #qiufenHero .qf-english{
+  position:absolute;
+  right:22px;
+  bottom:14px;
+  color:rgba(245,235,217,.60);
+  font-family:var(--mono);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.34em;
+  text-shadow:0 1px 6px rgba(20,14,9,.7);
+  z-index:3;
+}
+[data-skin="qiufen"] #qiufenHero .qf-vignette{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(86% 70% at 52% 44%,transparent 54%,rgba(20,14,9,.30) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   3. 入场 · 钟鸣对时（#qiufenGate，约 2.45s）
+   方向感是「旋转与对齐」（区别于竹林纵向笔势 / 围炉推门 / 春声线性电平 /
+   盛夏横向闸门）：
+
+     0.00s  四枚夜光秒点依次嘀嗒（0 / .14 / .28 / .42s）
+     0.55s  表盘线稿浮现
+     0.60s  指针乱序快转（倒带感）
+     1.35s  减速定格 18:00（秋分日落）—— 时针 6 点、分针 12 点、秒针 6 点
+     1.40s  12 格夜光刻度点亮，轴心闪光
+     1.75s  对时光波从中心扩散
+     1.95s  整层淡出（2.45s 由 skin-gates.js 打标 display:none 兜底）
+
+   ⚠️ 与其余四套同一约束：遮罩层只负责遮挡与揭开，皮肤自身的 transform
+   一根头发都不动；退场不依赖动画终态。
+   ══════════════════════════════════════════════════════════════════ */
+#qiufenGate{display:none;}
+[data-skin="qiufen"] #qiufenGate[data-intro-done]{
+  display:none!important;
+  animation:none!important;
+}
+[data-skin="qiufen"] body:has(#qiufenHero.qf-on) #qiufenGate{
+  display:block;
+  position:fixed;
+  inset:0;
+  /* 必须高于 #home（z-index:5），否则被首页层叠上下文压住 */
+  z-index:60;
+  pointer-events:none;
+  overflow:hidden;
+  background:#171310;
+  animation:qfgOut .5s 1.95s ease forwards;
+}
+@keyframes qfgOut{to{opacity:0;}}
+
+/* 四枚夜光秒点：开场嘀嗒 */
+[data-skin="qiufen"] #qiufenGate .qfg-tick{
+  position:absolute;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:var(--qf-glow);
+  box-shadow:0 0 14px rgba(159,232,112,.9),0 0 34px rgba(159,232,112,.5);
+  opacity:0;
+}
+[data-skin="qiufen"] #qiufenGate .qfg-tick.t1{left:16%;top:22%;animation:qfgTick .38s 0s ease-out forwards;}
+[data-skin="qiufen"] #qiufenGate .qfg-tick.t2{right:16%;top:22%;animation:qfgTick .38s .14s ease-out forwards;}
+[data-skin="qiufen"] #qiufenGate .qfg-tick.t3{right:16%;bottom:22%;animation:qfgTick .38s .28s ease-out forwards;}
+[data-skin="qiufen"] #qiufenGate .qfg-tick.t4{left:16%;bottom:22%;animation:qfgTick .38s .42s ease-out forwards;}
+@keyframes qfgTick{
+  0%{opacity:0;transform:scale(.4);}
+  32%{opacity:1;transform:scale(1.25);}
+  60%{opacity:.30;transform:scale(.9);}
+  100%{opacity:0;transform:scale(.7);}
+}
+/* 表盘：浮现 → 指针乱序快转 → 定格 18:00 */
+[data-skin="qiufen"] #qiufenGate .qfg-dial{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:min(46vmin,340px);
+  height:min(46vmin,340px);
+  margin:calc(min(46vmin,340px) / -2) 0 0 calc(min(46vmin,340px) / -2);
+  opacity:0;
+  animation:qfgDialIn .5s .55s cubic-bezier(.2,.9,.2,1) forwards;
+}
+@keyframes qfgDialIn{
+  0%{opacity:0;transform:scale(.90);}
+  100%{opacity:1;transform:scale(1);}
+}
+[data-skin="qiufen"] #qiufenGate .qfg-ring{
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  border:2px solid rgba(159,232,112,.55);
+  box-shadow:0 0 40px rgba(159,232,112,.24),inset 0 0 40px rgba(159,232,112,.12);
+}
+/* 刻度环：1.4s 起点亮 */
+[data-skin="qiufen"] #qiufenGate .qfg-ring::before{
+  content:'';
+  position:absolute;
+  inset:10px;
+  border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,
+    rgba(159,232,112,.95) 0 1.4deg, transparent 1.4deg 30deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 84%,#000 86%);
+  mask:radial-gradient(circle,transparent 0 84%,#000 86%);
+  opacity:0;
+  animation:qfgMarks .35s 1.40s ease-out forwards;
+}
+@keyframes qfgMarks{to{opacity:1;}}
+[data-skin="qiufen"] #qiufenGate .qfg-pivot{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:16px;
+  height:16px;
+  margin:-8px 0 0 -8px;
+  border-radius:50%;
+  background:var(--qf-glow);
+  box-shadow:0 0 18px rgba(159,232,112,.9);
+  opacity:0;
+  animation:qfgPivot .5s 1.38s ease-out forwards;
+}
+@keyframes qfgPivot{
+  0%{opacity:0;transform:scale(.3);}
+  45%{opacity:1;transform:scale(1.7);}
+  100%{opacity:1;transform:scale(1);}
+}
+/* 指针：乱序快转后定格 18:00。
+   终点角度取模 360：时针 900°≡180°（6 点）、分针 1800°≡0°（12 点）、
+   秒针 3780°≡180°（6 点）。 */
+[data-skin="qiufen"] #qiufenGate .qfg-hand{
+  position:absolute;
+  left:50%;
+  bottom:50%;
+  transform-origin:50% 100%;
+  border-radius:3px;
+  opacity:0;
+}
+[data-skin="qiufen"] #qiufenGate .qfg-hand.h{
+  width:8px;
+  height:24%;
+  margin-left:-4px;
+  background:#F2E9D8;
+  animation:qfgSpinH .8s .60s cubic-bezier(.16,.84,.3,1) forwards;
+}
+[data-skin="qiufen"] #qiufenGate .qfg-hand.m{
+  width:5px;
+  height:34%;
+  margin-left:-2.5px;
+  background:rgba(242,233,216,.9);
+  animation:qfgSpinM .8s .60s cubic-bezier(.16,.84,.3,1) forwards;
+}
+[data-skin="qiufen"] #qiufenGate .qfg-hand.s{
+  width:2.5px;
+  height:38%;
+  margin-left:-1.25px;
+  background:linear-gradient(180deg,var(--qf-glow),rgba(159,232,112,.4));
+  box-shadow:0 0 10px rgba(159,232,112,.8);
+  animation:qfgSpinS .74s .60s cubic-bezier(.16,.84,.3,1) forwards;
+}
+@keyframes qfgSpinH{
+  0%{opacity:0;transform:rotate(-300deg);}
+  14%{opacity:1;}
+  62%{transform:rotate(900deg);}
+  100%{opacity:1;transform:rotate(900deg);}
+}
+@keyframes qfgSpinM{
+  0%{opacity:0;transform:rotate(420deg);}
+  14%{opacity:1;}
+  62%{transform:rotate(1800deg);}
+  100%{opacity:1;transform:rotate(1800deg);}
+}
+@keyframes qfgSpinS{
+  0%{opacity:0;transform:rotate(960deg);}
+  12%{opacity:1;}
+  56%{transform:rotate(3780deg);}
+  100%{opacity:1;transform:rotate(3780deg);}
+}
+/* 对时光波：1.75s 从中心扩散，把黑暗推走 */
+[data-skin="qiufen"] #qiufenGate .qfg-wave{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:40vmin;
+  height:40vmin;
+  margin:-20vmin 0 0 -20vmin;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(159,232,112,.5) 0%,rgba(159,232,112,.16) 46%,transparent 70%);
+  opacity:0;
+  animation:qfgWave .7s 1.75s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes qfgWave{
+  0%{opacity:.9;transform:scale(.1);}
+  100%{opacity:0;transform:scale(3.4);}
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   4. 游戏内舞台 #qiufenBg（九层）
+   ══════════════════════════════════════════════════════════════════ */
+#qiufenBg{display:none;}
+[data-skin="qiufen"] #qiufenBg{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background:#F1E5CC;
+}
+/* 整屏钟表铺（bg_main） */
+[data-skin="qiufen"] #qiufenBg .qf-bg-room{
+  position:absolute;
+  inset:-3%;
+  background-position:center;
+  background-size:cover;
+  animation:qfRoomBreath 58s ease-in-out infinite;
+}
+@keyframes qfRoomBreath{
+  0%,100%{transform:scale(1.02) translate3d(0,0,0);}
+  50%{transform:scale(1.055) translate3d(-.6%,-.35%,0);}
+}
+/* 压暗 + 左上窗光提亮：保证浅底下面板文字可读 */
+[data-skin="qiufen"] #qiufenBg .qf-bg-grade{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(180deg,rgba(42,33,26,.34),rgba(42,33,26,.15) 26%,rgba(42,33,26,.19) 68%,rgba(42,33,26,.42)),
+    radial-gradient(58% 46% at 22% 24%,rgba(255,226,172,.34),transparent 70%);
+}
+/* 窗外景窗：对准 bg_main 左上的窗位，窗棂用边框分格 */
+[data-skin="qiufen"] #qiufenBg .qf-bg-mtn{
+  position:absolute;
+  left:19%;
+  top:15%;
+  width:15%;
+  height:34%;
+  background-position:center;
+  background-size:cover;
+  border:5px solid rgba(74,56,40,.85);
+  box-shadow:inset 0 0 0 1px rgba(255,236,200,.35),0 10px 26px rgba(42,33,26,.3);
+  opacity:.96;
+  animation:qfMtnDrift 90s ease-in-out infinite alternate;
+}
+@keyframes qfMtnDrift{
+  0%{background-position:46% 50%;}
+  100%{background-position:56% 48%;}
+}
+/* 挂钟墙：顶部横条，与整屏内景的墙融合出钟影层次 */
+[data-skin="qiufen"] #qiufenBg .qf-bg-wall{
+  position:absolute;
+  left:-2%;
+  right:-2%;
+  top:-2%;
+  height:42%;
+  background-position:center bottom;
+  background-size:cover;
+  opacity:.26;
+  mix-blend-mode:soft-light;
+  mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 94%);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 94%);
+  animation:qfWallBreathe 46s ease-in-out infinite;
+}
+@keyframes qfWallBreathe{
+  0%,100%{opacity:.20;transform:translateY(0);}
+  50%{opacity:.32;transform:translateY(6px);}
+}
+/* 斜光带：180s 缓移（时间流逝载体） */
+[data-skin="qiufen"] #qiufenBg .qf-bg-beam{
+  position:absolute;
+  left:-16%;
+  top:-34%;
+  width:76%;
+  height:160%;
+  background:linear-gradient(112deg,transparent 32%,rgba(255,228,172,.34) 46%,rgba(255,238,200,.10) 58%,transparent 72%);
+  filter:blur(8px);
+  transform:rotate(-5deg);
+  animation:qfGameBeam 180s ease-in-out infinite alternate;
+}
+@keyframes qfGameBeam{
+  0%{transform:rotate(-5deg) translate3d(0,0,0);opacity:.75;}
+  100%{transform:rotate(-5deg) translate3d(12%,8%,0);opacity:1;}
+}
+/* 齿轮虚影：右下，+60s 自转（与首页反向） */
+[data-skin="qiufen"] #qiufenBg .qf-bg-gears{
+  position:absolute;
+  right:-4%;
+  bottom:-8%;
+  width:min(40vw,520px);
+  height:min(40vw,520px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.15;
+  animation:qfGearTurn 60s linear infinite;
+}
+/* 夜光晕：右上钟影区，7.5s 呼吸 */
+[data-skin="qiufen"] #qiufenBg .qf-bg-glow{
+  position:absolute;
+  right:6%;
+  top:6%;
+  width:min(30vw,400px);
+  height:min(30vw,400px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.40;
+  mix-blend-mode:screen;
+  animation:qfLampBreath 7.5s ease-in-out infinite;
+}
+/* 更点徽记：右下角水印 */
+[data-skin="qiufen"] #qiufenBg .qf-bg-crest{
+  position:absolute;
+  right:1.4%;
+  bottom:1.6%;
+  width:min(13vw,170px);
+  height:min(13vw,170px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.14;
+  animation:qfCrestTurn 88s linear infinite;
+}
+[data-skin="qiufen"] #qiufenBg .qf-bg-vignette{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(86% 70% at 50% 44%,transparent 52%,rgba(42,33,26,.26) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   5. 首页重排：左字右画（在既有共享结构上用 CSS 重排，结构零改动）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="qiufen"] #home{
+  display:block;
+  padding:0;
+  min-height:100svh;
+}
+[data-skin="qiufen"] .home-inner{
+  position:relative;
+  z-index:5;
+  display:grid;
+  width:100%;
+  max-width:none;
+  min-height:100svh;
+  grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;
+  gap:0 clamp(20px,2.4vw,42px);
+  padding:clamp(24px,3.8vh,46px) clamp(26px,4.2vw,66px) clamp(10px,1.8vh,20px);
+  animation:qfUiIn 1s 1.15s cubic-bezier(.2,.9,.2,1) both;
+}
+@keyframes qfUiIn{
+  0%{opacity:0;transform:translate3d(0,16px,0);}
+  100%{opacity:1;transform:none;}
+}
+[data-skin="qiufen"] .htitle-wrap{
+  grid-column:1;
+  grid-row:1;
+  width:min(680px,100%);
+  padding:0;
+  text-align:left;
+}
+[data-skin="qiufen"] .htitle-wrap::before{
+  content:'AUTUMN EQUINOX  /  18:00';
+  left:2px;
+  top:-2px;
+  width:auto;
+  height:auto;
+  transform:none;
+  background:none;
+  filter:none;
+  color:rgba(245,235,217,.64);
+  font-family:var(--mono);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.30em;
+  animation:none;
+}
+/* 标题压在暗通道上：浅字深底 */
+[data-skin="qiufen"] .htitle{
+  margin-top:12px;
+  padding:.06em 0 .10em;
+  font-size:clamp(46px,6.4vw,92px);
+  font-weight:900;
+  letter-spacing:.045em;
+  line-height:1.06;
+  color:#F5EBD9;
+  filter:drop-shadow(0 3px 14px rgba(20,14,9,.55));
+}
+[data-skin="qiufen"] .htitle::before{
+  background-size:220% 100%;
+  animation-duration:13s;
+}
+[data-skin="qiufen"] .hsub{
+  margin-top:13px;
+  color:rgba(245,235,217,.78);
+  font-size:clamp(9px,1.02vw,12.5px);
+  letter-spacing:.50em;
+  text-indent:.50em;
+  text-shadow:0 1px 8px rgba(20,14,9,.6);
+}
+[data-skin="qiufen"] .hline{
+  width:min(440px,76%);
+  height:2px;
+  margin:14px 0 0;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--gold),var(--accent) 58%,transparent);
+  box-shadow:0 0 12px rgba(159,232,112,.35);
+}
+
+[data-skin="qiufen"] .idol-strip{
+  grid-column:1;
+  grid-row:2;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:0;
+  max-width:none;
+  margin-top:clamp(12px,2vh,24px);
+  padding:6px 0;
+  border-top:1px dashed rgba(245,235,217,.30);
+  border-bottom:1px dashed rgba(245,235,217,.20);
+}
+[data-skin="qiufen"] .idol-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:0 11px;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:rgba(245,235,217,.86);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.08em;
+  box-shadow:none;
+  animation:none;
+}
+[data-skin="qiufen"] .idol-pill + .idol-pill{
+  border-left:1px solid rgba(245,235,217,.26);
+}
+[data-skin="qiufen"] .idol-pill:hover{
+  transform:translateY(-2px);
+  color:#FFFDF4;
+}
+[data-skin="qiufen"] .idol-pill .dot{
+  width:14px;
+  height:14px;
+  background:none!important;
+  border-radius:0;
+  box-shadow:none;
+  color:var(--qf-glow);
+  font-size:9px;
+  text-shadow:0 0 8px rgba(159,232,112,.7);
+}
+
+/* ── 三张模式卡 = 三块搪瓷表盘 ──
+   表盘 = mode-card::before 刻度环 + mode-ico 珐琅盘 + mode-ico::after 夜光指针。
+   悬停时指针从 12 点扫到该站的角度（data-i 各不同），选中即「校准完成」。 */
+[data-skin="qiufen"] .mode-grid,
+[data-skin="qiufen"] .mode-grid.mode-grid-3{
+  grid-column:1;
+  grid-row:3;
+  align-self:center;
+  display:flex!important;
+  flex-direction:column;
+  gap:clamp(10px,1.5vh,16px);
+  width:min(680px,100%);
+  padding:0;
+}
+[data-skin="qiufen"] .mode-card{
+  position:relative;
+  min-height:0!important;
+  display:grid!important;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto;
+  column-gap:16px;
+  row-gap:3px;
+  width:calc(100% - 18px);
+  padding:12px 18px 12px 16px;
+  border:1px solid rgba(245,235,217,.24);
+  border-radius:8px;
+  background:linear-gradient(104deg,rgba(28,21,16,.72),rgba(28,21,16,.52) 68%,rgba(28,21,16,.42));
+  box-shadow:0 12px 30px rgba(20,14,9,.34),inset 0 1px 0 rgba(255,236,200,.12);
+  backdrop-filter:blur(9px);
+  -webkit-backdrop-filter:blur(9px);
+  overflow:visible;
+  transition:transform .42s cubic-bezier(.2,.9,.2,1),box-shadow .42s,border-color .34s;
+}
+[data-skin="qiufen"] .mode-card:hover{
+  transform:translateY(-4px);
+  border-color:rgba(159,232,112,.52);
+  box-shadow:0 18px 40px rgba(20,14,9,.44),0 0 26px rgba(159,232,112,.16),inset 0 1px 0 rgba(255,236,200,.16);
+}
+[data-skin="qiufen"] .mode-card.featured{
+  width:calc(100% - 4px);
+  border-color:rgba(201,150,60,.55);
+  background:linear-gradient(104deg,rgba(34,25,18,.80),rgba(34,25,18,.58) 68%,rgba(34,25,18,.46));
+}
+[data-skin="qiufen"] .mode-card.featured::after{
+  content:'MAIN · 校 准';
+  position:absolute;
+  right:14px;
+  top:-9px;
+  padding:1px 8px;
+  border:1px solid rgba(201,150,60,.6);
+  border-radius:2px;
+  background:#241A13;
+  color:var(--gold);
+  font-family:var(--mono);
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.20em;
+  box-shadow:0 4px 12px rgba(20,14,9,.4);
+}
+/* 刻度环：比珐琅盘大一圈，12 格短线，挖空内圈 */
+[data-skin="qiufen"] .mode-card::before{
+  content:'';
+  position:absolute;
+  left:16px;
+  top:50%;
+  width:78px;
+  height:78px;
+  margin-top:-39px;
+  border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,
+    rgba(201,150,60,.85) 0 1.6deg, transparent 1.6deg 30deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 80%,#000 82%);
+  mask:radial-gradient(circle,transparent 0 80%,#000 82%);
+  pointer-events:none;
+  transition:transform .55s cubic-bezier(.34,1.4,.5,1);
+}
+[data-skin="qiufen"] .mode-card:hover::before{
+  transform:rotate(30deg);
+}
+/* 珐琅盘（mode-ico 本体）：白搪瓷 + 黄铜圈 */
+[data-skin="qiufen"] .mode-ico{
+  position:relative;
+  z-index:1;
+  grid-column:1;
+  grid-row:1 / 4;
+  align-self:center;
+  display:grid;
+  place-items:center;
+  width:64px;
+  height:64px;
+  margin-left:7px;
+  border-radius:50%;
+  font-size:17px;
+  background:radial-gradient(circle at 36% 30%,#FFFDF6 0%,#F2E9D8 58%,#E2D2B4 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(176,128,56,.65),
+    inset 0 -4px 10px rgba(140,110,66,.28),
+    0 8px 18px rgba(20,14,9,.4);
+}
+/* 夜光指针：根在盘心，悬停扫到该站角度 */
+[data-skin="qiufen"] .mode-ico::after{
+  content:'';
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:2.5px;
+  height:27px;
+  margin:-27px 0 0 -1.25px;
+  transform-origin:50% 100%;
+  transform:rotate(-46deg);
+  border-radius:2px;
+  background:linear-gradient(180deg,var(--qf-glow) 0%,rgba(62,122,43,.9) 82%);
+  box-shadow:0 0 8px rgba(159,232,112,.8);
+  transition:transform .6s cubic-bezier(.34,1.5,.5,1);
+  pointer-events:none;
+}
+[data-skin="qiufen"] .mode-card:hover .mode-ico::after{transform:rotate(var(--qf-aim,80deg));}
+[data-skin="qiufen"] .mode-card[data-i="0"]{--qf-aim:96deg;}
+[data-skin="qiufen"] .mode-card[data-i="1"]{--qf-aim:210deg;}
+[data-skin="qiufen"] .mode-card[data-i="2"]{--qf-aim:324deg;}
+[data-skin="qiufen"] .mode-card.featured .mode-ico{
+  box-shadow:
+    inset 0 0 0 2px rgba(176,128,56,.75),
+    inset 0 -4px 10px rgba(140,110,66,.28),
+    0 0 22px rgba(159,232,112,.4),
+    0 8px 18px rgba(20,14,9,.4);
+}
+[data-skin="qiufen"] .mode-name{
+  grid-column:2;
+  grid-row:1;
+  color:#F5EBD9;
+  font-size:18px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+[data-skin="qiufen"] .mode-desc{
+  grid-column:2;
+  grid-row:2;
+  color:rgba(238,226,206,.72);
+  font-size:10.5px;
+  line-height:1.55;
+}
+[data-skin="qiufen"] .mode-desc b{color:var(--qf-glow);}
+[data-skin="qiufen"] .mode-meta{
+  grid-column:2;
+  grid-row:3;
+  gap:5px;
+  padding-top:3px;
+}
+[data-skin="qiufen"] .mode-meta span{
+  padding:1px 7px;
+  border:1px solid rgba(201,150,60,.44);
+  border-radius:999px;
+  background:rgba(201,150,60,.12);
+  color:#E7C98D;
+  font-size:8.5px;
+}
+[data-skin="qiufen"] .quickdays{
+  grid-column:3;
+  grid-row:1 / 4;
+  align-self:center;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:3px;
+  max-width:200px;
+}
+[data-skin="qiufen"] .qdbtn{
+  padding:3px 8px;
+  border:1px solid rgba(245,235,217,.30);
+  border-radius:999px;
+  background:rgba(28,21,16,.5);
+  color:rgba(238,226,206,.82);
+  font-size:8.5px;
+}
+[data-skin="qiufen"] .qdbtn:hover{
+  border-color:var(--qf-glow);
+  background:rgba(28,21,16,.75);
+  color:var(--qf-glow);
+  transform:translateY(-1px);
+}
+[data-skin="qiufen"] .mode-go{
+  grid-column:1 / -1;
+  grid-row:4;
+  justify-content:flex-start;
+  padding-top:4px;
+  color:var(--qf-glow);
+  font-size:9.5px;
+  text-shadow:0 0 8px rgba(159,232,112,.5);
+}
+
+/* 难度 / 单人：右侧控制台面板（浮在场景上，带实底） */
+[data-skin="qiufen"] .home-opts{
+  grid-column:2;
+  grid-row:3 / 5;
+  align-self:end;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  gap:8px;
+  width:min(420px,100%);
+  justify-self:end;
+  margin-bottom:6px;
+  padding:14px 16px;
+  border:1px solid rgba(42,33,26,.20);
+  border-radius:8px;
+  background:linear-gradient(150deg,rgba(252,246,234,.94),rgba(244,232,208,.95));
+  box-shadow:0 14px 32px rgba(20,14,9,.30);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+[data-skin="qiufen"] .opt-row{
+  display:grid;
+  grid-template-columns:70px minmax(0,1fr);
+  align-items:center;
+  gap:9px;
+}
+[data-skin="qiufen"] .opt-lb{
+  color:#6B5B49;
+  font-family:var(--mono);
+  font-size:8.5px;
+  font-weight:700;
+  letter-spacing:.16em;
+  width:auto;
+}
+[data-skin="qiufen"] .diff-row,
+[data-skin="qiufen"] .solo-picks{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+}
+[data-skin="qiufen"] .diffbtn,
+[data-skin="qiufen"] .soloPick{
+  padding:3px 9px;
+  border:1px solid rgba(42,33,26,.22);
+  border-radius:999px;
+  background:rgba(255,251,242,.7);
+  color:#574739;
+  font-size:9px;
+}
+[data-skin="qiufen"] .diffbtn:hover,
+[data-skin="qiufen"] .soloPick:hover{
+  border-color:rgba(62,122,43,.55);
+  color:#2F6222;
+}
+[data-skin="qiufen"] .diffbtn.on,
+[data-skin="qiufen"] .soloPick.on{
+  border-color:var(--accent);
+  background:var(--accent);
+  color:#FAFFF6;
+  box-shadow:0 4px 12px rgba(62,122,43,.34);
+}
+[data-skin="qiufen"] .diff-panel{
+  padding-top:7px;
+  border-top:1px dashed rgba(42,33,26,.24);
+  color:#574739;
+}
+[data-skin="qiufen"] .diff-title{color:#2F6222;font-size:9px;}
+[data-skin="qiufen"] .diffrow{color:#574739;}
+[data-skin="qiufen"] .diffrow input[type="range"]{accent-color:var(--accent);}
+[data-skin="qiufen"] .diffnote{color:#8A7660;font-size:8.5px;}
+
+/* 底部工具条：压在场景上，给足实底（盛夏教训） */
+[data-skin="qiufen"] .home-foot{
+  grid-column:1 / -1;
+  grid-row:5;
+  justify-content:flex-start;
+  gap:8px 18px;
+  margin-top:6px;
+  padding:9px 14px;
+  border:1px solid rgba(42,33,26,.18);
+  border-radius:8px;
+  background:rgba(252,246,234,.90);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  box-shadow:0 6px 18px rgba(20,14,9,.16);
+  color:#574739;
+  font-size:12px;
+  line-height:1.5;
+}
+[data-skin="qiufen"] .home-foot .sk-open-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:#2A211A;
+  font-size:12px;
+  box-shadow:none;
+}
+[data-skin="qiufen"] .home-foot .skb-cur{color:var(--accent);}
+[data-skin="qiufen"] .home-foot .skb-go{padding:0;border:0;background:none;color:#6B5B49;}
+[data-skin="qiufen"] .home-foot .seed-box{
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+}
+[data-skin="qiufen"] .home-foot .seed-box label{
+  color:#6B5B49;
+  font-family:var(--mono);
+  letter-spacing:.13em;
+}
+[data-skin="qiufen"] .home-foot #seedInput{
+  width:88px;
+  padding:2px 1px;
+  font-size:12px;
+  border:0;
+  border-bottom:1px solid rgba(42,33,26,.30);
+  border-radius:0;
+  color:#2A211A;
+}
+[data-skin="qiufen"] .home-foot #seedInput:focus{
+  outline:none;
+  border-bottom-color:var(--accent);
+}
+[data-skin="qiufen"] .home-foot .seed-btn,
+[data-skin="qiufen"] .home-foot .btn.ghost,
+[data-skin="qiufen"] .home-foot .btn.ghost.tiny{
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:#6B5B49;
+  font-size:11.5px;
+  box-shadow:none;
+}
+[data-skin="qiufen"] .home-foot .seed-btn:hover,
+[data-skin="qiufen"] .home-foot .btn.ghost:hover{
+  color:#2F6222;
+  border:0;
+  background:none;
+  transform:none;
+  box-shadow:none;
+}
+
+[data-skin="qiufen"] .fold,
+[data-skin="qiufen"] #updFold{
+  grid-column:1;
+  grid-row:7;
+  align-self:start;
+  margin:0;
+  border:0;
+  border-radius:0;
+  background:none!important;
+  box-shadow:none;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+[data-skin="qiufen"] .fold summary,
+[data-skin="qiufen"] #updFold > summary{
+  padding:4px 0!important;
+  border:0!important;
+  background:none!important;
+  color:rgba(245,235,217,.66);
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.14em;
+  text-shadow:0 1px 6px rgba(20,14,9,.6);
+}
+[data-skin="qiufen"] .fold summary:hover{color:var(--qf-glow);}
+[data-skin="qiufen"] #saveBox,
+[data-skin="qiufen"] .save-box{
+  grid-column:1 / -1;
+  grid-row:6;
+  align-self:end;
+  justify-self:stretch;
+  width:auto;
+  margin:0;
+  padding:4px 10px;
+  border:0;
+  border-radius:8px;
+  background:rgba(252,246,234,.78);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  box-shadow:none;
+  color:rgba(42,33,26,.78);
+  font-size:11px;
+  line-height:1.55;
+}
+[data-skin="qiufen"] .save-grid{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:4px 14px;
+}
+[data-skin="qiufen"] .save-grid span,
+[data-skin="qiufen"] .save-grid > div{
+  font-size:11px;
+  color:rgba(42,33,26,.74);
+  gap:5px;
+}
+[data-skin="qiufen"] .save-grid b{
+  color:#574739;
+  font-weight:700;
+}
+[data-skin="qiufen"] .fold-body,
+[data-skin="qiufen"] .updbox{
+  max-width:min(720px,100%);
+  margin-top:8px;
+  padding:14px 16px;
+  border:1px solid rgba(42,33,26,.18);
+  border-radius:8px;
+  background:rgba(252,246,234,.90);
+  color:#574739;
+  font-size:10.5px;
+  line-height:1.8;
+}
+[data-skin="qiufen"] .updbox b{color:#2F6222;}
+
+/* ══════════════════════════════════════════════════════════════════
+   6. 游戏内组件：浅底可读性显式补齐（chrono 继承 0 条旧补丁）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="qiufen"] .panel{
+  position:relative;
+  background:linear-gradient(152deg,rgba(253,248,238,.97),rgba(247,238,220,.96));
+  border:1px solid rgba(42,33,26,.18);
+  border-radius:8px;
+  box-shadow:0 14px 34px rgba(42,33,26,.16),inset 0 1px 0 rgba(255,255,255,.78);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+[data-skin="qiufen"] .panel-hd,
+[data-skin="qiufen"] .panel-head{
+  color:#2A211A;
+  border-bottom:1px dashed rgba(42,33,26,.22);
+}
+[data-skin="qiufen"] .topbar{
+  background:linear-gradient(100deg,rgba(252,246,234,.95),rgba(244,232,208,.93));
+  border-bottom:1px solid rgba(42,33,26,.18);
+  box-shadow:0 6px 20px rgba(42,33,26,.12);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+[data-skin="qiufen"] .btn{border-radius:4px;}
+[data-skin="qiufen"] .btn.primary{
+  background:linear-gradient(120deg,#4A8C36,#33691F);
+  border-color:transparent;
+  color:#FAFFF6;
+  box-shadow:0 8px 22px rgba(51,105,31,.32);
+}
+[data-skin="qiufen"] .btn.primary:hover{
+  box-shadow:0 12px 28px rgba(51,105,31,.42),0 0 18px rgba(159,232,112,.3);
+}
+/* 结构色走进度条与标签（竹林教训：结构色必须出现在每天看到的地方） */
+[data-skin="qiufen"] .bar-fill,
+[data-skin="qiufen"] .progress-fill{
+  background:linear-gradient(90deg,var(--accent-2),var(--accent));
+}
+[data-skin="qiufen"] .tag,
+[data-skin="qiufen"] .chip{border-radius:999px;}
+[data-skin="qiufen"] .chip.up{color:#2F6222;}
+[data-skin="qiufen"] .chip.down{color:#A03A24;}
+[data-skin="qiufen"] .trait{color:#7A5A22;}
+[data-skin="qiufen"] .vrule{background:rgba(42,33,26,.16)!important;}
+
+/* ══════════════════════════════════════════════════════════════════
+   7. 卡池：横幅跟池走，演出跟池走（不跟当前皮肤走）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="qiufen"] .zl-banner{
+  border-radius:8px;
+  border-color:rgba(42,33,26,.20);
+}
+[data-skin="qiufen"] .zl-banner-img{
+  filter:saturate(1.02) contrast(1.02) brightness(1.04);
+}
+[data-skin="qiufen"] .zl-scroll-btn{
+  border-radius:4px;
+  background:linear-gradient(160deg,#C9963C,var(--accent-2) 50%,#7A5A22);
+}
+/* 更点池横幅：暗珐琅底 + 黄铜光带 + 夜光角标 */
+#zlGachaSheet:has(.gp-tab[data-pool="qiufen"].on) .zl-banner{
+  background:linear-gradient(168deg,#2C241C,#1B1613 62%,#141110);
+  border-color:rgba(201,150,60,.34);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="qiufen"].on) .zl-banner-glow{
+  background:
+    radial-gradient(30% 44% at 84% 22%,rgba(159,232,112,.20),transparent 72%),
+    radial-gradient(40% 60% at 18% 86%,rgba(176,128,56,.30),transparent 74%),
+    linear-gradient(96deg,rgba(12,10,8,.88) 2%,rgba(12,10,8,.54) 34%,rgba(12,10,8,.08) 62%,transparent 84%);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="qiufen"].on) .zl-banner-tag{
+  color:var(--qf-glow);
+  text-shadow:0 0 14px rgba(159,232,112,.55);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="qiufen"].on) .zl-banner-name{
+  background:linear-gradient(100deg,#FFF9EC,#F2E4C8 40%,#C9963C 68%,#FFF9EC);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+#zlGachaSheet:has(.gp-tab[data-pool="qiufen"].on) .zl-rate-num{
+  color:#DCEFB8;
+  text-shadow:0 0 24px rgba(159,232,112,.6);
+}
+
+/* 演出：暗珐琅底才托得住夜光绿（围炉逻辑——发光只在暗底上成立） */
+#zlPullStage[data-pool="qiufen"]{
+  background:radial-gradient(circle at 50% 46%,#1D1913,#0D0B09 74%);
+}
+#zlPullStage[data-pool="qiufen"] .zl-pull-bg{
+  filter:blur(3px) brightness(.66) contrast(1.14);
+}
+#zlPullStage[data-pool="qiufen"]::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:
+    radial-gradient(44% 44% at 50% 46%,rgba(159,232,112,.24),transparent 64%),
+    radial-gradient(circle at 50% 46%,transparent 30%,rgba(13,11,9,.74) 76%);
+}
+/* 演出开场：一圈刻度环随爆发点亮 */
+#zlPullStage[data-pool="qiufen"]::after{
+  content:'';
+  position:absolute;
+  left:50%;
+  top:46%;
+  width:min(70vmin,560px);
+  height:min(70vmin,560px);
+  margin:calc(min(70vmin,560px) / -2) 0 0 calc(min(70vmin,560px) / -2);
+  z-index:2;
+  pointer-events:none;
+  border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(201,150,60,.34) 0 1.2deg,transparent 1.2deg 30deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 92%,#000 94%);
+  mask:radial-gradient(circle,transparent 0 92%,#000 94%);
+  opacity:.7;
+}
+#zlPullStage[data-pool="qiufen"] .zl-pull-ink{
+  opacity:.34;
+  mix-blend-mode:screen;
+}
+#zlPullStage[data-pool="qiufen"] .zl-rare-beam{
+  background:linear-gradient(180deg,rgba(201,150,60,0),rgba(159,232,112,.86),rgba(201,150,60,.5),rgba(201,150,60,0));
+  filter:blur(6px);
+}
+#zlPullStage[data-pool="qiufen"] .zl-pr-title{
+  color:#F5EBD9;
+  text-shadow:0 3px 0 rgba(20,14,9,.5),0 0 28px rgba(159,232,112,.44);
+}
+#zlPullStage[data-pool="qiufen"] .zl-pri-card{
+  border:1px solid rgba(201,150,60,.36);
+  border-radius:8px;
+  background:linear-gradient(150deg,rgba(250,244,230,.97),rgba(238,226,200,.96));
+  color:#2A211A;
+  box-shadow:0 16px 34px rgba(10,8,6,.4);
+}
+#zlPullStage[data-pool="qiufen"] .zl-pri-card.hit{
+  border-color:rgba(159,232,112,.6);
+  background:linear-gradient(150deg,#20301A,#101A0D);
+  box-shadow:0 0 40px rgba(159,232,112,.32),0 16px 40px rgba(0,0,0,.5);
+}
+#zlPullStage[data-pool="qiufen"] .zl-pri-card.hit::before{
+  background:conic-gradient(from 0deg,transparent,rgba(159,232,112,.26),transparent 42%);
+}
+#zlPullStage[data-pool="qiufen"] .zl-pri-card.hit .zl-pri-nm{color:#EFFBE6;}
+#zlPullStage[data-pool="qiufen"] .zl-pri-card.hit .zl-pri-tag{color:var(--qf-glow);}
+
+/* 皮肤商店角标 */
+.sk-card[data-skin-card="qiufen"] .sk-pv::after{
+  content:'秋 分';
+  position:absolute;
+  right:8px;
+  bottom:7px;
+  font-size:9.5px;
+  letter-spacing:.22em;
+  color:#3E7A2B;
+  padding:2px 6px;
+  border:1px solid rgba(62,122,43,.4);
+  border-radius:2px;
+  background:rgba(252,246,234,.85);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   8. 响应式
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width:1180px){
+  [data-skin="qiufen"] .home-inner{
+    grid-template-columns:minmax(0,1fr) minmax(270px,.86fr);
+    padding-left:clamp(24px,3.6vw,44px);
+    padding-right:clamp(24px,3.6vw,44px);
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-clock{
+    width:120px;
+    height:268px;
+    right:3%;
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-clock-face{
+    width:86px;
+    height:86px;
+    margin-left:-43px;
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-pendulum{top:118px;}
+  [data-skin="qiufen"] #qiufenHero .qf-lamp{
+    right:calc(3% + 60px - 90px);
+    top:calc(9% + 62px - 90px);
+    width:180px;
+    height:180px;
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-figure{height:66%;right:12%;}
+}
+
+@media (max-width:900px){
+  [data-skin="qiufen"] .home-inner{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto auto auto auto auto;
+    padding:clamp(22px,3.4vh,34px) clamp(18px,5vw,32px) clamp(10px,2vh,18px);
+  }
+  [data-skin="qiufen"] .htitle-wrap,
+  [data-skin="qiufen"] .idol-strip,
+  [data-skin="qiufen"] .mode-grid,
+  [data-skin="qiufen"] .mode-grid.mode-grid-3,
+  [data-skin="qiufen"] .home-opts,
+  [data-skin="qiufen"] .home-foot,
+  [data-skin="qiufen"] .fold{grid-column:1;}
+  [data-skin="qiufen"] .htitle-wrap{grid-row:1;}
+  [data-skin="qiufen"] .idol-strip{grid-row:2;}
+  [data-skin="qiufen"] .mode-grid,
+  [data-skin="qiufen"] .mode-grid.mode-grid-3{grid-row:3;width:100%;}
+  [data-skin="qiufen"] .home-opts{grid-row:4;width:100%;justify-self:stretch;margin-bottom:0;}
+  [data-skin="qiufen"] .home-foot{grid-row:5;}
+  [data-skin="qiufen"] .fold,
+  [data-skin="qiufen"] #updFold{grid-row:7;}
+  /* 窄屏单列：存档条必须回到第 1 列，否则隐式列把整页撑成两列 */
+  [data-skin="qiufen"] #saveBox,
+  [data-skin="qiufen"] .save-box{
+    grid-column:1;
+    grid-row:6;
+    justify-self:stretch;
+  }
+  [data-skin="qiufen"] .save-grid{justify-content:flex-start;}
+  [data-skin="qiufen"] .mode-card,
+  [data-skin="qiufen"] .mode-card[data-i="1"],
+  [data-skin="qiufen"] .mode-card[data-i="2"],
+  [data-skin="qiufen"] .mode-card.featured{
+    width:100%;
+    margin-left:0;
+  }
+  [data-skin="qiufen"] .mode-card:hover{transform:none;}
+
+  /* 手机端：立绘缩小让位，挂钟墙与齿轮虚影收起 */
+  [data-skin="qiufen"] #qiufenHero .qf-figure{
+    height:46%;
+    right:-4%;
+    opacity:.9;
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-clock{
+    width:96px;
+    height:220px;
+    right:4%;
+    top:6%;
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-clock-face{
+    width:70px;
+    height:70px;
+    margin-left:-35px;
+    top:16px;
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-pendulum{top:96px;height:110px;}
+  [data-skin="qiufen"] #qiufenHero .qf-lamp{
+    right:calc(4% + 48px - 70px);
+    top:calc(6% + 50px - 70px);
+    width:140px;
+    height:140px;
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-dialwall{width:84%;opacity:.22;}
+  [data-skin="qiufen"] #qiufenHero .qf-gears{display:none;}
+  [data-skin="qiufen"] #qiufenHero .qf-chain{width:44vw;right:6%;opacity:.7;}
+  [data-skin="qiufen"] #qiufenHero .qf-title{
+    font-size:clamp(20px,6vw,28px);
+    top:20%;
+  }
+  [data-skin="qiufen"] #qiufenHero .qf-english{display:none;}
+  [data-skin="qiufen"] #qiufenHero .qf-season{
+    top:auto;
+    bottom:clamp(96px,17vh,190px);
+    right:14px;
+    font-size:8.5px;
+    letter-spacing:.22em;
+  }
+  [data-skin="qiufen"] #qiufenBg .qf-bg-wall,
+  [data-skin="qiufen"] #qiufenBg .qf-bg-gears{display:none;}
+  [data-skin="qiufen"] #qiufenBg .qf-bg-mtn{
+    left:14%;
+    width:26%;
+    height:26%;
+  }
+}
+
+@media (max-width:640px){
+  [data-skin="qiufen"] .mode-card{
+    grid-template-columns:auto minmax(0,1fr);
+  }
+  [data-skin="qiufen"] .mode-name{white-space:nowrap;}
+  [data-skin="qiufen"] .quickdays{
+    grid-column:1 / -1;
+    grid-row:4;
+    justify-content:flex-start;
+    max-width:none;
+    margin-top:4px;
+  }
+  [data-skin="qiufen"] .mode-go{grid-row:5;}
+}
+
+@media (max-width:520px){
+  [data-skin="qiufen"] .htitle{font-size:clamp(34px,10vw,48px);}
+  [data-skin="qiufen"] .hsub{letter-spacing:.34em;text-indent:.34em;}
+  [data-skin="qiufen"] .mode-ico{width:52px;height:52px;font-size:14px;margin-left:4px;}
+  [data-skin="qiufen"] .mode-card::before{
+    left:12px;
+    width:64px;
+    height:64px;
+    margin-top:-32px;
+  }
+  [data-skin="qiufen"] .mode-ico::after{height:21px;margin-top:-21px;}
+  [data-skin="qiufen"] .mode-name{font-size:16px;}
+  [data-skin="qiufen"] .mode-card{padding:10px 13px 10px 12px;column-gap:12px;}
+  [data-skin="qiufen"] .home-foot{font-size:11px;gap:7px 12px;}
+  [data-skin="qiufen"] .home-foot .sk-open-btn,
+  [data-skin="qiufen"] .home-foot .btn.ghost,
+  [data-skin="qiufen"] .home-foot #seedInput{font-size:11px;}
+}
+
+/* 减少动态效果：所有场景运动停住，只留静态构图 */
+@media (prefers-reduced-motion:reduce){
+  [data-skin="qiufen"] #qiufenHero .qf-hall,
+  [data-skin="qiufen"] #qiufenHero .qf-sunbeam,
+  [data-skin="qiufen"] #qiufenHero .qf-dialwall,
+  [data-skin="qiufen"] #qiufenHero .qf-gears,
+  [data-skin="qiufen"] #qiufenHero .qf-clock,
+  [data-skin="qiufen"] #qiufenHero .qf-clock-face::before,
+  [data-skin="qiufen"] #qiufenHero .qf-hand-m,
+  [data-skin="qiufen"] #qiufenHero .qf-hand-s,
+  [data-skin="qiufen"] #qiufenHero .qf-pendulum,
+  [data-skin="qiufen"] #qiufenHero .qf-chain,
+  [data-skin="qiufen"] #qiufenHero .qf-lamp,
+  [data-skin="qiufen"] #qiufenHero .qf-figure,
+  [data-skin="qiufen"] #qiufenHero .qf-crest,
+  [data-skin="qiufen"] #qiufenHero .qf-title,
+  [data-skin="qiufen"] .home-inner,
+  [data-skin="qiufen"] #qiufenBg .qf-bg-room,
+  [data-skin="qiufen"] #qiufenBg .qf-bg-wall,
+  [data-skin="qiufen"] #qiufenBg .qf-bg-beam,
+  [data-skin="qiufen"] #qiufenBg .qf-bg-gears,
+  [data-skin="qiufen"] #qiufenBg .qf-bg-glow,
+  [data-skin="qiufen"] #qiufenBg .qf-bg-crest,
+  [data-skin="qiufen"] #qiufenBg .qf-bg-mtn{
+    animation:none!important;
+    transition:none!important;
+  }
+}

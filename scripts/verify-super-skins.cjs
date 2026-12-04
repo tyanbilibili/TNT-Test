@@ -9,7 +9,7 @@ const PORT = 8097;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const EXPECTED_SKINS = [
   'neon', 'cream', 'sakura', 'ocean', 'autumn', 'cyber', 'guofeng',
-  'zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia',
+  'zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen',
 ];
 
 const MIME = {
@@ -185,12 +185,12 @@ async function run() {
       `竖屏粒子画布分辨率未降档: ${JSON.stringify(portraitParticles)}`);
     assert(portraitParticles.visibleRings === 1,
       `竖屏 CSS 声波应只保留 1 圈，实际 ${portraitParticles.visibleRings}`);
-    assert(portraitParticles.superSkinIds.length === 6,
-      `超级皮肤标记数量应为 6，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
+    assert(portraitParticles.superSkinIds.length === 7,
+      `超级皮肤标记数量应为 7，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
     assert(portraitParticles.shengxiaIsSuper === true, 'shengxia 未标记为超级皮肤');
 
     const portraitRatios = {};
-    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia']) {
+    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen']) {
       await page.evaluate(skinId => window.__TNT.applySkin(skinId), id);
       await page.waitForTimeout(120);
       portraitRatios[id] = await page.evaluate(() => {
@@ -214,7 +214,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(pool.tabCount === 6, `卡池数量应为 6，实际 ${pool.tabCount}`);
+    assert(pool.tabCount === 7, `卡池数量应为 7，实际 ${pool.tabCount}`);
     assert(pool.activeTab === 'chunsheng', `初声卡池未选中，实际 ${pool.activeTab}`);
     assert(pool.banner.replace(/\s+/g, '').includes('春声先至'), `春季卡池横幅缺失，实际“${pool.banner}”`);
     assert(pool.bannerImage.includes('/chunsheng/'), '初声卡池未使用春季专属素材');
@@ -323,7 +323,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(paperPool.tabCount === 6, `卡池数量应为 6，实际 ${paperPool.tabCount}`);
+    assert(paperPool.tabCount === 7, `卡池数量应为 7，实际 ${paperPool.tabCount}`);
     assert(paperPool.activeTab === 'paperstage', `纸境卡池未选中，实际 ${paperPool.activeTab}`);
     assert(paperPool.banner.replace(/\s+/g, '').includes('纸上剧场'),
       `纸上剧场卡池横幅缺失，实际“${paperPool.banner}”`);
@@ -454,7 +454,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(summerPool.tabCount === 6, `卡池数量应为 6，实际 ${summerPool.tabCount}`);
+    assert(summerPool.tabCount === 7, `卡池数量应为 7，实际 ${summerPool.tabCount}`);
     assert(summerPool.activeTab === 'shengxia', `晴日卡池未选中，实际 ${summerPool.activeTab}`);
     assert(summerPool.banner.replace(/\s+/g, '').includes('盛夏环游'),
       `夏季卡池横幅缺失，实际“${summerPool.banner}”`);
@@ -494,6 +494,152 @@ async function run() {
     });
     await page.setViewportSize({ width: 1440, height: 900 });
 
+    /* ══════ v1.11.0 钟鸣秋分 ══════ */
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => {
+      document.getElementById('home').style.display = 'block';
+      document.getElementById('game').style.display = 'none';
+      document.getElementById('zlGachaOverlay')?.classList.remove('show');
+      window.__TNT.applySkin('qiufen');
+    });
+    await page.waitForTimeout(3000);   // 等入场（2.45s）播完并撤层
+    await page.mouse.move(6, 6);
+    await page.waitForTimeout(220);
+    const autumn = await page.evaluate(() => {
+      const hero = document.getElementById('qiufenHero');
+      const second = document.querySelector('#qiufenHero .qf-hand-s');
+      const pend = document.querySelector('#qiufenHero .qf-pendulum');
+      return {
+        skin: document.documentElement.dataset.skin,
+        tone: document.documentElement.dataset.tone,
+        heroDisplay: getComputedStyle(hero).display,
+        heroOn: hero.classList.contains('qf-on'),
+        heroStageImage: document.getElementById('qfHall')?.style.backgroundImage || '',
+        figureImage: document.getElementById('qfFigure')?.style.backgroundImage || '',
+        dialwallImage: document.getElementById('qfDialWall')?.style.backgroundImage || '',
+        chainImage: document.getElementById('qfChain')?.style.backgroundImage || '',
+        lampImage: document.getElementById('qfLamp')?.style.backgroundImage || '',
+        secondAnim: getComputedStyle(second).animationName,
+        secondDuration: getComputedStyle(second).animationDuration,
+        pendDuration: getComputedStyle(pend).animationDuration,
+        gateDisplay: getComputedStyle(document.getElementById('qiufenGate')).display,
+        cardNames: [...document.querySelectorAll('#modeGrid > .mode-card > .mode-name')]
+          .map(el => el.textContent.trim()),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    assert(autumn.skin === 'qiufen', `未切换到 qiufen，实际 ${autumn.skin}`);
+    assert(autumn.tone === 'chrono', `秋季皮肤应使用独立 chrono 色调，实际 ${autumn.tone}`);
+    assert(autumn.heroDisplay !== 'none' && autumn.heroOn, '钟鸣秋分首页舞台未显示');
+    assert(autumn.heroStageImage.includes('hero_hall.webp'), '秋分首页误用了游戏内背景素材');
+    assert(autumn.figureImage.includes('fig_char.webp'), '秋分首页缺少人物立绘');
+    assert(autumn.dialwallImage.includes('bg_forest.webp'), '秋分首页挂钟墙未挂素材');
+    assert(autumn.chainImage.includes('deco.webp'), '秋分首页怀表链未挂素材');
+    assert(autumn.lampImage.includes('fx_moon.webp'), '秋分首页缺少夜光晕');
+    /* 场景自身必须一直在动：秒针 1Hz 跳（60s steps(60)）、摆锤 9s 往复 */
+    assert(autumn.secondAnim === 'qfSecond', `秒针未跳动，实际 ${autumn.secondAnim}`);
+    assert(autumn.secondDuration === '60s', `秒针周期应为 60s，实际 ${autumn.secondDuration}`);
+    assert(autumn.pendDuration === '9s', `摆锤周期应为 9s，实际 ${autumn.pendDuration}`);
+    assert(autumn.gateDisplay === 'none', `秋分入场层播完未撤层，实际 ${autumn.gateDisplay}`);
+    assert(autumn.cardNames.length === 3, '秋分首页模式卡结构被破坏');
+    assert(autumn.overflow <= 2, `秋分首页出现横向溢出 ${autumn.overflow}px`);
+
+    /* 悬停第 1 张卡：搪瓷表盘的夜光指针应从 12 点扫到该站角度 */
+    const handBefore = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('#modeGrid > .mode-card .mode-ico'), '::after').transform);
+    await page.locator('#modeGrid > .mode-card').first().hover();
+    await page.waitForTimeout(700);
+    const handAfter = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('#modeGrid > .mode-card .mode-ico'), '::after').transform);
+    assert(handAfter !== handBefore,
+      `搪瓷表盘指针未随悬停扫角: ${handBefore} -> ${handAfter}`);
+    await page.mouse.move(6, 6);
+    await page.waitForTimeout(200);
+    await page.screenshot({
+      path: path.join(artifactDir, 'qiufen-home-desktop.png'),
+      fullPage: true,
+    });
+
+    /* 游戏内舞台：首页舞台必须让位 */
+    await page.evaluate(() => document.querySelector('#modeGrid > .mode-card').click());
+    await page.waitForTimeout(420);
+    const autumnGame = await page.evaluate(() => ({
+      heroDisplay: getComputedStyle(document.getElementById('qiufenHero')).display,
+      bgDisplay: getComputedStyle(document.getElementById('qiufenBg')).display,
+      bgRoom: document.getElementById('qfBgRoom')?.style.backgroundImage || '',
+      bgMtn: document.getElementById('qfBgMtn')?.style.backgroundImage || '',
+      bgGlow: document.getElementById('qfBgGlow')?.style.backgroundImage || '',
+    }));
+    assert(autumnGame.heroDisplay === 'none', '进入游戏后秋分首页舞台未收起');
+    assert(autumnGame.bgDisplay !== 'none', '秋分游戏内舞台未显示');
+    assert(autumnGame.bgRoom.includes('/qiufen/'), '秋分游戏内未使用专属全景');
+    assert(autumnGame.bgMtn.includes('bg_mtn.webp'), '秋分游戏内窗外远景未挂素材');
+    assert(autumnGame.bgGlow.includes('fx_moon.webp'), '秋分游戏内夜光晕未挂素材');
+    await page.screenshot({
+      path: path.join(artifactDir, 'qiufen-game-desktop.png'),
+      fullPage: true,
+    });
+    await page.evaluate(() => {
+      document.getElementById('game').style.display = 'none';
+      document.getElementById('home').style.display = 'block';
+      document.getElementById('qiufenHero')?.classList.add('qf-on');
+    });
+
+    /* 更点卡池 */
+    await page.evaluate(() => window.openGacha('qiufen'));
+    await page.waitForTimeout(300);
+    const autumnPool = await page.evaluate(() => ({
+      tabCount: document.querySelectorAll('#zlGachaSheet [data-pool]').length,
+      banner: document.querySelector('#zlGachaSheet .zl-banner-name')?.textContent.trim() || '',
+      activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
+      bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
+      /* v1.11.0 用户拍板：竹林池改 badge「水墨限定」，不再占「秋限定」名分 */
+      zhulinSub: document.querySelector('#zlGachaSheet .gp-tab[data-pool="zhulin"] .gp-tab-sub')?.textContent.trim() || '',
+      autumnSub: document.querySelector('#zlGachaSheet .gp-tab[data-pool="qiufen"] .gp-tab-sub')?.textContent.trim() || '',
+    }));
+    assert(autumnPool.tabCount === 7, `卡池数量应为 7，实际 ${autumnPool.tabCount}`);
+    assert(autumnPool.activeTab === 'qiufen', `更点卡池未选中，实际 ${autumnPool.activeTab}`);
+    assert(autumnPool.banner.replace(/\s+/g, '').includes('钟鸣秋分'),
+      `秋分卡池横幅缺失，实际“${autumnPool.banner}”`);
+    assert(autumnPool.bannerImage.includes('/qiufen/'), '更点卡池未使用秋分专属素材');
+    assert(autumnPool.zhulinSub === '水墨限定',
+      `竹林角标应改为「水墨限定」，实际“${autumnPool.zhulinSub}”`);
+    assert(autumnPool.autumnSub === '秋限定',
+      `更点池角标应为「秋限定」，实际“${autumnPool.autumnSub}”`);
+    await page.screenshot({
+      path: path.join(artifactDir, 'qiufen-gacha-desktop.png'),
+      fullPage: true,
+    });
+    await page.evaluate(() => {
+      document.getElementById('zlGachaOverlay')?.classList.remove('show');
+      window.openSkinShop();
+    });
+    await page.waitForTimeout(150);
+    const shopHasAutumn = await page.locator('[data-skin-card="qiufen"]').count();
+    assert(shopHasAutumn === 1, '皮肤商店未出现钟鸣秋分');
+    await page.evaluate(() => document.getElementById('skinOverlay')?.classList.remove('show'));
+
+    /* 手机竖屏 */
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.__TNT.applySkin('qiufen'));
+    await page.waitForTimeout(1400);
+    const autumnMobile = await page.evaluate(() => ({
+      cardHeights: [...document.querySelectorAll('#modeGrid > .mode-card')]
+        .map(node => node.getBoundingClientRect().height),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      clockVisible: getComputedStyle(document.querySelector('#qiufenHero .qf-clock')).display,
+      gearsHidden: getComputedStyle(document.querySelector('#qiufenHero .qf-gears')).display,
+    }));
+    assert(autumnMobile.cardHeights.every(h => h >= 60),
+      `秋分移动端模式卡被压扁: ${JSON.stringify(autumnMobile.cardHeights)}`);
+    assert(autumnMobile.overflow <= 2, `秋分移动端横向溢出 ${autumnMobile.overflow}px`);
+    assert(autumnMobile.gearsHidden === 'none', '移动端应关闭齿轮虚影层');
+    await page.screenshot({
+      path: path.join(artifactDir, 'qiufen-home-mobile.png'),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     /* ══════ v1.10.1 四套旧皮肤的入场层 ══════
        只验证「遮罩层按皮肤正确出现、层级高于首页、播完让开」，
        具体视觉差异由截图与抽帧确认。 */
@@ -502,14 +648,15 @@ async function run() {
       { skin: 'zhulin',    gate: 'zhulinGate', hero: 'zlinHero', cls: 'zh-on' },
       { skin: 'weilu',     gate: 'weiluGate',  hero: null,       cls: '' },
       { skin: 'chunsheng', gate: 'chunGate',   hero: 'chunHero', cls: 'chun-on' },
+      { skin: 'qiufen',    gate: 'qiufenGate', hero: 'qiufenHero', cls: 'qf-on' },
     ];
     const introReport = [];
     for (const item of introCases) {
       await page.evaluate(({ skin, hero, cls }) => {
         document.getElementById('home').style.display = 'block';
-        ['zlinHero', 'skyHero', 'chunHero', 'paperHero', 'shengxiaHero'].forEach(id => {
+        ['zlinHero', 'skyHero', 'chunHero', 'paperHero', 'shengxiaHero', 'qiufenHero'].forEach(id => {
           const el = document.getElementById(id);
-          if (el) el.classList.remove('zh-on', 'hero-on', 'chun-on', 'paper-on', 'sx-on');
+          if (el) el.classList.remove('zh-on', 'hero-on', 'chun-on', 'paper-on', 'sx-on', 'qf-on');
         });
         window.__TNT.applySkin(skin);
         if (hero) document.getElementById(hero)?.classList.add(cls);
@@ -596,6 +743,8 @@ async function run() {
         prefixes: [] },
       { file: '18-shengxia.css', skin: 'shengxia', ids: ['#shengxiaBg', '#shengxiaHero', '#shengxiaGate'],
         prefixes: [] },
+      { file: '19-qiufen.css', skin: 'qiufen', ids: ['#qiufenBg', '#qiufenHero', '#qiufenGate'],
+        prefixes: [] },
     ];
     for (const check of scopeChecks) {
       const cssPath = path.join(ROOT, 'src', 'css', check.file);
@@ -636,6 +785,10 @@ async function run() {
     for (const asset of requiredAssets) {
       assert(fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'shengxia', asset)),
         `缺少盛夏环游素材 ${asset}`);
+    }
+    for (const asset of requiredAssets) {
+      assert(fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'qiufen', asset)),
+        `缺少钟鸣秋分素材 ${asset}`);
     }
 
     console.log(JSON.stringify({

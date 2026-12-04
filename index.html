@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./src/css/16-chunsheng.css">
   <link rel="stylesheet" href="./src/css/17-paperstage.css">
   <link rel="stylesheet" href="./src/css/18-shengxia.css">
+  <link rel="stylesheet" href="./src/css/19-qiufen.css">
 </head>
 <body>
 
@@ -259,6 +260,26 @@
   <div class="sx-gate-plate">盛 夏 环 游<small>MIDSUMMER PARADE</small></div>
 </div>
 
+<!-- v1.11.0 钟鸣秋分 · 钟鸣对时（四季系列 · 秋）
+     方向感是「旋转与对齐」：夜光秒点先嘀嗒 → 表盘浮现、指针乱序快转 →
+     减速定格 18:00（秋分日落）→ 刻度环点亮 → 对时光波从中心扩散带走遮罩。
+     与其余四套同一约束：遮罩层只负责遮挡与揭开，皮肤自身的 transform 一根头发
+     都不动；播完由 skin-gates.js 打 data-intro-done，整层 display:none。 -->
+<div id="qiufenGate" aria-hidden="true">
+  <b class="qfg-tick t1"></b>
+  <b class="qfg-tick t2"></b>
+  <b class="qfg-tick t3"></b>
+  <b class="qfg-tick t4"></b>
+  <div class="qfg-dial">
+    <span class="qfg-ring"></span>
+    <i class="qfg-hand h"></i>
+    <i class="qfg-hand m"></i>
+    <i class="qfg-hand s"></i>
+    <b class="qfg-pivot"></b>
+  </div>
+  <b class="qfg-wave"></b>
+</div>
+
 <!-- v1.10.0 盛夏环游 · 四季系列 · 夏
      空间规则不是「一张风景照 + 光斑」，而是一座正在运转的日光游乐园：
      摩天轮永远在转、彩旗被同一阵风推动、模式卡被一条弧形路线串成巡游站点。
@@ -307,6 +328,55 @@
   <div class="sx-bg-flags" id="sxBgFlags"></div>
   <div class="sx-bg-crest" id="sxBgCrest"></div>
   <div class="sx-bg-vignette"></div>
+</div>
+
+<!-- v1.11.0 钟鸣秋分 · 四季系列 · 秋
+     首页 = 斜阳钟表铺：左半给菜单让出暗通道，右半整屏古董钟店与窗光。
+     主运动全部来自场景自身：黄铜线稿挂钟的秒针 1Hz 跳动、摆锤 9s 往复、
+     齿轮虚影啮合、斜光带缓慢平移；模式卡是三块搪瓷表盘（CSS 在既有
+     共享 DOM 上重排，结构一个字节不动）。 -->
+<div id="qiufenHero" aria-hidden="true">
+  <div class="qf-hall" id="qfHall"></div>
+  <div class="qf-hall-grade"></div>
+  <div class="qf-sunbeam"></div>
+  <div class="qf-dialwall" id="qfDialWall"></div>
+  <div class="qf-gears" id="qfGears"></div>
+  <div class="qf-clock">
+    <div class="qf-clock-cap"></div>
+    <div class="qf-clock-face">
+      <i class="qf-hand qf-hand-h"></i>
+      <i class="qf-hand qf-hand-m"></i>
+      <i class="qf-hand qf-hand-s"></i>
+      <b class="qf-pivot"></b>
+    </div>
+    <div class="qf-pendulum">
+      <i class="qf-pend-rod"></i>
+      <i class="qf-pend-bob"></i>
+    </div>
+  </div>
+  <div class="qf-chain" id="qfChain"></div>
+  <div class="qf-lamp" id="qfLamp"></div>
+  <div class="qf-figure" id="qfFigure"></div>
+  <div class="qf-crest" id="qfCrest"></div>
+  <div class="qf-season">四 季 系 列 <b>秋</b></div>
+  <div class="qf-title">钟鸣秋分</div>
+  <div class="qf-english">AUTUMN EQUINOX</div>
+  <div class="qf-vignette"></div>
+</div>
+
+<!-- v1.11.0 钟鸣秋分 · 游戏内舞台
+     斜阳光中的钟表铺：整屏 bg_main 打底，窗外远景 / 挂钟墙 / 齿轮虚影 /
+     夜光晕依次叠层，梯形窗光带 180s 缓移承载「时间流逝」。 -->
+<div id="qiufenBg" aria-hidden="true">
+  <div class="qf-bg-room" id="qfBgRoom"></div>
+  <div class="qf-bg-grade"></div>
+  <div class="qf-bg-mtn" id="qfBgMtn"></div>
+  <div class="qf-bg-wall" id="qfBgWall"></div>
+  <div class="qf-bg-beam"></div>
+  <div class="qf-bg-gears" id="qfBgGears"></div>
+  <div class="qf-bg-glow" id="qfBgGlow"></div>
+  <div class="qf-bg-crest" id="qfBgCrest"></div>
+  <div class="qf-bg-vignette"></div>
 </div>
 
 <!-- ══════════ 首页 ══════════ -->
