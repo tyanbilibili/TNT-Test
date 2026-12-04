@@ -492,7 +492,7 @@ export function showSettle(){
       <button class="btn" id="stSave">📸 保存我的战绩</button>
       <button class="btn primary" id="stAgain">🔄 再运营一季</button>
     </div>
-    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.4.0</div>`;
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.11.0</div>`;
 
   $('game').style.display = 'none';
   $('home').style.display = 'none';
