@@ -1274,8 +1274,14 @@
   color:rgba(240,196,126,.92);border-color:rgba(224,162,74,.46);
 }
 
-/* 卡池横幅：跟随当前池的暖色 */
-#zlGachaSheet[data-pool] .zl-banner{border-color:rgba(186,212,232,.20);}
+/* 卡池横幅：跟随当前池的暖色。
+   ⚠️ v1.10.1 修正：原来写的是 #zlGachaSheet[data-pool]，但 data-pool 只挂在
+   #zlPullStage 上，gacha sheet 本身从来没有这个属性 —— 这条规则一直没生效，
+   而且一旦有人补上属性，它会命中「所有池」。改成用当前选中页签判定，
+   既恢复原意，也只作用于围炉池。 */
+#zlGachaSheet:has(.gp-tab[data-pool="weilu"].on) .zl-banner{
+  border-color:rgba(186,212,232,.20);
+}
 
 /* ⚠️ 横幅素材是「白底墨屋」，直接铺进深色卡池会露出一大块亮天空（踩过）。
    这里压暗 + 染夜色，并用遮罩把顶部天空柔化掉，只留屋舍与雪地。 */
@@ -1310,4 +1316,118 @@
 }
 @media (prefers-reduced-motion: reduce){
   .wl-mtn,.wl-fog,.wl-forest,.wl-house,.wl-lamp,.wl-deco,.wl-ground,.wl-ink{animation:none;}
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   v1.10.1 入场 · 推门见火（weiluGate）
+   雪夜的入场不从「亮」开始，而是从「暗」开始 —— 这是它和竹林/夏季最大的区别：
+     1. 全屏先是一片雪夜的黑（人刚从屋外冻回来）
+     2. 门缝先渗出一线炉火的暖光，像有人在里屋挑灯
+     3. 两扇门向内推开，暖光随门缝变宽而扩大
+     4. 最后那层黑慢慢退去，眼睛「适应」了室内的暗
+
+   注意：暖光用的是一层独立的 radial，随门缝宽度放大，
+   而不是给整屏提高亮度 —— 炉火只照亮门正前方，两侧仍是暗的。
+   ══════════════════════════════════════════════════════════════════ */
+#weiluGate{display:none;}
+/* 围炉没有独立的首页 hero，首页整屏就是 #weiluBg 本身（它还带首页菜单的压暗层）。
+   所以入场遮罩以「皮肤是 weilu 且首页可见」为条件；
+   进游戏后 #home 被隐藏，这条自然失效，不需要额外的开关。 */
+[data-skin="weilu"] body:has(#home) #weiluGate{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:60;
+  pointer-events:none;
+  overflow:hidden;
+  background:#0B131B;
+  /* 门开之后，这层黑作为「暗适应」缓慢退场 */
+  animation:wlgAdapt 1.15s ease-out 1.05s forwards;
+}
+@keyframes wlgAdapt{
+  0%{background:rgba(8,15,22,.96);}
+  60%{background:rgba(8,15,22,.46);}
+  100%{background:transparent;}
+}
+
+/* 两扇门：木色压到接近黑，只留一点点轮廓光 */
+[data-skin="weilu"] #weiluGate .wlg-door{
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:50.4%;
+  background:
+    linear-gradient(180deg,rgba(4,9,14,.72),transparent 16%,transparent 82%,rgba(4,9,14,.78)),
+    repeating-linear-gradient(90deg,rgba(126,143,158,.055) 0 2px,transparent 2px 30px),
+    linear-gradient(160deg,#101C26,#0A131B 46%,#060D14);
+  animation:wlgDoorOpen 1.15s cubic-bezier(.62,0,.28,1) .62s both;
+}
+[data-skin="weilu"] #weiluGate .wlg-door.l{
+  left:0;
+  transform-origin:left center;
+  border-right:1px solid rgba(255,196,132,.30);
+}
+[data-skin="weilu"] #weiluGate .wlg-door.r{
+  right:0;
+  transform-origin:right center;
+  border-left:1px solid rgba(255,196,132,.30);
+  /* 右扇延迟 40ms：两扇门不是同时被推开的，有一点先后才自然 */
+  animation-delay:.66s;
+}
+@keyframes wlgDoorOpen{
+  0%{transform:translateX(0);}
+  28%{transform:translateX(-1.6%);}
+  100%{transform:translateX(-101%);}
+}
+[data-skin="weilu"] #weiluGate .wlg-door.r{
+  animation-name:wlgDoorOpenR;
+}
+@keyframes wlgDoorOpenR{
+  0%{transform:translateX(0);}
+  28%{transform:translateX(1.6%);}
+  100%{transform:translateX(101%);}
+}
+
+/* 门缝暖光：先细如一线，随门开变宽，最后收成一个圆 */
+[data-skin="weilu"] #weiluGate .wlg-seam{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:2px;
+  height:64%;
+  transform:translate(-50%,-50%);
+  background:linear-gradient(180deg,transparent,rgba(255,196,120,.96) 18%,rgba(255,224,168,.98) 50%,rgba(255,196,120,.96) 82%,transparent);
+  box-shadow:0 0 40px 10px rgba(217,118,47,.52);
+  animation:wlgSeam 1.05s cubic-bezier(.5,.06,.3,1) .10s both;
+}
+@keyframes wlgSeam{
+  0%{opacity:0;width:2px;height:12%;}
+  22%{opacity:1;width:2px;height:64%;}
+  62%{opacity:1;width:2px;height:64%;}
+  100%{opacity:0;width:190vw;height:100%;}
+}
+
+/* 炉火的暖光：从门缝中心向外扩，只照亮中间一块 */
+[data-skin="weilu"] #weiluGate .wlg-warm{
+  position:absolute;
+  left:50%;
+  top:56%;
+  width:8vw;
+  height:8vw;
+  margin:-4vw 0 0 -4vw;
+  border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,196,120,.86),rgba(217,118,47,.44) 44%,rgba(217,118,47,0) 78%);
+  filter:blur(18px);
+  opacity:0;
+  animation:wlgWarm 1.35s cubic-bezier(.3,.75,.3,1) .24s both;
+}
+@keyframes wlgWarm{
+  0%{opacity:0;transform:scale(.4);}
+  34%{opacity:.94;transform:scale(1);}
+  70%{opacity:.62;transform:scale(2.1);}
+  100%{opacity:0;transform:scale(3.2);}
+}
+
+@media (prefers-reduced-motion:reduce){
+  [data-skin="weilu"] body:has(#home) #weiluGate{display:none;}
 }

@@ -1302,3 +1302,95 @@
       rgba(6,20,40,.30) 82%,
       rgba(6,20,40,.52) 100%);
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   v1.10.1 入场 · 御风下沉（skyGate）
+   「行于天穹之下」的名字本身就是从高处往下走。所以入场不是揭开，而是**俯冲**：
+
+     1. 先看到一片云海（高空视角，云在脚下）
+     2. 云层向四周退开，画面被拉低——你在下降
+     3. 落地的一瞬，脚下荡开一圈金色光尘
+     4. 光尘散去，人已经站在柱廊里
+
+   这层只用 transform 做整体位移，不碰皮肤自己的层，
+   所以 .sh-char 的悬浮呼吸不会被打断。
+   ══════════════════════════════════════════════════════════════════ */
+#skyGate{display:none;}
+[data-skin="skyland"] body:has(#skyHero.hero-on) #skyGate{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:60;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+/* 云海：必须先是一整片不透明的云，才谈得上「下沉」。
+   ⚠️ 第一版只给了几个半透的 radial，没有实底，开场 0.2s 就能看穿到 UI，
+   根本读不出「从高空下降」。所以这里补一层不透明的云底色。 */
+[data-skin="skyland"] #skyGate .skg-lift{
+  position:absolute;
+  inset:-20% -12%;
+  background:
+    /* 云团，靠上密下疏 */
+    radial-gradient(42% 30% at 18% 26%,rgba(255,255,255,1),transparent 66%),
+    radial-gradient(50% 34% at 58% 18%,rgba(255,255,255,1),transparent 68%),
+    radial-gradient(38% 28% at 86% 34%,rgba(250,253,255,1),transparent 64%),
+    radial-gradient(56% 36% at 34% 48%,rgba(255,255,255,1),transparent 70%),
+    radial-gradient(62% 40% at 74% 58%,rgba(244,250,255,1),transparent 72%),
+    radial-gradient(48% 34% at 12% 68%,rgba(255,255,255,1),transparent 70%),
+    radial-gradient(70% 46% at 50% 84%,rgba(236,246,255,1),transparent 74%),
+    /* 不透明云底：保证任何时刻都遮得住舞台 */
+    linear-gradient(180deg,#EFF7FF 0%,#E4F0FC 30%,#D8E8F8 62%,#CBE0F5 100%);
+  filter:blur(4px);
+  animation:skgDescend 1.75s cubic-bezier(.42,.02,.22,1) .04s both;
+}
+/* 下沉：云层整体下移并放大 = 视角正在贴近地面。
+   opacity 一直到 72% 才开始掉，保证「下降」这段读得出来。 */
+@keyframes skgDescend{
+  0%{opacity:1;transform:translate3d(0,-14%,0) scale(1.14);}
+  40%{opacity:1;transform:translate3d(0,-2%,0) scale(1.07);}
+  72%{opacity:1;transform:translate3d(0,46%,0) scale(1.02);}
+  100%{opacity:0;transform:translate3d(0,108%,0) scale(1);}
+}
+
+/* 落地光尘：一圈金色环从脚下荡开 */
+[data-skin="skyland"] #skyGate .skg-ring{
+  position:absolute;
+  left:50%;
+  top:70%;
+  width:16vw;
+  height:16vw;
+  margin:-8vw 0 0 -8vw;
+  border-radius:50%;
+  border:3px solid rgba(255,206,120,.94);
+  box-shadow:
+    0 0 70px 18px rgba(232,180,74,.52),
+    inset 0 0 46px rgba(255,232,180,.62);
+  opacity:0;
+  animation:skgLand 1.15s cubic-bezier(.2,.72,.28,1) .98s both;
+}
+@keyframes skgLand{
+  0%{opacity:0;transform:scale(.28);}
+  24%{opacity:1;transform:scale(.86);}
+  100%{opacity:0;transform:scale(2.8);}
+}
+
+/* 落地补光：一瞬间整个画面被点亮，随后回落到正常曝光 */
+[data-skin="skyland"] #skyGate .skg-flare{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(46% 40% at 50% 62%,rgba(255,246,214,.86),rgba(255,244,208,.30) 46%,transparent 76%);
+  mix-blend-mode:screen;
+  opacity:0;
+  animation:skgFlare 1.05s ease-out .96s both;
+}
+@keyframes skgFlare{
+  0%{opacity:0;}
+  22%{opacity:1;}
+  100%{opacity:0;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  [data-skin="skyland"] body:has(#skyHero.hero-on) #skyGate{display:none;}
+}

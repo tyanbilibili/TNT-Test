@@ -1497,3 +1497,134 @@
     animation:none!important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   v1.10.1 入场 · 试音点火（chunGate）
+   春的母题是「正式登台前的第一版试音」，入场就应该像一次开机自检：
+
+     1. 全屏是调音台待机的冷灰（设备还没上电）
+     2. 一行电平刻度自左向右依次点亮，逐格跳起 —— 是自检，不是装饰
+     3. 走到中点「咔」一声点火：一小簇琥珀色光爆
+     4. 声波环从点火处扩散，冷灰退去，画面亮起来
+
+   电平格用 5 段独立 span，靠 --i 变量错开延迟，避免写 5 条重复规则。
+   ══════════════════════════════════════════════════════════════════ */
+#chunGate{display:none;}
+[data-skin="chunsheng"] body:has(#chunHero.chun-on) #chunGate{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:60;
+  pointer-events:none;
+  overflow:hidden;
+  /* 待机冷灰：比春季最终的晨雾灰更冷、更暗一点，形成「上电前后」的差别 */
+  background:
+    linear-gradient(180deg,rgba(206,214,212,.99),rgba(190,201,198,.99) 52%,rgba(176,189,186,.99));
+  /* v1.10.1：退场时间从 1.86s 延到 2.05s，
+     让五段电平（最后一段 .74s 起、约 1.8s 停稳）有一小段「全部点亮」的静止可读时间。 */
+  animation:csgPowerUp .001s linear 2.05s forwards;
+}
+@keyframes csgPowerUp{
+  to{background:transparent;}
+}
+
+/* 电平刻度：五段，自左依次跳起后回落 */
+[data-skin="chunsheng"] #chunGate .csg-meters{
+  position:absolute;
+  left:7%;
+  right:7%;
+  top:50%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:clamp(10px,2.2vw,28px);
+  transform:translateY(-50%);
+  /* v1.10.1：原来 26~54px 太矮，在 1440 宽下只剩一条细线。
+     电平表是这一套入场的「主叙事」，必须读得出来，抬到 64~132px。 */
+  height:clamp(64px,13vh,132px);
+}
+[data-skin="chunsheng"] #chunGate .csg-meters span{
+  flex:1;
+  height:100%;
+  border-radius:4px;
+  background:
+    repeating-linear-gradient(90deg,rgba(23,39,40,.30) 0 4px,transparent 4px 12px);
+  opacity:.20;
+  transform-origin:center;
+  animation:csgMeter 1.05s cubic-bezier(.2,.75,.3,1) both;
+}
+[data-skin="chunsheng"] #chunGate .csg-meters span:nth-child(1){animation-delay:.10s;}
+[data-skin="chunsheng"] #chunGate .csg-meters span:nth-child(2){animation-delay:.26s;}
+[data-skin="chunsheng"] #chunGate .csg-meters span:nth-child(3){animation-delay:.42s;}
+[data-skin="chunsheng"] #chunGate .csg-meters span:nth-child(4){animation-delay:.58s;}
+[data-skin="chunsheng"] #chunGate .csg-meters span:nth-child(5){animation-delay:.74s;}
+
+/* 每一段：跳起 → 停在「已点亮」，直到整层退场。
+   ⚠️ 第一版结束时回到暗态（.30/scaleY .16），等于自检做完就熄灯，
+   中段几乎看不到东西。这里改成 forwards 停在亮态，
+   五段连起来就是一条清晰的自检进度。 */
+@keyframes csgMeter{
+  0%{
+    opacity:.20;
+    transform:scaleY(.12);
+    background:repeating-linear-gradient(90deg,rgba(23,39,40,.30) 0 4px,transparent 4px 12px);
+  }
+  34%{
+    opacity:1;
+    transform:scaleY(1.04);
+    background:repeating-linear-gradient(90deg,rgba(54,184,170,.98) 0 4px,transparent 4px 12px);
+  }
+  52%{
+    transform:scaleY(.86);
+    background:repeating-linear-gradient(90deg,rgba(210,160,74,.98) 0 4px,transparent 4px 12px);
+  }
+  100%{
+    opacity:.94;
+    transform:scaleY(1);
+    background:repeating-linear-gradient(90deg,rgba(54,184,170,.96) 0 4px,transparent 4px 12px);
+  }
+}
+
+/* 点火：一小簇琥珀光爆，出现在中点 */
+[data-skin="chunsheng"] #chunGate .csg-ignite{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:11vw;
+  height:11vw;
+  margin:-5.5vw 0 0 -5.5vw;
+  border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,251,236,1),rgba(232,186,96,.92) 36%,rgba(210,160,74,.34) 62%,rgba(210,160,74,0) 80%);
+  filter:blur(10px);
+  opacity:0;
+  animation:csgIgnite .72s cubic-bezier(.2,.8,.3,1) .96s both;
+}
+@keyframes csgIgnite{
+  0%{opacity:0;transform:scale(.2);}
+  30%{opacity:1;transform:scale(1);}
+  100%{opacity:0;transform:scale(2.6);}
+}
+
+/* 声波：三圈同心环从点火处扩散 */
+[data-skin="chunsheng"] #chunGate .csg-ring{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:13vw;
+  height:13vw;
+  margin:-6.5vw 0 0 -6.5vw;
+  border-radius:50%;
+  border:2.5px solid rgba(64,196,182,.86);
+  opacity:0;
+  animation:csgRing 1.15s cubic-bezier(.2,.72,.3,1) 1.02s both;
+  box-shadow:0 0 0 1px rgba(54,184,170,.14),0 0 30px rgba(54,184,170,.22);
+}
+@keyframes csgRing{
+  0%{opacity:0;transform:scale(.3);}
+  22%{opacity:.86;transform:scale(1);}
+  100%{opacity:0;transform:scale(4.4);}
+}
+
+@media (prefers-reduced-motion:reduce){
+  [data-skin="chunsheng"] body:has(#chunHero.chun-on) #chunGate{display:none;}
+}

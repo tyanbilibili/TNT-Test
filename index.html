@@ -210,6 +210,51 @@
   <div class="ps-bg-fold"></div>
 </div>
 
+<!-- v1.10.1 四季/系列超级皮肤的入场层
+     与夏季的「开园闸门」是同一套机制：body 直属、z-index 高于 #home、
+     播放完即 display:none。各套的意象刻意区分开：
+
+       竹林幽语 · 一笔落纸   —— 笔锋自左落下，墨向右侧晕开，横竖两道笔势成「十」字
+       围炉听雪 · 推门见火   —— 门缝先透出一线暖光，再整扇推开，外层由暗逐渐适应
+       行于天穹 · 御风下沉   —— 从俯瞰云海一路俯冲到站在柱廊，落地时脚下荡开一圈光尘
+       春声先至 · 试音点火   —— 一行电平刻度自左点亮，到中点「咔」一声点火，声波扩散
+
+     为什么都做成独立遮罩层而不是改皮肤自身的元素：
+     这四套皮肤的舞台层已经把 transform 绑定在各自的呼吸/漂移动画上
+     （.zh-figure / .sh-char / .wl-house / .cs-figure 等），
+     再塞入场 transform 会互相覆盖，入场一结束呼吸就永久停掉。
+     遮罩层只负责「遮挡与揭开」，皮肤本身的层完全不动。 -->
+
+<!-- 竹林幽语 · 一笔落纸 -->
+<div id="zhulinGate" aria-hidden="true">
+  <i class="zhg-stroke h"></i>
+  <i class="zhg-stroke v"></i>
+  <i class="zhg-ink"></i>
+  <b class="zhg-mist"></b>
+</div>
+
+<!-- 围炉听雪 · 推门见火 -->
+<div id="weiluGate" aria-hidden="true">
+  <i class="wlg-door l"></i>
+  <i class="wlg-door r"></i>
+  <b class="wlg-seam"></b>
+  <b class="wlg-warm"></b>
+</div>
+
+<!-- 行于天穹之下 · 御风下沉 -->
+<div id="skyGate" aria-hidden="true">
+  <i class="skg-lift"></i>
+  <b class="skg-ring"></b>
+  <b class="skg-flare"></b>
+</div>
+
+<!-- 春声先至 · 试音点火 -->
+<div id="chunGate" aria-hidden="true">
+  <i class="csg-meters"><span></span><span></span><span></span><span></span><span></span></i>
+  <b class="csg-ignite"></b>
+  <b class="csg-ring"></b>
+</div>
+
 <!-- v1.10.0 盛夏环游 · 开园闸门
      入场的第一拍。必须是 body 的直接子元素且 z-index 高于 #home，
      否则会被首页的层叠上下文压住、根本看不见。 -->
@@ -315,8 +360,18 @@
     </div>
 
 <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.10.0</summary>
+      <summary>更新公告 · v1.10.1</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.10.1 更新 · 四套入场动画</b><br>
+        · <b>🎋 竹林幽语 · 一笔落纸</b>：笔锋自左下落下顿笔，墨色沿宣纸向右洇开，横竖两道笔势交叉成「十」字，最后雾从纸面升起把画面托出来；<br>
+        · <b>🏮 围炉听雪 · 推门见火</b>：全屏先是一片雪夜的黑，门缝先渗出一线炉火暖光，两扇门向内推开，暖光随门缝变宽而扩大，最后外层黑慢慢退去（暗适应）；<br>
+        · <b>🕊️ 行于天穹之下 · 御风下沉</b>：先看到一片厚云海，云层随视角下移而退开、放大，落地一瞬脚下荡开一圈金色光尘，光尘散去人已站在柱廊里；<br>
+        · <b>🎚️ 春声先至 · 试音点火</b>：调音台待机的冷灰，一行五段电平刻度自左向右依次点亮并停住，到中点「咔」一声琥珀色点火，声波环扩散，冷灰退去；<br>
+        · <b>遮罩式实现</b>：四套入场都是独立顶层遮罩层，不碰皮肤自身的舞台层，因此既有的呼吸、漂移、视差动画全部不受影响；<br>
+        · <b>底部信息可读性</b>：盛夏环游首页底部工具条与存档条的字号由 8.5~9.5px 提升到 11~12px；<br>
+        · <b>修正</b>：围炉判定条件与一条从未生效的卡池横幅规则（它写在不存在的 `#zlGachaSheet[data-pool]` 上）；<br>
+        · <b>验收</b>：CSS 作用域审计扩到 6 套皮肤，新增四套入场层的「出现 / 层级高于首页 / 播完让开」断言。<br>
+        <br>
         <b>v1.10.0 更新 · 盛夏环游</b><br>
         · 新增四季系列 · 夏限定超级皮肤<b>🎡 盛夏环游</b>：日光奶油 / 落日橙 / 汽水青 / 叶影绿，把「夏天」做成一座从午后一直运转到黄昏的日光游乐园，而不是海滩风景照；<br>
         · <b>环线 · 弧线 · 放射线</b>：视觉语法只有这三种，与竹林的风、围炉的静、天穹的上升光、纸上的折页彻底分开；<br>

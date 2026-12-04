@@ -1386,3 +1386,107 @@
 #zlPullStage[data-pool="zhulin"] .zl-rare-beam::before{
   background:linear-gradient(180deg,transparent,rgba(212,83,60,.9),rgba(255,232,200,.94),rgba(212,83,60,.9),transparent);
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   v1.10.1 入场 · 一笔落纸（zhulinGate）
+   水墨的入场不该是「淡入」——那太现代了。这里模拟真实的用笔过程：
+   笔锋自左下落下，一次顿笔，然后墨色沿纸向右晕开，横竖两道笔势交叉成「十」字。
+   竖笔收锋时，雾从纸面升起，整个画面才「立」起来。
+   ══════════════════════════════════════════════════════════════════ */
+#zhulinGate{display:none;}
+[data-skin="zhulin"] body:has(#zlinHero.zh-on) #zhulinGate{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:60;
+  pointer-events:none;
+  overflow:hidden;
+  background:#F3EEE0;
+  animation:zhgVeil .001s linear 2.05s forwards;
+}
+/* 纸幕整体在最后一拍淡出，把画面交还给舞台 */
+@keyframes zhgVeil{
+  to{background:transparent;}
+}
+
+/* 墨：一整块由左向右晕开的墨团。
+   ⚠️ 不能用 clip-path 揭幕 —— 那会切出一条笔直的硬边，像一块灰方块。
+   改用径向 mask：墨的边缘本身是半透的，向右扫过时保持「洇」的观感。 */
+[data-skin="zhulin"] #zhulinGate .zhg-ink{
+  position:absolute;
+  inset:-14%;
+  background:
+    radial-gradient(46% 58% at 30% 52%,rgba(23,27,29,.94) 0%,rgba(28,34,36,.86) 34%,rgba(44,51,52,.56) 62%,rgba(86,93,92,.20) 84%,transparent 100%),
+    radial-gradient(30% 40% at 62% 36%,rgba(36,43,44,.52),transparent 78%);
+  -webkit-mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 22%,transparent 62%);
+  mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 22%,transparent 62%);
+  animation:zhgInkSpread 1.6s cubic-bezier(.24,.74,.28,1) .34s both;
+}
+@keyframes zhgInkSpread{
+  0%{
+    opacity:.95;
+    -webkit-mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 6%,transparent 24%);
+    mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 6%,transparent 24%);
+  }
+  70%{opacity:.72;}
+  100%{
+    opacity:0;
+    -webkit-mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 74%,transparent 128%);
+    mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 74%,transparent 128%);
+  }
+}
+
+/* 横笔：从上往下压的粗横，落笔处有顿点 */
+[data-skin="zhulin"] #zhulinGate .zhg-stroke.h{
+  position:absolute;
+  left:0;
+  right:0;
+  top:44%;
+  height:clamp(10px,1.6vh,18px);
+  transform-origin:left center;
+  background:linear-gradient(90deg,rgba(23,27,29,.98) 0%,rgba(23,27,29,.94) 62%,rgba(23,27,29,.32) 92%,transparent 100%);
+  animation:zhgStrokeH 1.05s cubic-bezier(.55,.06,.32,1) .10s both;
+}
+@keyframes zhgStrokeH{
+  0%{transform:scaleX(0);opacity:1;}
+  72%{transform:scaleX(1.02);}
+  100%{transform:scaleX(1.06);opacity:0;}
+}
+/* 竖笔：自画面上缘垂落，收锋略细 */
+[data-skin="zhulin"] #zhulinGate .zhg-stroke.v{
+  position:absolute;
+  left:38%;
+  top:-2%;
+  bottom:-2%;
+  width:clamp(8px,1.1vw,14px);
+  transform-origin:center top;
+  background:linear-gradient(180deg,rgba(23,27,29,.97),rgba(23,27,29,.90) 68%,rgba(23,27,29,.26) 94%,transparent);
+  animation:zhgStrokeV 1.15s cubic-bezier(.5,.05,.3,1) .26s both;
+}
+@keyframes zhgStrokeV{
+  0%{transform:scaleY(0);opacity:1;}
+  70%{transform:scaleY(1.01);}
+  100%{transform:scaleY(1.04);opacity:0;}
+}
+
+/* 雾：墨散之后从纸面浮起，把画面重新「托」出来 */
+[data-skin="zhulin"] #zhulinGate .zhg-mist{
+  position:absolute;
+  left:-20%;
+  right:-20%;
+  bottom:-8%;
+  height:62%;
+  background:radial-gradient(58% 100% at 50% 100%,rgba(255,253,246,.92),rgba(250,246,236,.42) 52%,transparent 80%);
+  filter:blur(28px);
+  opacity:0;
+  animation:zhgMistRise 1.35s cubic-bezier(.22,.8,.28,1) .78s both;
+}
+@keyframes zhgMistRise{
+  0%{opacity:0;transform:translateY(24%);}
+  46%{opacity:.84;transform:translateY(0);}
+  100%{opacity:0;transform:translateY(-10%);}
+}
+
+@media (prefers-reduced-motion:reduce){
+  [data-skin="zhulin"] body:has(#zlinHero.zh-on) #zhulinGate{display:none;}
+}

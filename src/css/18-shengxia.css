@@ -1004,7 +1004,10 @@
   -webkit-backdrop-filter:blur(10px);
   box-shadow:0 6px 18px rgba(21,55,47,.08);
   color:#3C5A4E;
-  font-size:9.5px;
+  /* v1.10.1：底部信息条原来 9.5px，在 1440 宽下已经接近「看不清」，
+     整体抬到 12px，并把行高与内边距同步加大，避免显得拥挤。 */
+  font-size:12px;
+  line-height:1.5;
 }
 [data-skin="shengxia"] .home-foot .sk-open-btn{
   display:inline-flex;
@@ -1015,7 +1018,7 @@
   border-radius:0;
   background:none;
   color:#15372F;
-  font-size:10px;
+  font-size:12px;
   box-shadow:none;
 }
 [data-skin="shengxia"] .home-foot .skb-cur{color:var(--accent);}
@@ -1032,8 +1035,9 @@
   letter-spacing:.13em;
 }
 [data-skin="shengxia"] .home-foot #seedInput{
-  width:78px;
+  width:88px;
   padding:2px 1px;
+  font-size:12px;
   border:0;
   border-bottom:1px solid rgba(21,55,47,.26);
   border-radius:0;
@@ -1051,7 +1055,7 @@
   border-radius:0;
   background:none;
   color:#5A7568;
-  font-size:9.5px;
+  font-size:11.5px;
   box-shadow:none;
 }
 [data-skin="shengxia"] .home-foot .seed-btn:hover,
@@ -1081,10 +1085,11 @@
   padding:4px 0!important;
   border:0!important;
   background:none!important;
-  color:rgba(21,55,47,.52);
+  color:rgba(21,55,47,.60);
   font-family:var(--mono);
-  font-size:8.5px;
-  letter-spacing:.16em;
+  /* v1.10.1：8.5px 太小，抬到 11px 并压深颜色 */
+  font-size:11px;
+  letter-spacing:.14em;
 }
 [data-skin="shengxia"] .fold summary:hover{color:var(--accent);}
 /* 存档盒：默认是一整块毛玻璃卡片，压在游乐园画面上会挡景。
@@ -1097,25 +1102,30 @@
   justify-self:stretch;
   width:auto;
   margin:0;
-  padding:0 2px;
+  /* 字号抬到 11px 之后，这行字会压在左下角的人物立绘上；
+     给一层极淡的奶油底衬 + 内边距，保证读得清又不抢画面。 */
+  padding:4px 10px;
   border:0;
-  background:none;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
+  border-radius:9px;
+  background:rgba(255,252,242,.74);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
   box-shadow:none;
-  color:rgba(21,55,47,.62);
-  font-size:8.5px;
+  color:rgba(21,55,47,.74);
+  /* v1.10.1：存档条同样过小，抬到 11px 并加行距 */
+  font-size:11px;
+  line-height:1.55;
 }
 [data-skin="shengxia"] .save-grid{
   display:flex;
   flex-wrap:wrap;
   justify-content:flex-start;
-  gap:3px 12px;
+  gap:4px 14px;
 }
 [data-skin="shengxia"] .save-grid span,
 [data-skin="shengxia"] .save-grid > div{
-  font-size:8.5px;
-  color:rgba(21,55,47,.62);
+  font-size:11px;
+  color:rgba(21,55,47,.70);
   gap:5px;
 }
 [data-skin="shengxia"] .save-grid b{
@@ -1462,7 +1472,10 @@
   [data-skin="shengxia"] .mode-ico{width:32px;height:32px;font-size:16px;}
   [data-skin="shengxia"] .mode-name{font-size:16px;}
   [data-skin="shengxia"] .mode-card{padding:11px 14px 10px 14px;}
-  [data-skin="shengxia"] .home-foot{font-size:9px;gap:6px 12px;}
+  [data-skin="shengxia"] .home-foot{font-size:11px;gap:7px 12px;}
+  [data-skin="shengxia"] .home-foot .sk-open-btn,
+  [data-skin="shengxia"] .home-foot .btn.ghost,
+  [data-skin="shengxia"] .home-foot #seedInput{font-size:11px;}
   [data-skin="shengxia"] #shengxiaHero .sx-wheel{
     width:min(66vw,240px);
     height:min(66vw,240px);

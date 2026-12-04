@@ -494,6 +494,60 @@ async function run() {
     });
     await page.setViewportSize({ width: 1440, height: 900 });
 
+    /* ══════ v1.10.1 四套旧皮肤的入场层 ══════
+       只验证「遮罩层按皮肤正确出现、层级高于首页、播完让开」，
+       具体视觉差异由截图与抽帧确认。 */
+    const introCases = [
+      { skin: 'zhulin',    gate: 'zhulinGate', hero: 'zlinHero', cls: 'zh-on' },
+      { skin: 'weilu',     gate: 'weiluGate',  hero: null,       cls: '' },
+      { skin: 'skyland',   gate: 'skyGate',    hero: 'skyHero',  cls: 'hero-on' },
+      { skin: 'chunsheng', gate: 'chunGate',   hero: 'chunHero', cls: 'chun-on' },
+    ];
+    const introReport = [];
+    for (const item of introCases) {
+      await page.evaluate(({ skin, hero, cls }) => {
+        document.getElementById('home').style.display = 'block';
+        ['zlinHero', 'skyHero', 'chunHero', 'paperHero', 'shengxiaHero'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.remove('zh-on', 'hero-on', 'chun-on', 'paper-on', 'sx-on');
+        });
+        window.__TNT.applySkin(skin);
+        if (hero) document.getElementById(hero)?.classList.add(cls);
+      }, item);
+      await page.waitForTimeout(120);
+
+      const during = await page.evaluate(({ gate }) => {
+        const el = document.getElementById(gate);
+        if (!el) return { missing: true };
+        const cs = getComputedStyle(el);
+        return {
+          missing: false,
+          display: cs.display,
+          zIndex: Number(cs.zIndex) || 0,
+          pointerEvents: cs.pointerEvents,
+        };
+      }, item);
+      assert(!during.missing, `缺少入场层 #${item.gate}`);
+      assert(during.display !== 'none', `${item.skin} 入场层未出现`);
+      assert(during.zIndex > 5, `${item.skin} 入场层层级低于首页: ${during.zIndex}`);
+      assert(during.pointerEvents === 'none', `${item.skin} 入场层拦截了指针事件`);
+
+      /* 播完之后必须让开，不能一直盖着舞台 */
+      await page.waitForTimeout(2600);
+      const after = await page.evaluate(({ gate }) => {
+        const cs = getComputedStyle(document.getElementById(gate));
+        return { bg: cs.backgroundColor, opacity: cs.opacity };
+      }, item);
+      /* 任一 rgba 且 alpha 为 0 都算已让开 —— 竹林的底色是奶油色，
+         不能只认 rgba(0,0,0,0)。 */
+      const m = /rgba?\(([^)]+)\)/.exec(after.bg);
+      const alpha = m ? Number(m[1].split(',')[3] ?? 1) : (after.bg === 'transparent' ? 0 : 1);
+      const transparent = alpha === 0;
+      assert(transparent || Number(after.opacity) === 0,
+        `${item.skin} 入场层播完未让开: bg=${after.bg} opacity=${after.opacity}`);
+      introReport.push({ skin: item.skin, zIndex: during.zIndex, after: after.bg });
+    }
+
     const regressionFailures = [];
     for (const skin of EXPECTED_SKINS) {
       await page.evaluate(id => {
@@ -517,22 +571,42 @@ async function run() {
     assert(pageErrors.length === 0, `页面脚本报错: ${pageErrors.join(' | ')}`);
     assert(failedResponses.length === 0, `资源加载失败: ${failedResponses.join(' | ')}`);
 
+    /* 竹林与围炉是 v1.6.x 时期的产物：它们的舞台层用的是「专属类前缀」
+       （.zh-* / .zl-* / .wl-*）而不是 [data-skin] 作用域。
+       这些前缀在整个项目里只被这两套皮肤使用（全库唯一），
+       因此审计时把它们与 #id 白名单同等对待 —— 记录在案，而不是假装不存在。 */
     const scopeChecks = [
-      { file: '16-chunsheng.css', skin: 'chunsheng', ids: ['#chunBg', '#chunHero'] },
-      { file: '17-paperstage.css', skin: 'paperstage', ids: ['#paperBg', '#paperHero'] },
-      { file: '18-shengxia.css', skin: 'shengxia', ids: ['#shengxiaBg', '#shengxiaHero', '#shengxiaGate'] },
+      { file: '12-zhulin.css', skin: 'zhulin', ids: ['#zlinBg', '#zlinHero', '#zhulinGate'],
+        prefixes: ['.zh-', '.zl-'] },
+      { file: '14-weilu.css', skin: 'weilu', ids: ['#weiluBg', '#weiluGate'],
+        prefixes: ['.wl-'] },
+      { file: '15-skyland.css', skin: 'skyland', ids: ['#skyBg', '#skyHero', '#skyGate'],
+        prefixes: [] },
+      { file: '16-chunsheng.css', skin: 'chunsheng', ids: ['#chunBg', '#chunHero', '#chunGate'],
+        prefixes: [] },
+      { file: '17-paperstage.css', skin: 'paperstage', ids: ['#paperBg', '#paperHero'],
+        prefixes: [] },
+      { file: '18-shengxia.css', skin: 'shengxia', ids: ['#shengxiaBg', '#shengxiaHero', '#shengxiaGate'],
+        prefixes: [] },
     ];
     for (const check of scopeChecks) {
       const cssPath = path.join(ROOT, 'src', 'css', check.file);
       assert(fs.existsSync(cssPath), `缺少 src/css/${check.file}`);
       const css = fs.readFileSync(cssPath, 'utf8');
-      const outsideScope = [...css.matchAll(/^\s*([^\n{}@/][^\n{}]*)\{/gm)]
+      /* 先剥掉注释再审计：注释里会出现「#zlinHero{display:none;} 是对照」这类句子，
+         不剥掉会被误判成一条越界规则（15-skyland.css 里就有一处）。 */
+      const cssBody = css.replace(/\/\*[\s\S]*?\*\//g, '');
+      const outsideScope = [...cssBody.matchAll(/^\s*([^\n{}@/][^\n{}]*)\{/gm)]
         .flatMap(match => match[1].split(',').map(selector => selector.trim()))
         .filter(Boolean)
         .filter(selector => !selector.startsWith('from') && !selector.startsWith('to') && !/^\d+%/.test(selector))
         .filter(selector => !selector.includes(`[data-skin="${check.skin}"]`)
           && !check.ids.some(id => selector.startsWith(id))
-          && !selector.startsWith(`#zlPullStage[data-pool="${check.skin}"]`));
+          && !check.prefixes.some(prefix => selector.startsWith(prefix))
+          /* 皮肤商店里的卡片角标：选择器本身已用 data-skin-card 指明是哪套皮肤 */
+          && !selector.startsWith(`.sk-card[data-skin-card="${check.skin}"]`)
+          && !selector.startsWith(`#zlPullStage[data-pool="${check.skin}"]`)
+          && !selector.startsWith(`#zlGachaSheet:has(.gp-tab[data-pool="${check.skin}"].on)`));
       assert(outsideScope.length === 0,
         `${check.skin} CSS 越界规则: ${outsideScope.slice(0, 8).join(' | ')}`);
     }
@@ -564,6 +638,7 @@ async function run() {
       paper: paperBeforeMove,
       paperAfterMove,
       stageGlow: [stageGlowBefore, stageGlowAfter],
+      intro: introReport,
       paperPool,
       screenshots: [
         path.join(artifactDir, 'home-desktop.png'),
