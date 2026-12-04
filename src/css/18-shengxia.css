@@ -117,6 +117,11 @@
    指针视差与呼吸效果就再也不会生效了（这是最容易踩的坑）。 */
 
 #shengxiaGate{display:none;}
+/* v1.10.2：入场播完后整层撤掉（见 ui/skin-gates.js），与其余四套一致 */
+[data-skin="shengxia"] #shengxiaGate[data-intro-done]{
+  display:none!important;
+  animation:none!important;
+}
 
 [data-skin="shengxia"] body:has(#shengxiaHero.sx-on) #shengxiaGate{
   display:block;

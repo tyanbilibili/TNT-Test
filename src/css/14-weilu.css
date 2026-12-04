@@ -1345,9 +1345,16 @@
   animation:wlgAdapt 1.15s ease-out 1.05s forwards;
 }
 @keyframes wlgAdapt{
-  0%{background:rgba(8,15,22,.96);}
-  60%{background:rgba(8,15,22,.46);}
-  100%{background:transparent;}
+  0%{background:rgba(8,15,22,.96);opacity:1;}
+  60%{background:rgba(8,15,22,.46);opacity:1;}
+  /* 同春声：退场要让整层不可见（opacity 为准，visibility 兜底） */
+  100%{background:transparent;opacity:0;visibility:hidden;}
+}
+
+/* v1.10.2：入场播完后整层撤掉（见 ui/skin-gates.js） */
+[data-skin="weilu"] #weiluGate[data-intro-done]{
+  display:none!important;
+  animation:none!important;
 }
 
 /* 两扇门：木色压到接近黑，只留一点点轮廓光 */

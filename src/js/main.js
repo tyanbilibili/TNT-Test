@@ -26,6 +26,7 @@ import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui
 import { initSparks, toast } from './ui/fx.js';
 import { initPaperStage } from './ui/paperstage.js';
 import { initSummerStage } from './ui/shengxia.js';
+import { markIntroDone, resetAllGates } from './ui/skin-gates.js';
 import { showTutorial, closeTutorial, tutNext, tutPrev } from './ui/tutorial.js';
 import { openGacha, openZlGacha, paintSkinAssets } from './game/gacha.js';
 import { HERO_IMG, HERO_BG, SKIN_IMG } from './data/assets.js';
@@ -65,6 +66,10 @@ paintSkinAssets('chunsheng');
 paintSkinAssets('paperstage');
 paintSkinAssets('shengxia');
 onSkinApplied((id) => paintSkinAssets(id));
+/* v1.10.2：入场遮罩层的生命周期。
+   皮肤切换时重新计时，播完即由 CSS 依据 data-intro-done 彻底 display:none。
+   不依赖动画终态 —— 春声的电平条曾因 fill-mode:both 停在亮态而残留在首页。 */
+onSkinApplied((id) => markIntroDone(id));
 /* 超级皮肤首页舞台：换肤到某套且正停在首页时挂上，换走或进游戏时摘掉。
    v1.8.0：竹林 / 晴空 / 春季共用同一套判定。 */
 const HERO_BY_SKIN = {
@@ -123,6 +128,7 @@ if (gachaBtn) gachaBtn.onclick = openZlGacha;
 initTheme();
 initPaperStage();
 initSummerStage();
+resetAllGates();
 setDifficulty('标准');
 renderHome();
 syncZlinStage();

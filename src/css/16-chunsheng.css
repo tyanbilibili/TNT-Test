@@ -1520,15 +1520,31 @@
   /* 待机冷灰：比春季最终的晨雾灰更冷、更暗一点，形成「上电前后」的差别 */
   background:
     linear-gradient(180deg,rgba(206,214,212,.99),rgba(190,201,198,.99) 52%,rgba(176,189,186,.99));
-  /* v1.10.1：退场时间从 1.86s 延到 2.05s，
-     让五段电平（最后一段 .74s 起、约 1.8s 停稳）有一小段「全部点亮」的静止可读时间。 */
+  /* v1.10.2：整层在 2.05s 之后真正隐藏（visibility:hidden），而不是只把背景变透明。
+     ⚠️ 原来只做 to{background:transparent}，但电平条 / 点火 / 声波环都用
+     animation-fill-mode:both 停在亮态，父层背景一透明，那排青色竖条就直接
+     留在首页上了（用户实测截图）。遮罩层退场必须是「整层不可见」，
+     不能只处理它自己的背景。 */
   animation:csgPowerUp .001s linear 2.05s forwards;
 }
+/* 用 opacity 退场（连续属性，必然生效），并同时补 visibility。
+   ⚠️ 只写 visibility:hidden 实测在 Chrome 里没有落到终态，
+   所以以 opacity:0 为准、visibility 作为冗余保险。 */
 @keyframes csgPowerUp{
-  to{background:transparent;}
+  0%{opacity:1;visibility:visible;background:linear-gradient(180deg,rgba(206,214,212,.99),rgba(190,201,198,.99) 52%,rgba(176,189,186,.99));}
+  99.9%{opacity:1;visibility:visible;}
+  100%{opacity:0;visibility:hidden;background:transparent;}
 }
 
 /* 电平刻度：五段，自左依次跳起后回落 */
+/* v1.10.2：入场播完后由 JS 打上 data-intro-done，这里直接撤掉整层。
+   比依赖动画终态可靠 —— 电平条等子元素用 fill-mode:both 停在亮态，
+   光让父层变透明会把它们留在首页上（用户实测截图）。 */
+[data-skin="chunsheng"] #chunGate[data-intro-done]{
+  display:none!important;
+  animation:none!important;
+}
+
 [data-skin="chunsheng"] #chunGate .csg-meters{
   position:absolute;
   left:7%;

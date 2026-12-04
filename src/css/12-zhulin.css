@@ -1404,9 +1404,20 @@
   background:#F3EEE0;
   animation:zhgVeil .001s linear 2.05s forwards;
 }
-/* 纸幕整体在最后一拍淡出，把画面交还给舞台 */
+/* 纸幕整体在最后一拍退场。
+   这里用 visibility:hidden 而不是只把背景变透明 ——
+   遮罩层退场必须是「整层不可见」，否则任何 fill-mode:both 停在亮态的子元素
+   都会留在首页上（春声的电平条就踩过这个坑）。 */
 @keyframes zhgVeil{
-  to{background:transparent;}
+  0%{opacity:1;visibility:visible;background:#F3EEE0;}
+  99.9%{opacity:1;visibility:visible;}
+  100%{opacity:0;visibility:hidden;background:transparent;}
+}
+
+/* v1.10.2：入场播完后整层撤掉（见 ui/skin-gates.js） */
+[data-skin="zhulin"] #zhulinGate[data-intro-done]{
+  display:none!important;
+  animation:none!important;
 }
 
 /* 墨：一整块由左向右晕开的墨团。

@@ -497,10 +497,10 @@ async function run() {
     /* ══════ v1.10.1 四套旧皮肤的入场层 ══════
        只验证「遮罩层按皮肤正确出现、层级高于首页、播完让开」，
        具体视觉差异由截图与抽帧确认。 */
+    /* v1.10.2：天穹的「御风下沉」入场已按用户要求整体移除，不再列入断言。 */
     const introCases = [
       { skin: 'zhulin',    gate: 'zhulinGate', hero: 'zlinHero', cls: 'zh-on' },
       { skin: 'weilu',     gate: 'weiluGate',  hero: null,       cls: '' },
-      { skin: 'skyland',   gate: 'skyGate',    hero: 'skyHero',  cls: 'hero-on' },
       { skin: 'chunsheng', gate: 'chunGate',   hero: 'chunHero', cls: 'chun-on' },
     ];
     const introReport = [];
@@ -532,20 +532,28 @@ async function run() {
       assert(during.zIndex > 5, `${item.skin} 入场层层级低于首页: ${during.zIndex}`);
       assert(during.pointerEvents === 'none', `${item.skin} 入场层拦截了指针事件`);
 
-      /* 播完之后必须让开，不能一直盖着舞台 */
+      /* 播完之后必须整层不可见。
+         ⚠️ 只判断「背景是否透明」不够 —— 春声的电平条用 fill-mode:both
+         停在亮态，背景一透明那排竖条就留在首页上了。所以这里同时检查
+         visibility / opacity / display 与子元素是否真的被隐藏。 */
       await page.waitForTimeout(2600);
       const after = await page.evaluate(({ gate }) => {
-        const cs = getComputedStyle(document.getElementById(gate));
-        return { bg: cs.backgroundColor, opacity: cs.opacity };
+        const el = document.getElementById(gate);
+        const cs = getComputedStyle(el);
+        return {
+          visibility: cs.visibility,
+          opacity: Number(cs.opacity),
+          display: cs.display,
+          hidden: el.checkVisibility ? el.checkVisibility({ checkVisibilityCSS: true }) : null,
+        };
       }, item);
-      /* 任一 rgba 且 alpha 为 0 都算已让开 —— 竹林的底色是奶油色，
-         不能只认 rgba(0,0,0,0)。 */
-      const m = /rgba?\(([^)]+)\)/.exec(after.bg);
-      const alpha = m ? Number(m[1].split(',')[3] ?? 1) : (after.bg === 'transparent' ? 0 : 1);
-      const transparent = alpha === 0;
-      assert(transparent || Number(after.opacity) === 0,
-        `${item.skin} 入场层播完未让开: bg=${after.bg} opacity=${after.opacity}`);
-      introReport.push({ skin: item.skin, zIndex: during.zIndex, after: after.bg });
+      const invisible = after.display === 'none'
+        || after.visibility === 'hidden'
+        || after.opacity === 0
+        || after.hidden === false;
+      assert(invisible,
+        `${item.skin} 入场层播完仍残留在首页: ${JSON.stringify(after)}`);
+      introReport.push({ skin: item.skin, zIndex: during.zIndex, after });
     }
 
     const regressionFailures = [];
@@ -580,7 +588,7 @@ async function run() {
         prefixes: ['.zh-', '.zl-'] },
       { file: '14-weilu.css', skin: 'weilu', ids: ['#weiluBg', '#weiluGate'],
         prefixes: ['.wl-'] },
-      { file: '15-skyland.css', skin: 'skyland', ids: ['#skyBg', '#skyHero', '#skyGate'],
+      { file: '15-skyland.css', skin: 'skyland', ids: ['#skyBg', '#skyHero'],
         prefixes: [] },
       { file: '16-chunsheng.css', skin: 'chunsheng', ids: ['#chunBg', '#chunHero', '#chunGate'],
         prefixes: [] },
@@ -599,7 +607,8 @@ async function run() {
       const outsideScope = [...cssBody.matchAll(/^\s*([^\n{}@/][^\n{}]*)\{/gm)]
         .flatMap(match => match[1].split(',').map(selector => selector.trim()))
         .filter(Boolean)
-        .filter(selector => !selector.startsWith('from') && !selector.startsWith('to') && !/^\d+%/.test(selector))
+        /* 关键帧的百分比也可能带小数（99.9%），所以用 \d+(\.\d+)?% 而不是 \d+% */
+        .filter(selector => !selector.startsWith('from') && !selector.startsWith('to') && !/^\d+(\.\d+)?%/.test(selector))
         .filter(selector => !selector.includes(`[data-skin="${check.skin}"]`)
           && !check.ids.some(id => selector.startsWith(id))
           && !check.prefixes.some(prefix => selector.startsWith(prefix))
