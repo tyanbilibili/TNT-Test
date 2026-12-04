@@ -235,7 +235,7 @@ async function run() {
       document.getElementById('home').style.display = '';
       window.__TNT.applySkin('paperstage');
     });
-    await page.waitForTimeout(1400);
+    await page.waitForTimeout(2850);
     const paperBeforeMove = await page.evaluate(() => ({
       skin: document.documentElement.dataset.skin,
       tone: document.documentElement.dataset.tone,
@@ -245,6 +245,7 @@ async function run() {
       layers: document.querySelectorAll('#paperHero .ps-layer').length,
       animatedLayers: [...document.querySelectorAll('#paperHero .ps-layer')]
         .filter(node => getComputedStyle(node).animationName !== 'none').length,
+      coverDuration: getComputedStyle(document.querySelector('#paperHero .ps-cover')).animationDuration,
       backTransform: getComputedStyle(document.querySelector('#paperHero .ps-backdrop')).transform,
       px: getComputedStyle(document.documentElement).getPropertyValue('--ps-px').trim(),
       cardNames: [...document.querySelectorAll('#modeGrid > .mode-card > .mode-name')]
@@ -257,6 +258,8 @@ async function run() {
     assert(paperBeforeMove.heroStageImage.includes('hero_hall.webp'), '纸上剧场首页误用了游戏内背景');
     assert(paperBeforeMove.layers >= 6, `纸上剧场折页层级不足，实际 ${paperBeforeMove.layers}`);
     assert(paperBeforeMove.animatedLayers >= 6, '纸上剧场折页入场动画未生效');
+    assert(paperBeforeMove.coverDuration === '2.44s',
+      `红色书封应放慢到 2.44s，实际 ${paperBeforeMove.coverDuration}`);
     assert(paperBeforeMove.cardNames.length === 3, '纸上剧场模式卡结构被破坏');
 
     await page.mouse.move(260, 680);

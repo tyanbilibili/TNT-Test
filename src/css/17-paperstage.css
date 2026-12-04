@@ -492,7 +492,7 @@
   box-shadow:inset -18px 0 30px rgba(26,7,10,.28);
   transform-origin:left center;
   backface-visibility:hidden;
-  animation:psCoverOpen 1.22s .06s cubic-bezier(.24,.82,.24,1) both;
+  animation:psCoverOpen 2.44s .06s cubic-bezier(.24,.82,.24,1) both;
   pointer-events:none;
 }
 [data-skin="paperstage"] #paperHero .ps-cover::before,
