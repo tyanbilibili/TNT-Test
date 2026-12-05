@@ -161,23 +161,27 @@
   0%{transform:translate3d(0,0,0) rotate(0);}
   100%{transform:translate3d(0,-118%,0) rotate(24deg);opacity:0;}
 }
-/* -28° 斜线：1.15s 从左下划到右上，纯黑背景上一道白刃 */
+/* -28° 斜线：1.15s 从左下划到右上，必须精确穿过中央红方。
+   修正批注：原 translate(-8%,-8%) 把线抬高约 8% 画幅（红方中心），
+   线从红方上缘擦过。改为 margin 把元素中心对齐屏幕中心、绕中心旋转，
+   线严格过中心。 */
 [data-skin="poster"] #posterGate .po-g-slash{
   position:absolute;
   left:50%;top:50%;
   width:160%;
   height:5px;
+  margin-left:-80%;
   margin-top:-2.5px;
   background:#F4F1EA;
   box-shadow:0 0 22px rgba(244,241,234,.8);
-  transform-origin:0 50%;
-  transform:translate(-8%,-8%) rotate(-28deg) scaleX(0);
+  transform-origin:50% 50%;
+  transform:rotate(-28deg) scaleX(0);
   animation:poGSlash .4s 1.15s cubic-bezier(.3,0,.2,1) forwards;
 }
 @keyframes poGSlash{
-  0%{transform:translate(-8%,-8%) rotate(-28deg) scaleX(0);}
-  70%{transform:translate(-8%,-8%) rotate(-28deg) scaleX(1);opacity:1;}
-  100%{transform:translate(-8%,-8%) rotate(-28deg) scaleX(1);opacity:0;}
+  0%{transform:rotate(-28deg) scaleX(0);}
+  70%{transform:rotate(-28deg) scaleX(1);opacity:1;}
+  100%{transform:rotate(-28deg) scaleX(1);opacity:0;}
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -466,17 +470,8 @@
   padding:clamp(24px,3.8vh,46px) clamp(26px,4.2vw,66px) clamp(10px,1.8vh,20px);
   animation:poUiIn .9s 1.15s cubic-bezier(.2,.9,.2,1) both;
 }
-/* 左栏整列黑底（印刷版面的「墨地」）：::before 占第 1 列全部行。
-   ⚠️ 共享 04-home.css 给 .home-inner 设了 align-items:center，
-   没内容的伪元素会按 center 收缩成高度 0 —— 必须显式 align-self:stretch。 */
-[data-skin="poster"] .home-inner::before{
-  content:'';
-  grid-column:1;
-  grid-row:1 / -1;
-  align-self:stretch;
-  background:#17171A;
-  box-shadow:inset -6px 0 0 rgba(226,49,39,.85);
-}
+/* 用户反馈修正：左栏整块墨地整体移除（压住模式卡、与纸底招贴不搭）。
+   标题组恢复纸底配色，层级关系回归「内容都在纸面上」。 */
 @keyframes poUiIn{
   0%{opacity:0;transform:translate3d(0,14px,0);}
   100%{opacity:1;transform:none;}
@@ -497,7 +492,8 @@
   transform:none;
   background:none;
   filter:none;
-  color:rgba(244,241,234,.62);
+  /* 纸底上必须压深：原 rgba(244,241,234,.62) 反白字只在墨地上可读 */
+  color:#7A5A22;
   font-family:var(--mono);
   font-size:9px;
   font-weight:700;
@@ -511,17 +507,24 @@
   font-weight:900;
   letter-spacing:.03em;
   line-height:1.04;
-  color:#F4F1EA;
-  filter:drop-shadow(3px 0 0 rgba(226,49,39,.6)) drop-shadow(-3px 0 0 rgba(31,79,216,.5));
+  color:#17171A;
+  /* 共享层 .htitle 是 color:transparent + text-fill:transparent、由 ::before
+     渐变着色（首版只改 color 导致标题隐形）——这里必须同时重置
+     text-fill 并让 ::before 不再承载，标题才实体可见。 */
+  -webkit-text-fill-color:#17171A;
+  /* 纸底上的套色错位：红蓝双影延续印刷主题，深字压得住 */
+  filter:drop-shadow(3px 0 0 rgba(226,49,39,.55)) drop-shadow(-3px 0 0 rgba(31,79,216,.45));
 }
-/* 黑底上禁用共享层的渐变字承载（三原色分段在纯色描边里更好读） */
+/* 禁用共享层的渐变字承载（标题已由本层 filter 提供套色），并确保 ::before 不回白 */
 [data-skin="poster"] .htitle::before{
-  background-size:100% 100%;
+  background:none;
+  -webkit-background-clip:border-box;
+  background-clip:border-box;
   animation:none;
 }
 [data-skin="poster"] .hsub{
   margin-top:12px;
-  color:#F5C518;
+  color:#3A3A40;
   font-size:clamp(9px,1.02vw,12.5px);
   letter-spacing:.50em;
   text-indent:.50em;
@@ -544,8 +547,8 @@
   max-width:none;
   margin-top:clamp(12px,2vh,22px);
   padding:7px 0 7px clamp(10px,1.4vw,22px);
-  border-top:2px solid rgba(244,241,234,.34);
-  border-bottom:2px solid rgba(244,241,234,.22);
+  border-top:2px solid rgba(23,23,26,.42);
+  border-bottom:2px solid rgba(23,23,26,.26);
 }
 [data-skin="poster"] .idol-pill{
   display:inline-flex;
@@ -555,7 +558,7 @@
   border:0;
   border-radius:0;
   background:none;
-  color:rgba(244,241,234,.9);
+  color:#2A211A;
   font-size:10px;
   font-weight:700;
   letter-spacing:.08em;
@@ -563,11 +566,11 @@
   animation:none;
 }
 [data-skin="poster"] .idol-pill + .idol-pill{
-  border-left:2px solid rgba(244,241,234,.3);
+  border-left:2px solid rgba(23,23,26,.34);
 }
 [data-skin="poster"] .idol-pill:hover{
   transform:translateY(-2px);
-  color:#F5C518;
+  color:#E23127;
 }
 [data-skin="poster"] .idol-pill .dot{
   width:14px;height:14px;
@@ -910,12 +913,12 @@
   padding:4px 0!important;
   border:0!important;
   background:none!important;
-  color:rgba(244,241,234,.7);
+  color:#6B675E;
   font-family:var(--mono);
   font-size:11px;
   letter-spacing:.14em;
 }
-[data-skin="poster"] .fold summary:hover{color:#F5C518;}
+[data-skin="poster"] .fold summary:hover{color:#E23127;}
 [data-skin="poster"] #saveBox,
 [data-skin="poster"] .save-box{
   grid-column:1 / -1;
@@ -1297,8 +1300,7 @@
     grid-template-rows:auto auto auto auto auto auto auto;
     padding:clamp(22px,3.4vh,34px) clamp(18px,5vw,32px) clamp(10px,2vh,18px);
   }
-  /* 单列时 ::before 铺满第 1 列 = 整页墨地（海报黑底版），
-     既有的反白字与纸白面板在黑底上同样成立 */
+  /* 单列布局直接落在纸底上，各区块自带描边/硬投影分界 */
   [data-skin="poster"] .htitle-wrap,
   [data-skin="poster"] .idol-strip,
   [data-skin="poster"] .mode-grid,
@@ -1345,7 +1347,8 @@
   [data-skin="poster"] #posterHero .po-title{
     font-size:clamp(22px,7vw,32px);
     top:14%;
-    color:#F4F1EA;
+    /* 单列也无墨地，反白字与桌面统一为炭黑 */
+    color:#17171A;
     text-shadow:2px 0 0 rgba(226,49,39,.6),-2px 0 0 rgba(31,79,216,.5);
   }
   [data-skin="poster"] #posterHero .po-season{
