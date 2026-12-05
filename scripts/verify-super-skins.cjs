@@ -10,6 +10,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const EXPECTED_SKINS = [
   'neon', 'cream', 'sakura', 'ocean', 'autumn', 'cyber', 'guofeng',
   'zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen',
+  'poster',
 ];
 
 const MIME = {
@@ -185,12 +186,12 @@ async function run() {
       `竖屏粒子画布分辨率未降档: ${JSON.stringify(portraitParticles)}`);
     assert(portraitParticles.visibleRings === 1,
       `竖屏 CSS 声波应只保留 1 圈，实际 ${portraitParticles.visibleRings}`);
-    assert(portraitParticles.superSkinIds.length === 7,
-      `超级皮肤标记数量应为 7，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
+    assert(portraitParticles.superSkinIds.length === 8,
+      `超级皮肤标记数量应为 8，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
     assert(portraitParticles.shengxiaIsSuper === true, 'shengxia 未标记为超级皮肤');
 
     const portraitRatios = {};
-    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen']) {
+    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen', 'poster']) {
       await page.evaluate(skinId => window.__TNT.applySkin(skinId), id);
       await page.waitForTimeout(120);
       portraitRatios[id] = await page.evaluate(() => {
@@ -214,7 +215,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(pool.tabCount === 7, `卡池数量应为 7，实际 ${pool.tabCount}`);
+    assert(pool.tabCount === 8, `卡池数量应为 8，实际 ${pool.tabCount}`);
     assert(pool.activeTab === 'chunsheng', `初声卡池未选中，实际 ${pool.activeTab}`);
     assert(pool.banner.replace(/\s+/g, '').includes('春声先至'), `春季卡池横幅缺失，实际“${pool.banner}”`);
     assert(pool.bannerImage.includes('/chunsheng/'), '初声卡池未使用春季专属素材');
@@ -323,7 +324,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(paperPool.tabCount === 7, `卡池数量应为 7，实际 ${paperPool.tabCount}`);
+    assert(paperPool.tabCount === 8, `卡池数量应为 8，实际 ${paperPool.tabCount}`);
     assert(paperPool.activeTab === 'paperstage', `纸境卡池未选中，实际 ${paperPool.activeTab}`);
     assert(paperPool.banner.replace(/\s+/g, '').includes('纸上剧场'),
       `纸上剧场卡池横幅缺失，实际“${paperPool.banner}”`);
@@ -454,7 +455,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(summerPool.tabCount === 7, `卡池数量应为 7，实际 ${summerPool.tabCount}`);
+    assert(summerPool.tabCount === 8, `卡池数量应为 8，实际 ${summerPool.tabCount}`);
     assert(summerPool.activeTab === 'shengxia', `晴日卡池未选中，实际 ${summerPool.activeTab}`);
     assert(summerPool.banner.replace(/\s+/g, '').includes('盛夏环游'),
       `夏季卡池横幅缺失，实际“${summerPool.banner}”`);
@@ -597,7 +598,7 @@ async function run() {
       zhulinSub: document.querySelector('#zlGachaSheet .gp-tab[data-pool="zhulin"] .gp-tab-sub')?.textContent.trim() || '',
       autumnSub: document.querySelector('#zlGachaSheet .gp-tab[data-pool="qiufen"] .gp-tab-sub')?.textContent.trim() || '',
     }));
-    assert(autumnPool.tabCount === 7, `卡池数量应为 7，实际 ${autumnPool.tabCount}`);
+    assert(autumnPool.tabCount === 8, `卡池数量应为 8，实际 ${autumnPool.tabCount}`);
     assert(autumnPool.activeTab === 'qiufen', `更点卡池未选中，实际 ${autumnPool.activeTab}`);
     assert(autumnPool.banner.replace(/\s+/g, '').includes('钟鸣秋分'),
       `秋分卡池横幅缺失，实际“${autumnPool.banner}”`);
@@ -640,6 +641,130 @@ async function run() {
     });
     await page.setViewportSize({ width: 1440, height: 900 });
 
+    /* ══════ v1.12.0 构成宣言 ══════ */
+    await page.evaluate(() => {
+      document.getElementById('home').style.display = 'block';
+      document.getElementById('game').style.display = 'none';
+      document.getElementById('zlGachaOverlay')?.classList.remove('show');
+      window.__TNT.applySkin('poster');
+    });
+    await page.waitForTimeout(3200);   // 等入场（2.55s）播完并撤层
+    await page.mouse.move(6, 6);
+    await page.waitForTimeout(220);
+    const manifest = await page.evaluate(() => {
+      const hero = document.getElementById('posterHero');
+      const sheet = document.getElementById('poSheet');
+      const styles = getComputedStyle(document.querySelector('#modeGrid > .mode-card'));
+      return {
+        skin: document.documentElement.dataset.skin,
+        tone: document.documentElement.dataset.tone,
+        heroDisplay: getComputedStyle(hero).display,
+        heroOn: hero.classList.contains('po-on'),
+        heroStageImage: sheet?.style.backgroundImage || '',
+        sloganImage: document.getElementById('poSlogan')?.style.backgroundImage || '',
+        shapesImage: document.getElementById('poShapes')?.style.backgroundImage || '',
+        matrixImage: document.getElementById('poMatrix')?.style.backgroundImage || '',
+        diagonalsImage: document.getElementById('poDiagonals')?.style.backgroundImage || '',
+        figureRemoved: !document.getElementById('poFigure'),
+        /* 全库第一套全直角：圆角必须为 0 */
+        cardRadius: styles.borderRadius,
+        cardClip: styles.clipPath,
+        gateDisplay: getComputedStyle(document.getElementById('posterGate')).display,
+        cardNames: [...document.querySelectorAll('#modeGrid > .mode-card > .mode-name')]
+          .map(el => el.textContent.trim()),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    assert(manifest.skin === 'poster', `未切换到 poster，实际 ${manifest.skin}`);
+    assert(manifest.tone === 'print',
+      `构成皮肤应使用独立 print 色调，实际 ${manifest.tone}`);
+    assert(manifest.heroDisplay !== 'none' && manifest.heroOn, '构成宣言首页舞台未显示');
+    assert(manifest.heroStageImage.includes('hero_hall.webp'), '构成首页误用素材');
+    assert(manifest.sloganImage.includes('bg_mtn.webp'), '构成首页标语水印未挂素材');
+    assert(manifest.shapesImage.includes('fig_hero.webp'), '构成首页几何组未挂素材');
+    assert(manifest.matrixImage.includes('bg_forest.webp'), '构成首页色块矩阵未挂素材');
+    assert(manifest.diagonalsImage.includes('deco.webp'), '构成首页斜线束未挂素材');
+    assert(manifest.figureRemoved, '构成首页的人物层应已移除');
+    assert(manifest.cardRadius === '0px', `构成模式卡应为全直角，实际 ${manifest.cardRadius}`);
+    assert(/polygon/.test(manifest.cardClip), `构成模式卡应有斜切角，实际 ${manifest.cardClip}`);
+    assert(manifest.gateDisplay === 'none', `构成入场层播完未撤层，实际 ${manifest.gateDisplay}`);
+    assert(manifest.cardNames.length === 3, '构成首页模式卡结构被破坏');
+    assert(manifest.overflow <= 2, `构成首页出现横向溢出 ${manifest.overflow}px`);
+    await page.screenshot({
+      path: path.join(artifactDir, 'poster-home-desktop.png'),
+      fullPage: true,
+    });
+
+    /* 游戏内舞台：首页舞台必须让位 */
+    await page.evaluate(() => document.querySelector('#modeGrid > .mode-card').click());
+    await page.waitForTimeout(420);
+    const manifestGame = await page.evaluate(() => ({
+      heroDisplay: getComputedStyle(document.getElementById('posterHero')).display,
+      bgDisplay: getComputedStyle(document.getElementById('posterBg')).display,
+      bgSheet: document.getElementById('poBgSheet')?.style.backgroundImage || '',
+      bgBlocks: document.getElementById('poBgBlocks')?.style.backgroundImage || '',
+    }));
+    assert(manifestGame.heroDisplay === 'none', '进入游戏后构成首页舞台未收起');
+    assert(manifestGame.bgDisplay !== 'none', '构成游戏内舞台未显示');
+    assert(manifestGame.bgSheet.includes('/poster/'), '构成游戏内未使用专属全景');
+    assert(manifestGame.bgBlocks.includes('bg_forest.webp'), '构成游戏内色块矩阵未挂素材');
+    await page.screenshot({
+      path: path.join(artifactDir, 'poster-game-desktop.png'),
+      fullPage: true,
+    });
+    await page.evaluate(() => {
+      document.getElementById('game').style.display = 'none';
+      document.getElementById('home').style.display = 'block';
+      document.getElementById('posterHero')?.classList.add('po-on');
+    });
+
+    /* 拼版卡池 */
+    await page.evaluate(() => window.openGacha('poster'));
+    await page.waitForTimeout(300);
+    const posterPool = await page.evaluate(() => ({
+      tabCount: document.querySelectorAll('#zlGachaSheet [data-pool]').length,
+      banner: document.querySelector('#zlGachaSheet .zl-banner-name')?.textContent.trim() || '',
+      activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
+      bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
+      sub: document.querySelector('#zlGachaSheet .gp-tab[data-pool="poster"] .gp-tab-sub')?.textContent.trim() || '',
+    }));
+    assert(posterPool.tabCount === 8, `卡池数量应为 8，实际 ${posterPool.tabCount}`);
+    assert(posterPool.activeTab === 'poster', `拼版卡池未选中，实际 ${posterPool.activeTab}`);
+    assert(posterPool.banner.replace(/\s+/g, '').includes('构成宣言'),
+      `构成卡池横幅缺失，实际“${posterPool.banner}”`);
+    assert(posterPool.bannerImage.includes('/poster/'), '拼版卡池未使用构成专属素材');
+    assert(posterPool.sub === '构成限定', `拼版池角标应为「构成限定」，实际“${posterPool.sub}”`);
+    await page.screenshot({
+      path: path.join(artifactDir, 'poster-gacha-desktop.png'),
+      fullPage: true,
+    });
+    await page.evaluate(() => {
+      document.getElementById('zlGachaOverlay')?.classList.remove('show');
+      window.openSkinShop();
+    });
+    await page.waitForTimeout(150);
+    const shopHasPoster = await page.locator('[data-skin-card="poster"]').count();
+    assert(shopHasPoster === 1, '皮肤商店未出现构成宣言');
+    await page.evaluate(() => document.getElementById('skinOverlay')?.classList.remove('show'));
+
+    /* 手机竖屏 */
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.__TNT.applySkin('poster'));
+    await page.waitForTimeout(1400);
+    const posterMobile = await page.evaluate(() => ({
+      cardHeights: [...document.querySelectorAll('#modeGrid > .mode-card')]
+        .map(node => node.getBoundingClientRect().height),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    assert(posterMobile.cardHeights.every(h => h >= 60),
+      `构成移动端模式卡被压扁: ${JSON.stringify(posterMobile.cardHeights)}`);
+    assert(posterMobile.overflow <= 2, `构成移动端横向溢出 ${posterMobile.overflow}px`);
+    await page.screenshot({
+      path: path.join(artifactDir, 'poster-home-mobile.png'),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     /* ══════ v1.10.1 四套旧皮肤的入场层 ══════
        只验证「遮罩层按皮肤正确出现、层级高于首页、播完让开」，
        具体视觉差异由截图与抽帧确认。 */
@@ -649,14 +774,15 @@ async function run() {
       { skin: 'weilu',     gate: 'weiluGate',  hero: null,       cls: '' },
       { skin: 'chunsheng', gate: 'chunGate',   hero: 'chunHero', cls: 'chun-on' },
       { skin: 'qiufen',    gate: 'qiufenGate', hero: 'qiufenHero', cls: 'qf-on' },
+      { skin: 'poster',    gate: 'posterGate', hero: 'posterHero', cls: 'po-on' },
     ];
     const introReport = [];
     for (const item of introCases) {
       await page.evaluate(({ skin, hero, cls }) => {
         document.getElementById('home').style.display = 'block';
-        ['zlinHero', 'skyHero', 'chunHero', 'paperHero', 'shengxiaHero', 'qiufenHero'].forEach(id => {
+        ['zlinHero', 'skyHero', 'chunHero', 'paperHero', 'shengxiaHero', 'qiufenHero', 'posterHero'].forEach(id => {
           const el = document.getElementById(id);
-          if (el) el.classList.remove('zh-on', 'hero-on', 'chun-on', 'paper-on', 'sx-on', 'qf-on');
+          if (el) el.classList.remove('zh-on', 'hero-on', 'chun-on', 'paper-on', 'sx-on', 'qf-on', 'po-on');
         });
         window.__TNT.applySkin(skin);
         if (hero) document.getElementById(hero)?.classList.add(cls);
@@ -745,6 +871,8 @@ async function run() {
         prefixes: [] },
       { file: '19-qiufen.css', skin: 'qiufen', ids: ['#qiufenBg', '#qiufenHero', '#qiufenGate'],
         prefixes: [] },
+      { file: '20-poster.css', skin: 'poster', ids: ['#posterBg', '#posterHero', '#posterGate'],
+        prefixes: [] },
     ];
     for (const check of scopeChecks) {
       const cssPath = path.join(ROOT, 'src', 'css', check.file);
@@ -790,6 +918,14 @@ async function run() {
       assert(fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'qiufen', asset)),
         `缺少钟鸣秋分素材 ${asset}`);
     }
+    /* 拼版：人物层已按用户决定移除（不做立绘），素材清单不含 fig_char */
+    const posterAssets = requiredAssets.filter(asset => asset !== 'fig_char.webp');
+    for (const asset of posterAssets) {
+      assert(fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'poster', asset)),
+        `缺少构成宣言素材 ${asset}`);
+    }
+    assert(!fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'poster', 'fig_char.webp')),
+      '构成宣言的人物层已移除，fig_char.webp 不应存在');
 
     console.log(JSON.stringify({
       ok: true,

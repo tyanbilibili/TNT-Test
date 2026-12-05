@@ -1,0 +1,1424 @@
+/* 20-poster.css
+   v1.12.0 构成宣言（poster）— 构成限定超级皮肤（新系列 · 构成主义招贴）
+
+   与前七套的根本区别：它不是「空间」，而是**一张会动的印刷品**。
+   现有皮肤都能回答「我在哪」，这套回答「我看见的是什么媒介」——油墨、纸、
+   三条原色的纪律。拒绝纵深：没有远景/中景/近景，只有平面的层与硬边。
+
+   视觉语法四条：滑移（色块沿栅格平移，卡位停顿）、旋转对位（几何 45° 卡位）、
+   斜切（-28° 构成主义角）、换版（大色块对调重组）。
+   灵魂细节 = 套色错位（misregistration）：红蓝印版偏移 2~3px，呼吸式变化。
+
+   五角色分工（严格不许串色）：
+     纸白 --bg   底      炭黑 --ink   文字与粗框（结构最强的一套）
+     正红 --accent   点睛（主按钮/推荐/警示/编号章）
+     钴蓝 --accent-2 结构（进度条/标签/次级按钮/分隔块）
+     铬黄 --gold     高亮（选中态/悬停闪光，黄底一律黑字）
+   全 0 圆角（全库第一套），形状语法 = 直角 + 28° 斜切角。
+
+   所有规则带 [data-skin="poster"] 前缀；卡池演出跟池走
+   （#zlPullStage[data-pool="poster"]）。tone 使用全新的 print，继承 0 条旧补丁。
+*/
+
+/* ══════════════════════════════════════════════════════════════════
+   1. 五角色变量（print 色调）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="poster"]{
+  --bg:#F4F1EA;            /* 纸白：未涂布招贴纸 */
+  --bg-2:#E9E4D8;
+  --surface:rgba(251,249,243,.95);
+  --surface-2:rgba(255,253,248,.98);
+  --surface-3:#FFFEFA;
+  --line:rgba(23,23,26,.30);
+  --line-2:rgba(23,23,26,.58);
+  --ink:#17171A;           /* 炭黑：文字与粗框 */
+  --ink-2:#3A3A40;
+  --ink-3:#6B675E;
+  --pink:#E23127;          /* 与 accent 同源：警示 */
+  --cyan:#1F4FD8;          /* 与 accent-2 同源：结构 */
+  --violet:#1F4FD8;
+  --accent:#E23127;         /* 正红：点睛 */
+  --accent-2:#1F4FD8;       /* 钴蓝：结构 */
+  --gold:#F5C518;           /* 铬黄：高亮（黄底黑字） */
+  --ok:#1F4FD8;             /* 本套无绿：正向用蓝、负向用红 */
+  --bad:#E23127;
+  --glow:none;
+  --shadow:6px 6px 0 rgba(23,23,26,.9);      /* 硬投影是全组件语言 */
+  --shadow-sm:3px 3px 0 rgba(23,23,26,.85);
+  --r-lg:0;
+  --r-md:0;                 /* 全库第一套全直角 */
+  --r-sm:0;
+  --blur:0px;
+  --blob-1:#F5C518;
+  --blob-2:#E23127;
+  --blob-3:#1F4FD8;
+  --blob-4:#E9E4D8;
+  --beam-1:rgba(245,197,24,.30);
+  --beam-2:rgba(226,49,39,.22);
+  --beam-3:rgba(31,79,216,.20);
+  --title-grad:linear-gradient(104deg,#E23127 0 34%,#F5C518 34% 67%,#1F4FD8 67% 100%);
+  --glow-color:rgba(31,79,216,.14);
+  --grid-color:rgba(23,23,26,.05);
+  --grain-opacity:.05;
+  /* 套色错位量：hover 与换版时加剧 */
+  --po-mis:2px;
+  color-scheme:light;
+}
+
+[data-skin="poster"] body{
+  background:
+    radial-gradient(60% 50% at 90% 6%,rgba(31,79,216,.10),transparent 64%),
+    radial-gradient(56% 46% at 6% 94%,rgba(226,49,39,.09),transparent 66%),
+    linear-gradient(178deg,#F6F3EC,#F1ECE1);
+}
+[data-skin="poster"] .blob{opacity:.30;filter:blur(52px);}
+[data-skin="poster"] .beam,
+[data-skin="poster"] .grid-veil{opacity:.34;filter:blur(40px);}
+
+/* ══════════════════════════════════════════════════════════════════
+   2. 入场 · 拼版（#posterGate，约 2.5s）
+   方向感 = 多向滑移 + 斜切（区别于笔势纵向 / 推门横向 / 闸门横向 /
+   电平线性 / 对时旋转）：
+
+     0.00s  四块原色矩形（红左上 / 黄右上 / 蓝左下 / 黑右下）从四角滑入拼合
+     0.70s  中心红方 -45° 旋转卡位（teardrop 缓出）
+     1.15s  一道 -28° 白色斜线从左下划到右上（刀裁纸）
+     1.45s  上半两块向上、下半两块向下错位滑出，露出首页
+     1.95s  整层淡出，2.55s 由 skin-gates.js 打标 display:none 兜底
+
+   遮罩层只动自己的 transform/opacity，皮肤层零接触。
+   ══════════════════════════════════════════════════════════════════ */
+#posterGate{display:none;}
+[data-skin="poster"] #posterGate[data-intro-done]{
+  display:none!important;
+  animation:none!important;
+}
+[data-skin="poster"] body:has(#posterHero.po-on) #posterGate{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:60;              /* 高于 #home(5)，否则被首页层叠上下文压住 */
+  pointer-events:none;
+  overflow:hidden;
+  background:#17171A;
+  animation:poGateOut .55s 1.95s ease forwards;
+}
+@keyframes poGateOut{to{opacity:0;visibility:hidden;}}
+
+/* 四象限色块：先拼合、后裂开 */
+[data-skin="poster"] #posterGate .po-g-tl,
+[data-skin="poster"] #posterGate .po-g-tr,
+[data-skin="poster"] #posterGate .po-g-bl,
+[data-skin="poster"] #posterGate .po-g-br{
+  position:absolute;
+  width:50.5%;
+  height:50.5%;
+}
+[data-skin="poster"] #posterGate .po-g-tl{
+  left:0;top:0;background:#E23127;
+  animation:poGTlIn .55s cubic-bezier(.2,.9,.2,1) both, poGTlOut .5s 1.45s cubic-bezier(.5,0,.75,0) both;
+}
+[data-skin="poster"] #posterGate .po-g-tr{
+  right:0;top:0;background:#F5C518;
+  animation:poGTrIn .55s .06s cubic-bezier(.2,.9,.2,1) both, poGTrOut .5s 1.47s cubic-bezier(.5,0,.75,0) both;
+}
+[data-skin="poster"] #posterGate .po-g-bl{
+  left:0;bottom:0;background:#1F4FD8;
+  animation:poGBlIn .55s .12s cubic-bezier(.2,.9,.2,1) both, poGBlOut .5s 1.5s cubic-bezier(.5,0,.75,0) both;
+}
+[data-skin="poster"] #posterGate .po-g-br{
+  right:0;bottom:0;background:#17171A;
+  box-shadow:inset 0 0 0 2px rgba(244,241,234,.4);
+  animation:poGBrIn .55s .18s cubic-bezier(.2,.9,.2,1) both, poGBrOut .5s 1.52s cubic-bezier(.5,0,.75,0) both;
+}
+@keyframes poGTlIn{0%{transform:translate3d(-102%,-102%,0);}100%{transform:none;}}
+@keyframes poGTrIn{0%{transform:translate3d(102%,-102%,0);}100%{transform:none;}}
+@keyframes poGBlIn{0%{transform:translate3d(-102%,102%,0);}100%{transform:none;}}
+@keyframes poGBrIn{0%{transform:translate3d(102%,102%,0);}100%{transform:none;}}
+/* 裂开：上半出顶、下半出底（带一点侧向错位，读起来是裁开不是对开） */
+@keyframes poGTlOut{0%{transform:none;}100%{transform:translate3d(-6%,-118%,0);}}
+@keyframes poGTrOut{0%{transform:none;}100%{transform:translate3d(6%,-118%,0);}}
+@keyframes poGBlOut{0%{transform:none;}100%{transform:translate3d(-6%,118%,0);}}
+@keyframes poGBrOut{0%{transform:none;}100%{transform:translate3d(6%,118%,0);}}
+
+/* 中心红方：0.7s 起旋转 45° 卡位，随后随上半滑出 */
+[data-skin="poster"] #posterGate .po-g-mark{
+  position:absolute;
+  left:50%;top:50%;
+  width:64px;height:64px;
+  margin:-32px 0 0 -32px;
+  background:#E23127;
+  box-shadow:0 0 0 5px #17171A,0 0 0 8px #F4F1EA;
+  opacity:0;
+  animation:poGMarkIn .5s .70s cubic-bezier(.34,1.45,.5,1) forwards,
+            poGMarkOut .5s 1.45s cubic-bezier(.5,0,.75,0) both;
+}
+@keyframes poGMarkIn{
+  0%{opacity:0;transform:rotate(-45deg) scale(.3);}
+  100%{opacity:1;transform:rotate(0deg) scale(1);}
+}
+@keyframes poGMarkOut{
+  0%{transform:translate3d(0,0,0) rotate(0);}
+  100%{transform:translate3d(0,-118%,0) rotate(24deg);opacity:0;}
+}
+/* -28° 斜线：1.15s 从左下划到右上，纯黑背景上一道白刃 */
+[data-skin="poster"] #posterGate .po-g-slash{
+  position:absolute;
+  left:50%;top:50%;
+  width:160%;
+  height:5px;
+  margin-top:-2.5px;
+  background:#F4F1EA;
+  box-shadow:0 0 22px rgba(244,241,234,.8);
+  transform-origin:0 50%;
+  transform:translate(-8%,-8%) rotate(-28deg) scaleX(0);
+  animation:poGSlash .4s 1.15s cubic-bezier(.3,0,.2,1) forwards;
+}
+@keyframes poGSlash{
+  0%{transform:translate(-8%,-8%) rotate(-28deg) scaleX(0);}
+  70%{transform:translate(-8%,-8%) rotate(-28deg) scaleX(1);opacity:1;}
+  100%{transform:translate(-8%,-8%) rotate(-28deg) scaleX(1);opacity:0;}
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   3. 首页舞台 #posterHero
+   构成主义招贴：纸底 + 标语水印 + 色块 + 几何组 + 斜线束（人物层已移除）。
+   拒绝纵深：所有层都是平面的「贴」，只有遮挡关系没有透视关系。
+   ══════════════════════════════════════════════════════════════════ */
+#posterHero{display:none;}
+[data-skin="poster"] body:has(#posterHero.po-on) #posterBg{display:none;}
+
+[data-skin="poster"] #posterHero.po-on{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background:#F4F1EA;
+}
+
+/* 整屏招贴纸底（main.js 注入 HERO_BG）：不呼吸、不缩放——印刷品不该飘 */
+[data-skin="poster"] #posterHero .po-sheet{
+  position:absolute;
+  inset:0;
+  background-position:center;
+  background-size:cover;
+}
+
+/* 栅格游标：1.2s 一跳的小几何（事件表第 1 条的保底节拍器）——
+   steps(1) 让每个 1.2s 窗口都在边界瞬间跳位与换色，
+   保证画面任何 1 秒内至少有一个确定发生的视觉事件。 */
+[data-skin="poster"] #posterHero .po-cursor{
+  position:absolute;
+  left:0;
+  top:0;
+  width:15px;
+  height:15px;
+  background:#E23127;
+  box-shadow:20px 0 0 -5px rgba(31,79,216,.75),
+             0 20px 0 -5px rgba(245,197,24,.75);
+  z-index:4;
+  animation:poCursor 9.6s steps(1,end) infinite;
+}
+@keyframes poCursor{
+  0%{transform:translate3d(40vw,14vh,0);background:#E23127;}
+  12.5%{transform:translate3d(54vw,8vh,0);background:#1F4FD8;}
+  25%{transform:translate3d(66vw,18vh,0);background:#F5C518;}
+  37.5%{transform:translate3d(77vw,10vh,0);background:#E23127;}
+  50%{transform:translate3d(71vw,34vh,0);background:#1F4FD8;}
+  62.5%{transform:translate3d(83vw,47vh,0);background:#F5C518;}
+  75%{transform:translate3d(60vw,55vh,0);background:#E23127;}
+  87.5%{transform:translate3d(47vw,38vh,0);background:#1F4FD8;}
+  100%{transform:translate3d(40vw,14vh,0);background:#E23127;}
+}
+
+/* 标语水印：40s 极慢横移（唯一底噪层运动） */
+[data-skin="poster"] #posterHero .po-slogan{
+  position:absolute;
+  right:-6%;
+  top:-4%;
+  width:78%;
+  height:70%;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.85;
+  animation:poSloganDrift 40s ease-in-out infinite alternate;
+}
+@keyframes poSloganDrift{
+  0%{transform:translate3d(0,0,0);}
+  100%{transform:translate3d(-3.5%,1.4%,0);}
+}
+
+/* 两块大色块：换版事件的载体（红右上 / 蓝右下，交替卡位对调感） */
+[data-skin="poster"] #posterHero .po-block{
+  position:absolute;
+  right:0;
+  mix-blend-mode:multiply;
+  opacity:.9;
+}
+[data-skin="poster"] #posterHero .po-block.b1{
+  top:0;
+  width:34%;
+  height:26%;
+  background:#E23127;
+  animation:poBlockShiftA 7s steps(1,end) infinite;
+}
+[data-skin="poster"] #posterHero .po-block.b2{
+  bottom:0;
+  right:6%;
+  width:26%;
+  height:34%;
+  background:#1F4FD8;
+  /* 负延迟与 b1 错半拍：两块永不同拍跳位，
+     7s 周期里两个换位窗错开，静态段从 6.3s 降到 ~2.8s */
+  animation:poBlockShiftB 7s -3.5s steps(1,end) infinite;
+}
+/* 换版：7s 一拍，色块在两个栅格位之间跳位（steps 卡位，不是平滑滑动） */
+@keyframes poBlockShiftA{
+  0%,44%{transform:translate3d(0,0,0);}
+  50%,94%{transform:translate3d(-14%,52%,0);}
+  100%{transform:translate3d(0,0,0);}
+}
+@keyframes poBlockShiftB{
+  0%,44%{transform:translate3d(0,0,0);}
+  50%,94%{transform:translate3d(16%,-40%,0);}
+  100%{transform:translate3d(0,0,0);}
+}
+
+/* 几何组：大红圆 + 钴蓝斜条 + 铬黄方 + 黑十字（素材已烘死，本层做对位旋转） */
+[data-skin="poster"] #posterHero .po-shapes{
+  position:absolute;
+  right:2%;
+  top:8%;
+  width:min(40vw,520px);
+  height:min(40vw,520px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.94;
+  /* 45° 对位：长停顿后一口气卡到位（构成主义的机械节奏） */
+  animation:poShapeTurn 8s cubic-bezier(.34,1.3,.5,1) infinite;
+}
+@keyframes poShapeTurn{
+  0%,58%{transform:rotate(0deg);}
+  66%{transform:rotate(45deg);}
+  66.01%,100%{transform:rotate(45deg);}
+  /* 第二拍转回 0，避免单向无限累积 */
+}
+/* 上面的 keyframes 单向会停在 45°——用交替实现来回对位 */
+@keyframes poShapeTurnAlt{
+  0%,58%{transform:rotate(0deg);}
+  66%,100%{transform:rotate(45deg);}
+}
+[data-skin="poster"] #posterHero .po-shapes{animation-name:poShapeTurnAlt;animation-direction:normal;animation-duration:6.5s;}
+
+/* 色块矩阵（中景栅格）：平移 + 错位呼吸 */
+[data-skin="poster"] #posterHero .po-matrix{
+  position:absolute;
+  right:-2%;
+  bottom:-6%;
+  width:66%;
+  height:56%;
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  opacity:.9;
+  mix-blend-mode:multiply;
+  animation:poMatrixSlide 7s steps(2,end) infinite, poMis 5.2s ease-in-out infinite;
+}
+@keyframes poMatrixSlide{
+  0%,44%{transform:translate3d(0,0,0);}
+  50%,94%{transform:translate3d(-2.4%,1.2%,0);}
+  100%{transform:translate3d(0,0,0);}
+}
+
+/* 套色错位呼吸：红蓝印版相对偏移，2→4→2px */
+@keyframes poMis{
+  0%,100%{filter:drop-shadow(2px 0 0 rgba(226,49,39,.28)) drop-shadow(-2px 0 0 rgba(31,79,216,.24));}
+  50%{filter:drop-shadow(4px 0 0 rgba(226,49,39,.4)) drop-shadow(-4px 0 0 rgba(31,79,216,.34));}
+}
+
+/* （人物层已按用户决定移除——右侧几何组 / 色块矩阵 / 斜线束接管主视觉） */
+
+/* 斜线束：-28° 速度线，14s 缓移 */
+[data-skin="poster"] #posterHero .po-diagonals{
+  position:absolute;
+  left:-8%;
+  bottom:-10%;
+  width:64%;
+  height:78%;
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  opacity:.5;
+  animation:poDiagDrift 14s ease-in-out infinite alternate;
+}
+@keyframes poDiagDrift{
+  0%{transform:translate3d(0,0,0);}
+  100%{transform:translate3d(4%,-3%,0);}
+}
+
+/* 对角光刀：13s 一次的高潮事件——一道斜白光扫过整屏 */
+[data-skin="poster"] #posterHero .po-gridline{
+  position:absolute;
+  left:-30%;
+  top:-20%;
+  width:46%;
+  height:150%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.9) 48%,rgba(245,197,24,.5) 54%,transparent);
+  transform:rotate(-28deg) translateX(-140%);
+  animation:poSlash 13s ease-in-out infinite;
+  mix-blend-mode:overlay;
+}
+@keyframes poSlash{
+  0%,64%{transform:rotate(-28deg) translateX(-140%);}
+  84%{transform:rotate(-28deg) translateX(420%);}
+  100%{transform:rotate(-28deg) translateX(420%);}
+}
+
+/* 编号红章（右下落款）：套色错位的黑影恒在 */
+[data-skin="poster"] #posterHero .po-stamp{
+  position:absolute;
+  right:3%;
+  bottom:5%;
+  width:min(11vw,140px);
+  height:min(11vw,140px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.92;
+  animation:poStampTilt 9s ease-in-out infinite;
+}
+@keyframes poStampTilt{
+  0%,100%{transform:rotate(-2deg);}
+  50%{transform:rotate(2.5deg);}
+}
+
+/* 落款：右上限定标、右缘竖排大标题、右下英文 */
+[data-skin="poster"] #posterHero .po-season{
+  position:absolute;
+  top:20px;
+  right:26px;
+  padding:5px 12px;
+  background:#17171A;
+  color:#F5C518;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.34em;
+  z-index:3;
+  box-shadow:4px 4px 0 rgba(226,49,39,.9);
+}
+[data-skin="poster"] #posterHero .po-title{
+  position:absolute;
+  right:16px;
+  top:16%;
+  writing-mode:vertical-rl;
+  color:#17171A;
+  font-size:clamp(26px,3vw,44px);
+  font-weight:900;
+  letter-spacing:.30em;
+  z-index:3;
+  text-shadow:var(--po-mis) 0 0 rgba(226,49,39,.55),calc(-1 * var(--po-mis)) 0 0 rgba(31,79,216,.5);
+  opacity:0;
+  animation:poTitleIn .8s 1.3s cubic-bezier(.2,.9,.2,1) forwards;
+}
+@keyframes poTitleIn{
+  0%{opacity:0;transform:translateY(-14px);}
+  100%{opacity:1;transform:none;}
+}
+[data-skin="poster"] #posterHero .po-english{
+  position:absolute;
+  right:24px;
+  bottom:16px;
+  color:rgba(23,23,26,.72);
+  font-family:var(--mono);
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.34em;
+  z-index:3;
+}
+[data-skin="poster"] #posterHero .po-vignette{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(90% 78% at 50% 46%,transparent 62%,rgba(23,23,26,.14) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   4. 首页重排：左黑栏反白排版 + 右侧招贴（共享结构，CSS 重排）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="poster"] #home{
+  display:block;
+  padding:0;
+  min-height:100svh;
+}
+[data-skin="poster"] .home-inner{
+  position:relative;
+  z-index:5;
+  display:grid;
+  width:100%;
+  max-width:none;
+  min-height:100svh;
+  grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;
+  gap:0 clamp(20px,2.4vw,42px);
+  padding:clamp(24px,3.8vh,46px) clamp(26px,4.2vw,66px) clamp(10px,1.8vh,20px);
+  animation:poUiIn .9s 1.15s cubic-bezier(.2,.9,.2,1) both;
+}
+/* 左栏整列黑底（印刷版面的「墨地」）：::before 占第 1 列全部行。
+   ⚠️ 共享 04-home.css 给 .home-inner 设了 align-items:center，
+   没内容的伪元素会按 center 收缩成高度 0 —— 必须显式 align-self:stretch。 */
+[data-skin="poster"] .home-inner::before{
+  content:'';
+  grid-column:1;
+  grid-row:1 / -1;
+  align-self:stretch;
+  background:#17171A;
+  box-shadow:inset -6px 0 0 rgba(226,49,39,.85);
+}
+@keyframes poUiIn{
+  0%{opacity:0;transform:translate3d(0,14px,0);}
+  100%{opacity:1;transform:none;}
+}
+[data-skin="poster"] .htitle-wrap{
+  grid-column:1;
+  grid-row:1;
+  width:min(680px,100%);
+  padding:0 0 0 clamp(10px,1.4vw,22px);
+  text-align:left;
+}
+[data-skin="poster"] .htitle-wrap::before{
+  content:'MANIFESTO  № 05  /  REV 1.12';
+  left:clamp(10px,1.4vw,22px);
+  top:-4px;
+  width:auto;
+  height:auto;
+  transform:none;
+  background:none;
+  filter:none;
+  color:rgba(244,241,234,.62);
+  font-family:var(--mono);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.30em;
+  animation:none;
+}
+[data-skin="poster"] .htitle{
+  margin-top:14px;
+  padding:.08em 0 .12em;
+  font-size:clamp(46px,6.2vw,90px);
+  font-weight:900;
+  letter-spacing:.03em;
+  line-height:1.04;
+  color:#F4F1EA;
+  filter:drop-shadow(3px 0 0 rgba(226,49,39,.6)) drop-shadow(-3px 0 0 rgba(31,79,216,.5));
+}
+/* 黑底上禁用共享层的渐变字承载（三原色分段在纯色描边里更好读） */
+[data-skin="poster"] .htitle::before{
+  background-size:100% 100%;
+  animation:none;
+}
+[data-skin="poster"] .hsub{
+  margin-top:12px;
+  color:#F5C518;
+  font-size:clamp(9px,1.02vw,12.5px);
+  letter-spacing:.50em;
+  text-indent:.50em;
+}
+[data-skin="poster"] .hline{
+  width:min(420px,74%);
+  height:6px;
+  margin:14px 0 0;
+  border-radius:0;
+  background:linear-gradient(90deg,#E23127 0 34%,#F5C518 34% 67%,#1F4FD8 67% 100%);
+}
+
+[data-skin="poster"] .idol-strip{
+  grid-column:1;
+  grid-row:2;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:0;
+  max-width:none;
+  margin-top:clamp(12px,2vh,22px);
+  padding:7px 0 7px clamp(10px,1.4vw,22px);
+  border-top:2px solid rgba(244,241,234,.34);
+  border-bottom:2px solid rgba(244,241,234,.22);
+}
+[data-skin="poster"] .idol-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:0 11px;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:rgba(244,241,234,.9);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.08em;
+  box-shadow:none;
+  animation:none;
+}
+[data-skin="poster"] .idol-pill + .idol-pill{
+  border-left:2px solid rgba(244,241,234,.3);
+}
+[data-skin="poster"] .idol-pill:hover{
+  transform:translateY(-2px);
+  color:#F5C518;
+}
+[data-skin="poster"] .idol-pill .dot{
+  width:14px;height:14px;
+  background:none!important;
+  border-radius:0;
+  box-shadow:none;
+  color:#E23127;
+  font-size:9px;
+}
+
+/* ── 三张模式卡 = 三块原色几何 ──
+   红（标准 · featured）/ 蓝（团体）/ 黄（单人），全部 22° 斜切角；
+   hover 沿斜向滑移露出黑硬投影，套色错位同步加剧。 */
+[data-skin="poster"] .mode-grid,
+[data-skin="poster"] .mode-grid.mode-grid-3{
+  grid-column:1;
+  grid-row:3;
+  align-self:center;
+  display:flex!important;
+  flex-direction:column;
+  gap:clamp(10px,1.5vh,16px);
+  width:min(640px,100%);
+  padding:0 0 0 clamp(10px,1.4vw,22px);
+}
+[data-skin="poster"] .mode-card{
+  position:relative;
+  min-height:0!important;
+  display:grid!important;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto;
+  column-gap:16px;
+  row-gap:3px;
+  width:calc(100% - 14px);
+  padding:14px 20px 13px 16px;
+  border:0;
+  border-radius:0;
+  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);
+  background:#1F4FD8;
+  color:#F4F1EA;
+  box-shadow:6px 6px 0 rgba(23,23,26,.95);
+  overflow:visible;
+  transition:transform .34s cubic-bezier(.34,1.3,.5,1),box-shadow .34s,filter .34s;
+}
+[data-skin="poster"] .mode-card[data-i="0"]{background:#E23127;}
+[data-skin="poster"] .mode-card[data-i="1"]{background:#1F4FD8;}
+[data-skin="poster"] .mode-card[data-i="2"]{background:#F5C518;color:#17171A;}
+[data-skin="poster"] .mode-card:hover{
+  transform:translate(-7px,-7px);
+  box-shadow:13px 13px 0 rgba(23,23,26,.95);
+}
+/* 斜向滑移时露出的「下层黑版」：卡片移动，硬投影像露出的另一张印版 */
+[data-skin="poster"] .mode-card::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);
+  background:
+    repeating-linear-gradient(-28deg,rgba(23,23,26,.16) 0 2px,transparent 2px 9px);
+  mix-blend-mode:multiply;
+  opacity:0;
+  transition:opacity .34s;
+  pointer-events:none;
+}
+[data-skin="poster"] .mode-card:hover::after{opacity:1;}
+[data-skin="poster"] .mode-card.featured{
+  width:calc(100% - 4px);
+}
+[data-skin="poster"] .mode-card.featured::before{
+  content:'MAIN · 首 要 版 面';
+  position:absolute;
+  right:32px;
+  top:-11px;
+  padding:2px 9px;
+  background:#17171A;
+  color:#F5C518;
+  font-family:var(--mono);
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.20em;
+  clip-path:none;
+  box-shadow:3px 3px 0 rgba(226,49,39,.9);
+  z-index:2;
+}
+/* 图标 = 白圆章（在原色块上反白，套色错位黑影） */
+[data-skin="poster"] .mode-ico{
+  position:relative;
+  z-index:1;
+  grid-column:1;
+  grid-row:1 / 4;
+  align-self:center;
+  display:grid;
+  place-items:center;
+  width:56px;
+  height:56px;
+  border-radius:50%;
+  font-size:17px;
+  background:#F4F1EA;
+  color:#17171A;
+  box-shadow:4px 4px 0 rgba(23,23,26,.85);
+}
+[data-skin="poster"] .mode-name{
+  grid-column:2;
+  grid-row:1;
+  color:inherit;
+  font-size:18px;
+  font-weight:900;
+  letter-spacing:.05em;
+  /* 套色错位：红蓝双影，hover 加剧 */
+  text-shadow:var(--po-mis) 0 0 rgba(226,49,39,.5),calc(-1 * var(--po-mis)) 0 0 rgba(31,79,216,.42);
+  transition:text-shadow .3s;
+}
+[data-skin="poster"] .mode-card:hover .mode-name{
+  --po-mis:5px;
+}
+[data-skin="poster"] .mode-desc{
+  grid-column:2;
+  grid-row:2;
+  color:inherit;
+  opacity:.86;
+  font-size:10.5px;
+  line-height:1.55;
+}
+[data-skin="poster"] .mode-card[data-i="2"] .mode-desc{opacity:.94;}
+[data-skin="poster"] .mode-desc b{color:inherit;text-decoration:underline;text-underline-offset:3px;}
+[data-skin="poster"] .mode-meta{
+  grid-column:2;
+  grid-row:3;
+  gap:5px;
+  padding-top:3px;
+}
+[data-skin="poster"] .mode-meta span{
+  padding:1px 7px;
+  border:2px solid currentColor;
+  border-radius:0;
+  background:transparent;
+  color:inherit;
+  font-size:8.5px;
+  font-weight:700;
+}
+[data-skin="poster"] .quickdays{
+  grid-column:3;
+  grid-row:1 / 4;
+  align-self:center;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:4px;
+  max-width:200px;
+}
+[data-skin="poster"] .qdbtn{
+  padding:3px 9px;
+  border:2px solid rgba(23,23,26,.6);
+  border-radius:0;
+  background:rgba(244,241,234,.92);
+  color:#17171A;
+  font-size:8.5px;
+  font-weight:700;
+}
+[data-skin="poster"] .qdbtn:hover{
+  background:#17171A;
+  color:#F5C518;
+  border-color:#17171A;
+  transform:translate(-2px,-2px);
+  box-shadow:3px 3px 0 rgba(23,23,26,.8);
+}
+[data-skin="poster"] .mode-go{
+  grid-column:1 / -1;
+  grid-row:4;
+  justify-content:flex-start;
+  padding-top:5px;
+  color:inherit;
+  font-size:9.5px;
+  font-weight:800;
+  letter-spacing:.1em;
+}
+
+/* 难度 / 单人：右侧纸白控制台（黑粗边 + 硬投影） */
+[data-skin="poster"] .home-opts{
+  grid-column:2;
+  grid-row:3 / 5;
+  align-self:end;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  gap:8px;
+  width:min(420px,100%);
+  justify-self:end;
+  margin-bottom:6px;
+  padding:15px 17px;
+  border:3px solid #17171A;
+  border-radius:0;
+  background:#FBF9F3;
+  box-shadow:7px 7px 0 rgba(23,23,26,.9);
+}
+[data-skin="poster"] .opt-row{
+  display:grid;
+  grid-template-columns:70px minmax(0,1fr);
+  align-items:center;
+  gap:9px;
+}
+[data-skin="poster"] .opt-lb{
+  color:#17171A;
+  font-family:var(--mono);
+  font-size:8.5px;
+  font-weight:800;
+  letter-spacing:.16em;
+  width:auto;
+}
+[data-skin="poster"] .diff-row,
+[data-skin="poster"] .solo-picks{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+}
+[data-skin="poster"] .diffbtn,
+[data-skin="poster"] .soloPick{
+  padding:3px 9px;
+  border:2px solid #17171A;
+  border-radius:0;
+  background:#FBF9F3;
+  color:#17171A;
+  font-size:9px;
+  font-weight:700;
+}
+[data-skin="poster"] .diffbtn:hover,
+[data-skin="poster"] .soloPick:hover{
+  background:#F5C518;
+  transform:translate(-1px,-1px);
+  box-shadow:2px 2px 0 rgba(23,23,26,.8);
+}
+/* 选中 = 铬黄高亮（黄底黑字，绝不许红底白字混进来） */
+[data-skin="poster"] .diffbtn.on,
+[data-skin="poster"] .soloPick.on{
+  border-color:#17171A;
+  background:#F5C518;
+  color:#17171A;
+  box-shadow:3px 3px 0 rgba(23,23,26,.85);
+}
+[data-skin="poster"] .diff-panel{
+  padding-top:7px;
+  border-top:3px solid #17171A;
+  color:#3A3A40;
+}
+[data-skin="poster"] .diff-title{color:#E23127;font-size:9px;font-weight:800;}
+[data-skin="poster"] .diffrow{color:#3A3A40;}
+[data-skin="poster"] .diffrow input[type="range"]{accent-color:#E23127;}
+[data-skin="poster"] .diffnote{color:#6B675E;font-size:8.5px;}
+
+/* 底部工具条：纸白横条 + 黑粗边 + 硬投影（白纸压在纸底上仍靠黑边分界） */
+[data-skin="poster"] .home-foot{
+  grid-column:1 / -1;
+  grid-row:5;
+  justify-content:flex-start;
+  gap:8px 18px;
+  margin-top:6px;
+  padding:9px 14px;
+  border:3px solid #17171A;
+  border-radius:0;
+  background:#FBF9F3;
+  box-shadow:5px 5px 0 rgba(23,23,26,.85);
+  color:#17171A;
+  font-size:12px;
+  line-height:1.5;
+}
+[data-skin="poster"] .home-foot .sk-open-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:#17171A;
+  font-size:12px;
+  box-shadow:none;
+}
+[data-skin="poster"] .home-foot .skb-cur{color:#E23127;font-weight:800;}
+[data-skin="poster"] .home-foot .skb-go{padding:0;border:0;background:none;color:#6B675E;}
+[data-skin="poster"] .home-foot .seed-box{
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+}
+[data-skin="poster"] .home-foot .seed-box label{
+  color:#6B675E;
+  font-family:var(--mono);
+  letter-spacing:.13em;
+}
+[data-skin="poster"] .home-foot #seedInput{
+  width:88px;
+  padding:2px 1px;
+  font-size:12px;
+  border:0;
+  border-bottom:3px solid #17171A;
+  border-radius:0;
+  color:#17171A;
+}
+[data-skin="poster"] .home-foot #seedInput:focus{
+  outline:none;
+  border-bottom-color:#E23127;
+}
+[data-skin="poster"] .home-foot .seed-btn,
+[data-skin="poster"] .home-foot .btn.ghost,
+[data-skin="poster"] .home-foot .btn.ghost.tiny{
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:#3A3A40;
+  font-size:11.5px;
+  box-shadow:none;
+}
+[data-skin="poster"] .home-foot .seed-btn:hover,
+[data-skin="poster"] .home-foot .btn.ghost:hover{
+  color:#E23127;
+  border:0;
+  background:none;
+  transform:none;
+  box-shadow:none;
+}
+
+/* 更新公告与存档条：黑栏内用反白，跨列处用纸白 */
+[data-skin="poster"] .fold,
+[data-skin="poster"] #updFold{
+  grid-column:1;
+  grid-row:7;
+  align-self:start;
+  margin:0;
+  padding-left:clamp(10px,1.4vw,22px);
+  border:0;
+  border-radius:0;
+  background:none!important;
+  box-shadow:none;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+[data-skin="poster"] .fold summary,
+[data-skin="poster"] #updFold > summary{
+  padding:4px 0!important;
+  border:0!important;
+  background:none!important;
+  color:rgba(244,241,234,.7);
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.14em;
+}
+[data-skin="poster"] .fold summary:hover{color:#F5C518;}
+[data-skin="poster"] #saveBox,
+[data-skin="poster"] .save-box{
+  grid-column:1 / -1;
+  grid-row:6;
+  align-self:end;
+  justify-self:stretch;
+  width:auto;
+  margin:0;
+  padding:5px 11px;
+  border:3px solid #17171A;
+  border-radius:0;
+  background:#FBF9F3;
+  box-shadow:4px 4px 0 rgba(23,23,26,.8);
+  color:#17171A;
+  font-size:11px;
+  line-height:1.55;
+}
+[data-skin="poster"] .save-grid{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:4px 14px;
+}
+[data-skin="poster"] .save-grid span,
+[data-skin="poster"] .save-grid > div{
+  font-size:11px;
+  color:#3A3A40;
+  gap:5px;
+}
+[data-skin="poster"] .save-grid b{
+  color:#17171A;
+  font-weight:800;
+}
+[data-skin="poster"] .fold-body,
+[data-skin="poster"] .updbox{
+  max-width:min(720px,100%);
+  margin-top:8px;
+  padding:14px 16px;
+  border:3px solid #17171A;
+  border-radius:0;
+  background:#FBF9F3;
+  box-shadow:5px 5px 0 rgba(23,23,26,.85);
+  color:#3A3A40;
+  font-size:10.5px;
+  line-height:1.8;
+}
+[data-skin="poster"] .updbox b{color:#E23127;}
+
+/* ══════════════════════════════════════════════════════════════════
+   5. 游戏内舞台 #posterBg
+   ══════════════════════════════════════════════════════════════════ */
+#posterBg{display:none;}
+[data-skin="poster"] #posterBg{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background:#F4F1EA;
+}
+[data-skin="poster"] #posterBg .po-bg-sheet{
+  position:absolute;
+  inset:-2%;
+  background-position:center;
+  background-size:cover;
+}
+[data-skin="poster"] #posterBg .po-bg-grade{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(70% 56% at 84% 8%,rgba(31,79,216,.10),transparent 66%),
+    radial-gradient(64% 50% at 8% 92%,rgba(226,49,39,.10),transparent 66%),
+    linear-gradient(180deg,rgba(244,241,234,.36),rgba(233,228,216,.44));
+}
+[data-skin="poster"] #posterBg .po-bg-slogan{
+  position:absolute;
+  right:-4%;
+  top:2%;
+  width:56%;
+  height:58%;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.5;
+  animation:poSloganDrift 40s ease-in-out infinite alternate;
+}
+[data-skin="poster"] #posterBg .po-bg-blocks{
+  position:absolute;
+  left:-3%;
+  bottom:-6%;
+  width:52%;
+  height:46%;
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  opacity:.34;
+  mix-blend-mode:multiply;
+  animation:poMatrixSlide 7s steps(2,end) infinite;
+}
+[data-skin="poster"] #posterBg .po-bg-shapes{
+  position:absolute;
+  right:-6%;
+  bottom:-10%;
+  width:min(34vw,440px);
+  height:min(34vw,440px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.22;
+  animation:poShapeTurnAlt 8s cubic-bezier(.34,1.3,.5,1) infinite;
+}
+[data-skin="poster"] #posterBg .po-bg-glitch{
+  position:absolute;
+  left:50%;
+  top:44%;
+  width:min(70vw,760px);
+  height:min(70vw,760px);
+  margin:-min(35vw,380px) 0 0 -min(35vw,380px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.14;
+  mix-blend-mode:multiply;
+  animation:poGlitchPulse 6.5s ease-in-out infinite;
+}
+/* 半调爆散的「换版脉冲」：缩放 + 透明度呼吸 */
+@keyframes poGlitchPulse{
+  0%,100%{transform:scale(1) rotate(0deg);opacity:.12;}
+  50%{transform:scale(1.06) rotate(6deg);opacity:.2;}
+}
+/* 斜光带：-28°，16s 缓移（平面里的「光」= 一条移动的浅色斜带） */
+[data-skin="poster"] #posterBg .po-bg-beam{
+  position:absolute;
+  left:-24%;
+  top:-30%;
+  width:64%;
+  height:160%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55) 46%,rgba(245,197,24,.24) 55%,transparent);
+  transform:rotate(-28deg);
+  animation:poBeamDrift 16s ease-in-out infinite alternate;
+}
+@keyframes poBeamDrift{
+  0%{transform:rotate(-28deg) translate3d(-16%,0,0);}
+  100%{transform:rotate(-28deg) translate3d(52%,4%,0);}
+}
+[data-skin="poster"] #posterBg .po-bg-crest{
+  position:absolute;
+  right:1.6%;
+  bottom:2%;
+  width:min(12vw,150px);
+  height:min(12vw,150px);
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.5;
+  animation:poStampTilt 9s ease-in-out infinite;
+}
+[data-skin="poster"] #posterBg .po-bg-vignette{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(88% 74% at 50% 44%,transparent 56%,rgba(23,23,26,.16) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   6. 游戏内组件：海报化（白海报纸 + 黑粗边 + 硬投影 + 编号章）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="poster"] .panel{
+  position:relative;
+  background:#FBF9F3;
+  border:3px solid #17171A;
+  border-radius:0;
+  box-shadow:7px 7px 0 rgba(23,23,26,.88),inset 0 0 0 1px rgba(244,241,234,.7);
+}
+[data-skin="poster"] .panel-hd,
+[data-skin="poster"] .panel-head{
+  color:#17171A;
+  border-bottom:3px solid #17171A;
+}
+/* 面板标题左端红编号章（印刷版号的残留习惯） */
+[data-skin="poster"] .panel .p-idx{
+  background:#E23127;
+  color:#F4F1EA;
+  border-radius:0;
+  font-weight:800;
+}
+[data-skin="poster"] .topbar{
+  background:#17171A;
+  border-bottom:4px solid #E23127;
+  box-shadow:0 5px 0 rgba(23,23,26,.35);
+  color:#F4F1EA;
+}
+[data-skin="poster"] .btn{
+  border-radius:0;
+}
+[data-skin="poster"] .btn.primary{
+  background:#E23127;
+  border:3px solid #17171A;
+  color:#F4F1EA;
+  font-weight:800;
+  box-shadow:4px 4px 0 rgba(23,23,26,.9);
+}
+[data-skin="poster"] .btn.primary:hover{
+  transform:translate(-2px,-2px);
+  box-shadow:7px 7px 0 rgba(23,23,26,.9);
+  background:#F13F35;
+}
+[data-skin="poster"] .btn.primary:active{
+  transform:translate(2px,2px);
+  box-shadow:1px 1px 0 rgba(23,23,26,.9);
+}
+[data-skin="poster"] .btn:not(.primary){
+  background:#FBF9F3;
+  border:3px solid #17171A;
+  color:#17171A;
+  box-shadow:4px 4px 0 rgba(23,23,26,.85);
+}
+[data-skin="poster"] .btn:not(.primary):hover{
+  transform:translate(-2px,-2px);
+  box-shadow:6px 6px 0 rgba(23,23,26,.85);
+  background:#F5C518;
+}
+/* 结构色 = 钴蓝进度条（进度/标签/分隔每天可见，竹林教训） */
+[data-skin="poster"] .bar-fill,
+[data-skin="poster"] .progress-fill{
+  background:linear-gradient(90deg,#1F4FD8,#3E6BEA);
+  box-shadow:inset 0 -3px 0 rgba(23,23,26,.35);
+}
+[data-skin="poster"] .tag,
+[data-skin="poster"] .chip{
+  border-radius:0;
+  border:2px solid #17171A;
+  background:#FBF9F3;
+  color:#17171A;
+  font-weight:700;
+}
+[data-skin="poster"] .chip.up{background:#1F4FD8;color:#F4F1EA;border-color:#17171A;}
+[data-skin="poster"] .chip.down{background:#E23127;color:#F4F1EA;border-color:#17171A;}
+[data-skin="poster"] .trait{
+  background:#F5C518;
+  color:#17171A;
+  border:2px solid #17171A;
+  border-radius:0;
+}
+[data-skin="poster"] .vrule{background:#17171A!important;}
+[data-skin="poster"] .bar{border:2px solid #17171A;border-radius:0;background:#E9E4D8;}
+
+/* ══════════════════════════════════════════════════════════════════
+   7. 卡池：横幅与抽卡演出（跟池走，不跟皮肤走）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="poster"] .zl-banner{
+  border:3px solid #17171A;
+  border-radius:0;
+}
+[data-skin="poster"] .zl-scroll-btn{
+  border-radius:0;
+  background:linear-gradient(160deg,#E23127,#C7261D);
+  border:3px solid #17171A;
+  box-shadow:5px 5px 0 rgba(23,23,26,.9);
+}
+/* 拼版池横幅：纸白底 + 黑粗边 + 红蓝大色块（:has 池作用域，同围炉惯例） */
+#zlGachaSheet:has(.gp-tab[data-pool="poster"].on) .zl-banner{
+  background:#F4F1EA;
+  border-color:#17171A;
+  box-shadow:8px 8px 0 rgba(23,23,26,.9);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="poster"].on) .zl-banner-glow{
+  background:
+    linear-gradient(64deg,rgba(226,49,39,.92) 0 30%,transparent 30%),
+    linear-gradient(316deg,rgba(31,79,216,.9) 0 26%,transparent 26%),
+    radial-gradient(36% 50% at 84% 20%,rgba(245,197,24,.5),transparent 70%),
+    linear-gradient(96deg,rgba(23,23,26,.84) 0%,rgba(23,23,26,.42) 38%,transparent 66%);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="poster"].on) .zl-banner-tag{
+  color:#F5C518;
+  text-shadow:none;
+}
+#zlGachaSheet:has(.gp-tab[data-pool="poster"].on) .zl-banner-name{
+  background:linear-gradient(100deg,#FFFDF4,#F5C518 40%,#E23127 72%,#FFFDF4);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(2px 0 0 rgba(31,79,216,.55)) drop-shadow(-2px 0 0 rgba(23,23,26,.4));
+}
+#zlGachaSheet:has(.gp-tab[data-pool="poster"].on) .zl-rate-num{
+  color:#F5C518;
+  text-shadow:3px 3px 0 rgba(23,23,26,.9);
+}
+
+/* 演出：浅纸底 + 黑框 + 红蓝飞溅（演出配色跟池走） */
+#zlPullStage[data-pool="poster"]{
+  background:#E9E4D8;
+}
+#zlPullStage[data-pool="poster"] .zl-pull-bg{
+  filter:blur(3px) brightness(1.1) contrast(1.05);
+}
+#zlPullStage[data-pool="poster"]::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:
+    linear-gradient(64deg,rgba(226,49,39,.16) 0 24%,transparent 24%),
+    linear-gradient(316deg,rgba(31,79,216,.16) 0 20%,transparent 20%),
+    radial-gradient(circle at 50% 46%,transparent 34%,rgba(23,23,26,.4) 96%);
+}
+#zlPullStage[data-pool="poster"]::after{
+  content:'';
+  position:absolute;
+  inset:min(3vw,30px);
+  z-index:2;
+  pointer-events:none;
+  border:5px solid #17171A;
+  clip-path:polygon(0 0,calc(100% - 44px) 0,100% 44px,100% 100%,0 100%);
+}
+#zlPullStage[data-pool="poster"] .zl-pull-ink{
+  opacity:.5;
+  mix-blend-mode:multiply;
+  filter:none;
+}
+#zlPullStage[data-pool="poster"] .zl-rare-beam{
+  background:linear-gradient(180deg,rgba(226,49,39,0),rgba(226,49,39,.9),rgba(31,79,216,.9),rgba(31,79,216,0));
+  filter:blur(4px);
+}
+#zlPullStage[data-pool="poster"] .zl-pr-title{
+  color:#17171A;
+  text-shadow:2px 0 0 rgba(226,49,39,.5),-2px 0 0 rgba(31,79,216,.42);
+}
+#zlPullStage[data-pool="poster"] .zl-pri-card{
+  border:3px solid #17171A;
+  border-radius:0;
+  background:#FBF9F3;
+  color:#17171A;
+  box-shadow:6px 6px 0 rgba(23,23,26,.85);
+}
+#zlPullStage[data-pool="poster"] .zl-pri-card.hit{
+  background:#17171A;
+  border-color:#E23127;
+  box-shadow:6px 6px 0 rgba(226,49,39,.85);
+}
+#zlPullStage[data-pool="poster"] .zl-pri-card.hit::before{
+  background:conic-gradient(from 0deg,transparent,rgba(245,197,24,.3),transparent 42%);
+}
+#zlPullStage[data-pool="poster"] .zl-pri-card.hit .zl-pri-nm{color:#FFFDF4;}
+#zlPullStage[data-pool="poster"] .zl-pri-card.hit .zl-pri-tag{color:#F5C518;}
+
+/* 皮肤商店角标 */
+.sk-card[data-skin-card="poster"] .sk-pv::after{
+  content:'构 成';
+  position:absolute;
+  right:8px;
+  bottom:7px;
+  font-size:9.5px;
+  letter-spacing:.22em;
+  color:#E23127;
+  padding:2px 6px;
+  border:2px solid #17171A;
+  border-radius:0;
+  background:#FBF9F3;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   8. 响应式
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width:1180px){
+  [data-skin="poster"] .home-inner{
+    grid-template-columns:minmax(0,1fr) minmax(270px,.86fr);
+    padding-left:clamp(24px,3.6vw,44px);
+    padding-right:clamp(24px,3.6vw,44px);
+  }
+  [data-skin="poster"] #posterHero .po-shapes{
+    width:min(44vw,420px);
+    height:min(44vw,420px);
+  }
+}
+
+@media (max-width:900px){
+  [data-skin="poster"] .home-inner{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto auto auto auto auto;
+    padding:clamp(22px,3.4vh,34px) clamp(18px,5vw,32px) clamp(10px,2vh,18px);
+  }
+  /* 单列时 ::before 铺满第 1 列 = 整页墨地（海报黑底版），
+     既有的反白字与纸白面板在黑底上同样成立 */
+  [data-skin="poster"] .htitle-wrap,
+  [data-skin="poster"] .idol-strip,
+  [data-skin="poster"] .mode-grid,
+  [data-skin="poster"] .mode-grid.mode-grid-3,
+  [data-skin="poster"] .home-opts,
+  [data-skin="poster"] .home-foot,
+  [data-skin="poster"] .fold{grid-column:1;}
+  [data-skin="poster"] .htitle-wrap{grid-row:1;}
+  [data-skin="poster"] .idol-strip{grid-row:2;}
+  [data-skin="poster"] .mode-grid,
+  [data-skin="poster"] .mode-grid.mode-grid-3{grid-row:3;width:100%;}
+  [data-skin="poster"] .home-opts{grid-row:4;width:100%;justify-self:stretch;margin-bottom:0;}
+  [data-skin="poster"] .home-foot{grid-row:5;}
+  [data-skin="poster"] .fold,
+  [data-skin="poster"] #updFold{grid-row:7;}
+  [data-skin="poster"] #saveBox,
+  [data-skin="poster"] .save-box{
+    grid-column:1;
+    grid-row:6;
+    justify-self:stretch;
+  }
+  [data-skin="poster"] .save-grid{justify-content:flex-start;}
+  [data-skin="poster"] .mode-card,
+  [data-skin="poster"] .mode-card[data-i="1"],
+  [data-skin="poster"] .mode-card[data-i="2"],
+  [data-skin="poster"] .mode-card.featured{
+    width:100%;
+    margin-left:0;
+  }
+  [data-skin="poster"] .mode-card:hover{transform:none;}
+  /* 黑底上 hero 右侧几何降密度 */
+  [data-skin="poster"] #posterHero .po-shapes{
+    width:min(56vw,300px);
+    height:min(56vw,300px);
+    right:-6%;
+    top:4%;
+    opacity:.5;
+  }
+  [data-skin="poster"] #posterHero .po-block.b1{width:46%;height:18%;opacity:.6;}
+  [data-skin="poster"] #posterHero .po-block.b2{width:34%;height:22%;right:0;opacity:.6;}
+  [data-skin="poster"] #posterHero .po-matrix{width:90%;height:40%;opacity:.55;}
+  [data-skin="poster"] #posterHero .po-diagonals{opacity:.32;}
+  [data-skin="poster"] #posterHero .po-slogan{width:110%;right:-30%;opacity:.5;}
+  [data-skin="poster"] #posterHero .po-title{
+    font-size:clamp(22px,7vw,32px);
+    top:14%;
+    color:#F4F1EA;
+    text-shadow:2px 0 0 rgba(226,49,39,.6),-2px 0 0 rgba(31,79,216,.5);
+  }
+  [data-skin="poster"] #posterHero .po-season{
+    top:auto;
+    bottom:clamp(96px,17vh,190px);
+    right:14px;
+    font-size:8.5px;
+    letter-spacing:.22em;
+    background:#F5C518;
+    color:#17171A;
+    box-shadow:3px 3px 0 rgba(226,49,39,.9);
+  }
+  [data-skin="poster"] #posterHero .po-english{display:none;}
+  [data-skin="poster"] #posterHero .po-stamp{
+    width:min(16vw,84px);
+    height:min(16vw,84px);
+    opacity:.7;
+  }
+  [data-skin="poster"] #posterBg .po-bg-slogan,
+  [data-skin="poster"] #posterBg .po-bg-blocks,
+  [data-skin="poster"] #posterBg .po-bg-shapes{display:none;}
+  [data-skin="poster"] #posterBg .po-bg-glitch{opacity:.1;}
+}
+
+@media (max-width:640px){
+  [data-skin="poster"] .mode-card{
+    grid-template-columns:auto minmax(0,1fr);
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);
+  }
+  [data-skin="poster"] .mode-name{white-space:nowrap;}
+  [data-skin="poster"] .quickdays{
+    grid-column:1 / -1;
+    grid-row:4;
+    justify-content:flex-start;
+    max-width:none;
+    margin-top:4px;
+  }
+  [data-skin="poster"] .mode-go{grid-row:5;}
+}
+
+@media (max-width:520px){
+  [data-skin="poster"] .htitle{font-size:clamp(34px,10vw,48px);}
+  [data-skin="poster"] .hsub{letter-spacing:.34em;text-indent:.34em;}
+  [data-skin="poster"] .mode-ico{width:46px;height:46px;font-size:14px;}
+  [data-skin="poster"] .mode-name{font-size:16px;}
+  [data-skin="poster"] .mode-card{padding:11px 14px 10px 12px;column-gap:11px;}
+  [data-skin="poster"] .home-foot{font-size:11px;gap:7px 12px;}
+  [data-skin="poster"] .home-foot .sk-open-btn,
+  [data-skin="poster"] .home-foot .btn.ghost,
+  [data-skin="poster"] .home-foot #seedInput{font-size:11px;}
+}
+
+/* 减少动态效果：所有场景运动停住，只留静态构图 */
+@media (prefers-reduced-motion:reduce){
+  [data-skin="poster"] #posterHero .po-slogan,
+  [data-skin="poster"] #posterHero .po-block,
+  [data-skin="poster"] #posterHero .po-shapes,
+  [data-skin="poster"] #posterHero .po-matrix,
+  [data-skin="poster"] #posterHero .po-diagonals,
+  [data-skin="poster"] #posterHero .po-gridline,
+  [data-skin="poster"] #posterHero .po-cursor,
+  [data-skin="poster"] #posterHero .po-stamp,
+  [data-skin="poster"] #posterHero .po-title,
+  [data-skin="poster"] .home-inner,
+  [data-skin="poster"] #posterBg .po-bg-slogan,
+  [data-skin="poster"] #posterBg .po-bg-blocks,
+  [data-skin="poster"] #posterBg .po-bg-shapes,
+  [data-skin="poster"] #posterBg .po-bg-glitch,
+  [data-skin="poster"] #posterBg .po-bg-beam,
+  [data-skin="poster"] #posterBg .po-bg-crest{
+    animation:none!important;
+    transition:none!important;
+  }
+  /* 光刀停在完全淡出态，不留半截白条 */
+  [data-skin="poster"] #posterHero .po-gridline{opacity:0;}
+}

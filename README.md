@@ -4,6 +4,7 @@
 
 > **v1.6.1 起改为多文件架构**（ES Modules + 独立 CSS/资源），不再产出单文件 HTML。
 > **v1.11.0 为开发中版本**（含「钟鸣秋分」与五套入场动画），稳定版仍为 v1.6.2。
+> **v1.12.0 为当前开发版本**（构成宣言 + 六套入场动画）。
 > v1.6.0 及更早的单文件版本完整保留在 `单html旧架构版本+历史文件留档/`。
 
 ---
@@ -24,17 +25,17 @@
 | 4 | 「代码结构」→ 模块依赖方向 | 知道什么能依赖什么 |
 | 5 | 「修改指南」→ 常见改动位置 | 找文件不用翻目录树 |
 
-### 当前状态（v1.11.0）
+### 当前状态（v1.12.0）
 
 | 项 | 状态 |
 |---|---|
 | 稳定版 | **v1.6.2**（四季系列 · 冬），线上 `TNTmanagerSimulator` 仓库 |
-| 开发版 | **v1.11.0**（钟鸣秋分 + 入场动画），线上 `TNT-Test` 仓库 |
-| 皮肤总数 | **14 套** = 2 免费 + 5 付费 + 7 卡池限定 |
-| 卡池 | 7 个并列常驻：竹林（水墨限定）· 围炉（冬限定）· 天穹（天空限定）· 初声（春限定）· 纸境（剧场限定）· 晴日（夏限定）· 更点（秋限定） |
-| CSS / JS | 19 个 CSS · 32 个 ES Module |
+| 开发版 | **v1.12.0**（构成宣言 + 入场动画），线上 `TNT-Test` 仓库 |
+| 皮肤总数 | **15 套** = 2 免费 + 5 付费 + 8 卡池限定 |
+| 卡池 | 8 个并列常驻：竹林（水墨限定）· 围炉（冬限定）· 天穹（天空限定）· 初声（春限定）· 纸境（剧场限定）· 晴日（夏限定）· 更点（秋限定）· 拼版（构成限定） |
+| CSS / JS | 20 个 CSS · 33 个 ES Module |
 
-### 七套超级皮肤速览
+### 八套超级皮肤速览
 
 | 皮肤 | id | 文件 | 特点 |
 |---|---|---|---|
@@ -45,6 +46,7 @@
 | 纸上剧场 | `paperstage` | `17-paperstage.css` | 立体纸雕，`tone:'craft'`，八层折页舞台，惯性视差与纸纤维粒子 |
 | 盛夏环游 | `shengxia` | `18-shengxia.css` | 日光游乐园，`tone:'solar'`，开园闸门入场，摩天轮/彩旗/巡游路线，风向驱动视差 |
 | 钟鸣秋分 | `qiufen` | `19-qiufen.css` | 斜阳钟表铺，`tone:'chrono'`，双态夜光绿，搪瓷表盘菜单，钟鸣对时入场，秒针/摆锤/齿轮节拍 |
+| 构成宣言 | `poster` | `20-poster.css` | 构成主义招贴（首个「平面型」），`tone:'print'`，三原色纪律，全 0 圆角斜切，套色错位/换版/对角光刀，拼版入场 |
 
 ### 动任何代码前的三条自检
 
@@ -55,7 +57,7 @@
    跑一遍「工作流」里的作用域审计脚本，结果必须是 `越界规则: 0`。
 
 3. **我验证的方式，能不能抓到「其他皮肤被改坏」？**
-   至少要跑：14 套皮肤的 `direct`（结构探针）+ 越界规则数；涉及位置重排时再补方向断言。
+   至少要跑：15 套皮肤的 `direct`（结构探针）+ 越界规则数；涉及位置重排时再补方向断言。
 
 ### 常见任务的入口
 
@@ -112,6 +114,7 @@ npm run dev          # 或 node scripts/serve.js
 | v1.10.1 | 入场动画版 | **入场动画**：竹林「一笔落纸」· 围炉「推门见火」· 春声「试音点火」· 盛夏「开园闸门」；底部信息条字号提升 |
 | **v1.10.2** | 入场修正 | **入场修正**：修复春声入场残留（改为播完即 `display:none` 撤层）；移除天穹入场；验收扩到 6 套作用域审计 |
 | **v1.11.0** | **四季系列 · 秋** | **钟鸣秋分**：秋分对时的斜阳钟表铺，把「时间管理」做成机制母题；双态夜光绿 + 搪瓷表盘首页 + 钟鸣对时入场 + 更点卡池；竹林池角标改「水墨限定」，「秋」名分让给四季系列 |
+| **v1.12.0** | **构成限定（新系列）** | **构成宣言**：首个「平面型」超级皮肤——不是空间而是一张会动的构成主义招贴；三原色纪律 + 全 0 圆角斜切 + 套色错位呼吸 + 换版跳位 + 拼版入场 + 拼版卡池；素材 8 张全程序化（人物层按用户决定移除） |
 
 ### 为什么废弃 v1.2.3
 
@@ -161,8 +164,8 @@ v1.2.3 在移植视觉时顺带重写了游戏逻辑，改动了大量属于游�
 - **医院机制**：体力归零送医，次日只能休息
 - **一局三难度**：标准 / 困难 / 随心所欲（后两者可调 6 项倍率滑块）
 - **💎 钻石（局外货币）**：跨局累积，打一局按得分/天数/难度发放，每日登录 +10
-- **🎨 皮肤系统**：14 套皮肤（2 免费 + 5 付费 150 💎 + 7 卡池限定），只影响外观
-- **🀄 皮肤卡池**：12 💎 一抽、4% 出率、80 抽保底；竹林 · 围炉 · 天穹 · 初声 · 纸境 · 晴日 · 更点并列常驻，各自独立保底
+- **🎨 皮肤系统**：15 套皮肤（2 免费 + 5 付费 150 💎 + 8 卡池限定），只影响外观
+- **🀄 皮肤卡池**：12 💎 一抽、4% 出率、80 抽保底；竹林 · 围炉 · 天穹 · 初声 · 纸境 · 晴日 · 更点 · 拼版并列常驻，各自独立保底
 - **🏆 周榜对战**：每周结算后与 12 组对手打榜 PK，三局两胜；手牌点数源自成员属性
 
 ---
@@ -1630,7 +1633,7 @@ const r = {
 
 | 层 | 方法 | 通过标准 |
 |---|---|---|
-| **结构** | 断言 `:scope > .mode-name` 存在、卡片数 = 3 | 14 套全 `direct=True` |
+| **结构** | 断言 `:scope > .mode-name` 存在、卡片数 = 3 | 15 套全 `direct=True` |
 | **方向** | 断言卡片在合法视口内；左右布局不再是唯一答案 | 截图为准确认，不能越出视口 |
 | **隔离** | 审计 CSS 选择器，越界规则数 | = 0 |
 | **视觉** | 逐套截图 | 与上一版一致 |
@@ -1655,8 +1658,8 @@ print("越界规则:", len(bad), bad[:5])   # 必须是 0
 
 ### Step 6 · 收尾清单
 
-- [ ] 全部 14 套皮肤截图确认无变化
-- [ ] `direct=True` × 14、越界规则 = 0；位置由截图确认
+- [ ] 全部 15 套皮肤截图确认无变化
+- [ ] `direct=True` × 15、越界规则 = 0；位置由截图确认
 - [ ] 桌面（≥1400px）与手机（390px）各跑一遍
 - [ ] 游戏内舞台与首页舞台**互斥**（`body:has(#xxxHero.hero-on) #xxxBg{display:none}`）
 - [ ] 删除未使用的素材与死代码（`.hy-*` 那类已废弃的选择器）
@@ -1690,7 +1693,7 @@ print("越界规则:", len(bad), bad[:5])   # 必须是 0
 
 ```
 index.html                  入口：17 个 <link> + 1 个 type="module" 脚本
-src/css/                    19 个样式文件（按原单文件分节顺序切出）
+src/css/                    20 个样式文件（按原单文件分节顺序切出）
   01-base … 08-settle       变量/主题、背景、通用组件、首页、顶栏、网格、浮层、结算
   09-panels … 11-skins      业务面板、皮肤商店、五套付费皮肤
   12-zhulin … 13-gacha      竹林幽语、皮肤卡池
@@ -1700,6 +1703,7 @@ src/css/                    19 个样式文件（按原单文件分节顺序切�
   17-paperstage             纸上剧场：八层折纸舞台、惯性视差、纸拉片首页、纸境卡池
   18-shengxia               盛夏环游：开园闸门入场、摩天轮/彩旗/巡游路线、晴日卡池
   19-qiufen                 钟鸣秋分（四季 · 秋）：斜阳钟表铺、双态夜光绿、搪瓷表盘首页、钟鸣对时入场、更点卡池
+  20-poster                 构成宣言（构成限定）：三原色招贴、全 0 圆角斜切、套色错位/换版、拼版入场、拼版卡池
 src/js/
   main.js                   入口：初始化顺序 + window 挂载
   core/store.js             mut（可变状态容器）+ 核心常量
@@ -1708,8 +1712,8 @@ src/js/
   game/                     玩法逻辑
   persist/save.js           存档
   ui/                       界面与反馈
-src/assets/skins/<skinId>/  每套限定皮肤 8 张 WebP（zhulin/ · weilu/ · skyland/ · chunsheng/ · paperstage/ · shengxia/ · qiufen/）
-                            各超级皮肤另有 hero_hall.webp（首页整屏）与 fig_char.webp（人物立绘）
+src/assets/skins/<skinId>/  每套限定皮肤 8 张 WebP（zhulin/ · weilu/ · skyland/ · chunsheng/ · paperstage/ · shengxia/ · qiufen/ · poster/）
+                            各超级皮肤另有 hero_hall.webp（首页整屏）与 fig_char.webp（人物立绘，构成宣言无立绘）
 ```
 
 ### 模块依赖方向
@@ -1743,13 +1747,14 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 | **game/battle** | `BATTLE_VENUES`(5) `BATTLE_TEAMS`(12) `BATTLE_SKILLS`(8) `battleCardPower` `battleResolveRound` `renderBattle` |
 | **game/gacha** | `zlDrawOne` `zlPull` `openZlGacha` `zlPlayShow` |
 | **persist/save** | `saveGame` `loadGame` `compactSave` → Base58 编解码 · `calcGems` `awardGems` `claimDailyGems` |
-| **ui/skin** | `SKINS`(14 套) `SKIN_BY_ID` `applySkin` `openSkinShop` `onSkinApplied`(钩子) |
+| **ui/skin** | `SKINS`(15 套) `SKIN_BY_ID` `applySkin` `openSkinShop` `onSkinApplied`(钩子) |
 | **ui/fx** | `toast` `floatText` `burstConfetti` `showCurtain` `drawRadar` `initSparks` |
 | **ui/spark-skyland** | `createSkySparks` —— 光羽/微尘/光簇/光蝶四类粒子，独立模块，`fx.js` 只转发 |
 | **ui/spark-chunsheng** | `createChunSparks` —— 浮尘/声波环/白花气息三类粒子，从人物向外扩散 |
 | **ui/spark-paperstage** | `createPaperSparks` —— 纸纤维与彩色折片，沿统一气流横移 |
 | **ui/spark-shengxia** | `createSummerSparks` —— 气泡沿椭圆轨道绕行、彩纸阵风弧线滑翔、日光尘上升打旋 |
 | **ui/spark-qiufen** | `createQfSparks` —— 光柱浮尘/秒点 1Hz 嘀嗒/铜屑/对时脉冲/摆锤弧光五类粒子，独立模块，`fx.js` 只转发 |
+| **ui/spark-poster** | `createPosterSparks` —— 印刷飞尘/色屑斜落/网点闪逐列亮/换版色块画外滑入，全部沿斜线运动 |
 | **ui/shengxia** | `initSummerStage` —— 风向变量、三层视差、巡游路线逐段点亮 |
 | **ui/paperstage** | `initPaperStage` —— 桌面端惯性视差，按远景/中景/前景分配位移 |
 | **ui/particle-budget** | `getParticleBudget` —— 超级皮肤竖屏粒子数量、画布分辨率与事件频率的统一预算 |
@@ -1766,7 +1771,7 @@ main.js  →  ui/  game/  persist/  →  core/  data/
 7. **对战逻辑与界面分离** —— `battleResolveRound` 等纯函数不改 DOM，界面层只负责呈现；否则「自动战斗」无法复用。
 8. **平局必须收口** —— 三局两胜若出现平局会 1:1 无法判胜，必须逐级打破。
 9. **可变状态集中在 `mut`** —— 跨模块共享的可写状态一律放 `core/store.js` 的 `mut`，不用模块级 `let`（ES Module 的导入绑定只读，跨模块赋值会失败）。
-10. **共享 DOM 是不可变的契约** —— `index.html` 的首页结构与 `home.js` 输出的卡片 DOM 被 14 套皮肤共同依赖，**任何皮肤开发都不得改动它**。要换布局，用 CSS `grid-column` / `grid-row` / 伪元素在既有结构上重排（详见「工作流」一章）。
+10. **共享 DOM 是不可变的契约** —— `index.html` 的首页结构与 `home.js` 输出的卡片 DOM 被 15 套皮肤共同依赖，**任何皮肤开发都不得改动它**。要换布局，用 CSS `grid-column` / `grid-row` / 伪元素在既有结构上重排（详见「工作流」一章）。
 11. **新皮肤的 CSS 必须全程带 `[data-skin="xxx"]` 前缀** —— 唯一例外是卡池演出（`#zlPullStage[data-pool="xxx"]`），因为演出跟**池**走、不跟**当前皮肤**走。
 12. **超级皮肤必须接入竖屏粒子预算** —— 在 `data/skins.js` 标记 `super:true`，粒子模块必须使用 `getParticleBudget()`；新增超级皮肤要同时继承桌面表现与手机帧率保护。
 
@@ -1819,6 +1824,10 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 | 钟鸣秋分素材 | 替换 `src/assets/skins/qiufen/*.webp`（`hero_hall` 斜阳钟表铺、`fig_char` 立绘、`bg_main` 游戏内全景） |
 | 钟鸣秋分粒子（浮尘/秒点/铜屑/对时脉冲/摆锤弧光） | `src/js/ui/spark-qiufen.js` |
 | 钟鸣秋分素材生成 | `python scripts/build-qiufen-assets.py` |
+| 构成宣言配色/招贴首页/拼版入场 | `src/css/20-poster.css` |
+| 构成宣言素材 | 替换 `src/assets/skins/poster/*.webp`（`hero_hall` 招贴纸底、`bg_main` 游戏内纸底，无立绘） |
+| 构成宣言粒子（飞尘/色屑/网点闪/换版色块） | `src/js/ui/spark-poster.js` |
+| 构成宣言素材生成 | `python scripts/build-poster-assets.py`（全程序化，无 SD 依赖） |
 | 超级皮肤手机竖屏粒子预算 | `src/js/ui/particle-budget.js` · `getParticleBudget()` |
 | 舞台素材映射（DOM id → 素材键） | `src/js/data/assets.js` · `STAGE_MAP` |
 | 卡池演出配色 | `src/js/data/assets.js` · `SKIN_FX` |
@@ -1837,7 +1846,7 @@ v1.6.1 起代码已按业务域拆成模块，下表给出**文件路径**，直
 2. **新增内联 onclick** → 若函数在模块里，必须在 `main.js` 的 `Object.assign(window, {...})` 里挂上。
 3. **想让皮肤改 UI** → 用 `[data-skin="xxx"]` 前缀写 CSS 覆盖，或在 `onSkinApplied()` 注册回调。
 4. **新增文件** → 记得在 `index.html` 里加 `<link>`/import，CSS 顺序会影响层叠。
-5. **新增皮肤** → 严格走「工作流」五层隔离：只追加数据表、只新建自己的 CSS/JS/素材目录，**不改共享结构**。改完运行 `scripts/verify-super-skins.cjs`，覆盖 14 套皮肤结构、资源与作用域回归。
+5. **新增皮肤** → 严格走「工作流」五层隔离：只追加数据表、只新建自己的 CSS/JS/素材目录，**不改共享结构**。改完运行 `scripts/verify-super-skins.cjs`，覆盖 15 套皮肤结构、资源与作用域回归。
 
 ### 验证脚本示例（Playwright）
 
@@ -1874,14 +1883,14 @@ startGame(30, 80000, '标准', SEED);
 ```
 时代少年团经纪人模拟器/
 ├── README.md                       ← 本文件
-├── index.html                      ← 页面入口（引用 19 个 CSS + 1 个 ES Module 入口）
+├── index.html                      ← 页面入口（引用 20 个 CSS + 1 个 ES Module 入口）
 ├── package.json                    ← 仅用于 npm run dev，项目零依赖无构建
 ├── .nojekyll                       ← 告诉 GitHub Pages 不要走 Jekyll
 ├── scripts/
 │   ├── serve.js                    ← 本地开发服务器（ES Modules 必须走 http）
 │   └── verify-super-skins.cjs      ← 全皮肤结构、资源、作用域与截图回归
 ├── src/
-│   ├── css/                        ← 19 个样式文件（含 7 套超级皮肤）
+│   ├── css/                        ← 20 个样式文件（含 8 套超级皮肤）
 │   │   ├── 01-base.css             变量与主题（深色/浅色）
 │   │   ├── 02-background.css       背景层：光斑/追光/网格/噪点/皮肤纹理
 │   │   ├── 03-common.css           通用组件：按钮、卡片、进度条、徽章

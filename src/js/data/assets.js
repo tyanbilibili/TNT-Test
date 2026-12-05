@@ -47,6 +47,7 @@ export const SKIN_IMG = {
   paperstage: packOf('paperstage'),
   shengxia: packOf('shengxia'),
   qiufen: packOf('qiufen'),
+  poster: packOf('poster'),
 };
 
 export const ASSET_KEYS = KEYS;
@@ -155,6 +156,23 @@ export const STAGE_MAP = {
     qfChain:   'deco',
     qfCrest:   'fx_seal',
   },
+  poster: {
+    /* 游戏内：招贴底纹 + 标语水印 + 色块矩阵 + 几何形 + 套色错位层 */
+    poBgSheet:  'bg_main',
+    poBgSlogan: 'bg_mtn',
+    poBgBlocks: 'bg_forest',
+    poBgShapes: 'fig_hero',
+    poBgGlitch: 'fx_ink',
+    poBgCrest:  'fx_seal',
+    /* 首页 hero：整屏招贴底由 HERO_BG 单独注入（poSheet 不进 STAGE_MAP，
+       同 chunsheng/qfHall 的处理）。前景只放可动层：
+       标语水印、几何组、色块矩阵、斜线束、编号章（人物层已移除）。 */
+    poSlogan:   'bg_mtn',
+    poShapes:   'fig_hero',
+    poMatrix:   'bg_forest',
+    poDiagonals:'deco',
+    poCrest:    'fx_seal',
+  },
 };
 
 /* ══════ 首页 hero 立绘 ══════
@@ -176,6 +194,7 @@ export const HERO_BG = {
   paperstage: new URL('hero_hall.webp', new URL('paperstage/', BASE)).href,
   shengxia: new URL('hero_hall.webp', new URL('shengxia/', BASE)).href,
   qiufen: new URL('hero_hall.webp', new URL('qiufen/', BASE)).href,
+  poster: new URL('hero_hall.webp', new URL('poster/', BASE)).href,
 };
 
 
@@ -192,6 +211,8 @@ export const SKIN_FX = {
   /* 秋分：黄铜金为暖（齿轮与斜阳）、夜光绿为冷（暗底刻度发光）；
      暖色略占优，抽卡演出像金属屑与夜光同时迸发 */
   qiufen:    { warm:'rgba(176,128,56,1)', cold:'rgba(159,232,112,1)', warmRate:0.42 },
+  /* 拼版：正红为暖、钴蓝为冷，1:1 各半——抽卡演出就是三原色色块飞溅 */
+  poster:    { warm:'rgba(226,49,39,1)',  cold:'rgba(31,79,216,1)',  warmRate:0.5 },
 };
 
 /* 向后兼容：v1.6.0 的调用点仍引用 ZLIN_IMG */

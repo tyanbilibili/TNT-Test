@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="./src/css/17-paperstage.css">
   <link rel="stylesheet" href="./src/css/18-shengxia.css">
   <link rel="stylesheet" href="./src/css/19-qiufen.css">
+  <link rel="stylesheet" href="./src/css/20-poster.css">
 </head>
 <body>
 
@@ -280,6 +281,19 @@
   <b class="qfg-wave"></b>
 </div>
 
+<!-- v1.12.0 构成宣言 · 拼版（构成限定）
+     方向感是「多向滑移 + 斜切」：四块原色从四角滑入拼合 → 中心红方旋转 45° 卡位
+     → -28° 斜线划过 → 沿斜线裂成上下两半错位滑出 → 遮罩整层淡出。
+     遮罩层只动自己的 transform/opacity，皮肤层零接触。 -->
+<div id="posterGate" aria-hidden="true">
+  <i class="po-g-tl"></i>
+  <i class="po-g-tr"></i>
+  <i class="po-g-bl"></i>
+  <i class="po-g-br"></i>
+  <b class="po-g-slash"></b>
+  <span class="po-g-mark"></span>
+</div>
+
 <!-- v1.10.0 盛夏环游 · 四季系列 · 夏
      空间规则不是「一张风景照 + 光斑」，而是一座正在运转的日光游乐园：
      摩天轮永远在转、彩旗被同一阵风推动、模式卡被一条弧形路线串成巡游站点。
@@ -379,6 +393,42 @@
   <div class="qf-bg-vignette"></div>
 </div>
 
+<!-- v1.12.0 构成宣言 · 构成限定
+     首页是一张会动的构成主义招贴：不营造纵深，只有油墨、纸与三条原色的纪律。
+     左栏黑底反白排版，右侧 photomontage 人物 + 几何组 + 色块矩阵；
+     动势语法 = 滑移 / 旋转对位 / 斜切 / 换版 + 套色错位（misregistration）呼吸。
+     模式卡是三块原色几何（红蓝黄），DOM 结构零改动，CSS 在既有卡片上重排。 -->
+<div id="posterHero" aria-hidden="true">
+  <div class="po-sheet" id="poSheet"></div>
+  <div class="po-slogan" id="poSlogan"></div>
+  <div class="po-block b1"></div>
+  <div class="po-block b2"></div>
+  <div class="po-shapes" id="poShapes"></div>
+  <div class="po-matrix" id="poMatrix"></div>
+  <div class="po-diagonals" id="poDiagonals"></div>
+  <i class="po-cursor"></i>
+  <div class="po-gridline"></div>
+  <div class="po-stamp" id="poCrest"></div>
+  <div class="po-season">构 成 限 定</div>
+  <div class="po-title">构成宣言</div>
+  <div class="po-english">MANIFESTO №05</div>
+  <div class="po-vignette"></div>
+</div>
+
+<!-- v1.12.0 构成宣言 · 游戏内舞台
+     招贴底纹 + 标语水印 + 色块矩阵（换版对调）+ 几何组 + 半调爆散 + 斜光带。 -->
+<div id="posterBg" aria-hidden="true">
+  <div class="po-bg-sheet" id="poBgSheet"></div>
+  <div class="po-bg-grade"></div>
+  <div class="po-bg-slogan" id="poBgSlogan"></div>
+  <div class="po-bg-blocks" id="poBgBlocks"></div>
+  <div class="po-bg-shapes" id="poBgShapes"></div>
+  <div class="po-bg-glitch" id="poBgGlitch"></div>
+  <div class="po-bg-beam"></div>
+  <div class="po-bg-crest" id="poBgCrest"></div>
+  <div class="po-bg-vignette"></div>
+</div>
+
 <!-- ══════════ 首页 ══════════ -->
 <div id="home">
   <div class="home-inner">
@@ -423,8 +473,16 @@
     </div>
 
 <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.11.0</summary>
+      <summary>更新公告 · v1.12.0</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.12.0 更新 · 构成宣言</b><br>
+        · 新增构成限定超级皮肤<b>🧩 构成宣言</b>：首个<b>「平面型」</b>超级皮肤——不营造空间，而是一张会动的构成主义招贴，<b>纸白 / 炭黑 / 正红 / 钴蓝 / 铬黄</b>五角色纪律（红=点睛、蓝=结构、黄=高亮），全库第一套<b>全 0 圆角</b> + 22° 斜切角；<br>
+        · <b>动势语法</b>：滑移（色块沿栅格 steps 跳位）、旋转对位（几何 45° 卡位）、斜切（-28° 对角光刀 13s 一次）、换版（7s 错拍换位）+ <b>套色错位</b>（红蓝印版呼吸式偏移，印刷感的灵魂）；<br>
+        · <b>拼版入场</b>：四块原色从四角滑入拼合 → 中心红方旋转 45° 卡位 → -28° 斜线划过 → 沿斜线裂成上下两半错位滑出（约 2.55 秒）；<br>
+        · <b>拼版卡池</b>：<b>12 💎 一抽</b>、<b>4%</b> 出率、<b>80 抽保底</b>；未命中补偿钻石或素材（印版 / 油墨），与其余七池并列常驻；<br>
+        · <b>素材全程序化</b>：8 张素材由 Pillow 程序化生成（纸底网点、标语水印、色块矩阵、几何组、斜线束、半调爆散、网点光、编号红章），零 SD 依赖；人物立绘在四次出图返工后按决定移除，右侧几何组接管主视觉；<br>
+        · <b>隔离验证</b>：Playwright 自动回归扩到 <b>15 套皮肤 / 8 个卡池</b>，新增构成宣言的 tone/直角斜切/素材挂载/入场撤层/池角标断言，CSS 作用域审计扩到 8 套；抽帧 12 秒无静止窗口。<br>
+        <br>
         <b>v1.11.0 更新 · 钟鸣秋分</b><br>
         · 新增四季系列 · 秋限定超级皮肤<b>🕰️ 钟鸣秋分</b>：秋分对时的斜阳钟表铺，<b>斜阳米 / 胡桃墨 / 夜光绿 / 黄铜金</b>双态四色——浅底用可读态夜光绿，珐琅钟面与抽卡演出用发光态；把游戏本体的「时间管理」做成机制母题：<b>摆</b>（钟摆 9 秒往复）、<b>啮合</b>（齿轮 60 秒自转）、<b>跳变</b>（秒针 1Hz 底拍）、<b>鸣</b>（对时脉冲）；<br>
         · <b>搪瓷表盘菜单</b>：三张模式卡做成三块搪瓷表盘，悬停时夜光指针从 12 点扫到对应角度；<br>

@@ -164,6 +164,27 @@ export const GACHA_POOLS = [
       { id:'mainspring', name:'发条 ×1', ico:'🌀', tag:'素材' },
     ],
   },
+  {
+    /* v1.12.0 拼版卡池：构成宣言（非季节限定，用 badge 不填 season）。 */
+    id:'poster',
+    name:'拼版卡池',
+    emoji:'🧩',
+    skin:'poster',
+    cost:12, rate:0.04, pity:80,
+    badge:'构成限定',
+    banner:{
+      tag:'构 成 限 定',
+      name:'构 成 宣 言',
+      desc:'三原色纪律 · 斜切栅格 · 拒绝纵深',
+      accent:'#E23127',
+    },
+    assets:'poster',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'plate', name:'印版 ×1', ico:'▦', tag:'素材' },
+      { id:'ink',   name:'油墨 ×1', ico:'🎨', tag:'素材' },
+    ],
+  },
 ];
 
 export const POOL_BY_ID = GACHA_POOLS.reduce((o,p)=>{ o[p.id] = p; return o; }, {});
