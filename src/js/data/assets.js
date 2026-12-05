@@ -48,6 +48,7 @@ export const SKIN_IMG = {
   shengxia: packOf('shengxia'),
   qiufen: packOf('qiufen'),
   poster: packOf('poster'),
+  mirror: packOf('mirror'),
 };
 
 export const ASSET_KEYS = KEYS;
@@ -173,6 +174,26 @@ export const STAGE_MAP = {
     poDiagonals:'deco',
     poCrest:    'fx_seal',
   },
+  mirror: {
+    /* 游戏内：悬浮棋盘全景打底 + 远景雾网 + 倒影「另一局棋」+ 主体悬浮盘
+       + 棋罐前景 + 冷光晕 + 镜面裂纹徽章 */
+    miBgBoard:  'bg_main',
+    miBgFar:    'bg_mtn',
+    miBgMirror: 'bg_forest',
+    miBgHero:   'fig_hero',
+    miBgDeco:   'deco',
+    miBgGlow:   'fx_moon',
+    miBgCrest:  'fx_seal',
+    /* 首页 hero：整屏棋厅由 HERO_BG 单独注入（miHall 不进 STAGE_MAP，
+       同 chunsheng csHall / poster poSheet 的处理，避免切肤时被通用映射覆盖）。
+       这里只放可动的前景层。 */
+    miHMtn:     'bg_mtn',
+    miHMirror:  'bg_forest',
+    miHBoard:   'fig_hero',
+    miHDeco:    'deco',
+    miHLamp:    'fx_moon',
+    miHCrest:   'fx_seal',
+  },
 };
 
 /* ══════ 首页 hero 立绘 ══════
@@ -195,6 +216,7 @@ export const HERO_BG = {
   shengxia: new URL('hero_hall.webp', new URL('shengxia/', BASE)).href,
   qiufen: new URL('hero_hall.webp', new URL('qiufen/', BASE)).href,
   poster: new URL('hero_hall.webp', new URL('poster/', BASE)).href,
+  mirror: new URL('hero_hall.webp', new URL('mirror/', BASE)).href,
 };
 
 
@@ -213,6 +235,9 @@ export const SKIN_FX = {
   qiufen:    { warm:'rgba(176,128,56,1)', cold:'rgba(159,232,112,1)', warmRate:0.42 },
   /* 拼版：正红为暖、钴蓝为冷，1:1 各半——抽卡演出就是三原色色块飞溅 */
   poster:    { warm:'rgba(226,49,39,1)',  cold:'rgba(31,79,216,1)',  warmRate:0.5 },
+  /* 镜中残局：残金为暖（命中与强调才见金）、霜白青为冷（玻璃反光）；
+     暖色占比很低——抽卡演出像黑白棋子迸溅中偶见一点残金 */
+  mirror:    { warm:'rgba(201,164,92,1)', cold:'rgba(214,230,246,1)', warmRate:0.18 },
 };
 
 /* 向后兼容：v1.6.0 的调用点仍引用 ZLIN_IMG */

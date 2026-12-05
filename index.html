@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="./src/css/18-shengxia.css">
   <link rel="stylesheet" href="./src/css/19-qiufen.css">
   <link rel="stylesheet" href="./src/css/20-poster.css">
+  <link rel="stylesheet" href="./src/css/21-mirror.css">
 </head>
 <body>
 
@@ -294,6 +295,17 @@
   <span class="po-g-mark"></span>
 </div>
 
+<!-- v1.13.0 镜中残局 · 镜面限定
+     入场「开局」：黑场 → 一枚黑子自高处落下 → 涟漪扩成网格 →
+     镜面自落点向四周揭开（径向 mask，同竹林墨洇的可靠机制）。
+     遮罩层只动自己的 opacity/mask/transform，皮肤层零接触。 -->
+<div id="mirrorGate" aria-hidden="true">
+  <span class="mi-g-veil"></span>
+  <b class="mi-g-grid"></b>
+  <b class="mi-g-ring"></b>
+  <i class="mi-g-stone"></i>
+</div>
+
 <!-- v1.10.0 盛夏环游 · 四季系列 · 夏
      空间规则不是「一张风景照 + 光斑」，而是一座正在运转的日光游乐园：
      摩天轮永远在转、彩旗被同一阵风推动、模式卡被一条弧形路线串成巡游站点。
@@ -415,6 +427,26 @@
   <div class="po-vignette"></div>
 </div>
 
+<!-- v1.13.0 镜中残局 · 镜面限定
+     首页 = 悬浮在玻璃棋厅中的巨大棋盘：整屏棋厅（main.js 注入 HERO_BG）
+     + 远景雾网 + 倒影「另一局棋」+ 主体悬浮盘 + 棋罐前景 + 冷光晕。
+     模式卡是三个「势位格」，DOM 结构零改动，CSS 在既有卡片上重排。 -->
+<div id="mirrorHero" aria-hidden="true">
+  <div class="mi-hall" id="miHall"></div>
+  <div class="mi-hall-grade"></div>
+  <div class="mi-h-mtn" id="miHMtn"></div>
+  <div class="mi-h-mirror" id="miHMirror"></div>
+  <div class="mi-h-board" id="miHBoard"></div>
+  <div class="mi-h-deco" id="miHDeco"></div>
+  <div class="mi-h-lamp" id="miHLamp"></div>
+  <i class="mi-h-sweep"></i>
+  <div class="mi-h-crest" id="miHCrest"></div>
+  <div class="mi-h-season">镜 面 限 定</div>
+  <div class="mi-h-title">镜中残局</div>
+  <div class="mi-h-english">MIRROR ENDGAME</div>
+  <div class="mi-h-vignette"></div>
+</div>
+
 <!-- v1.12.0 构成宣言 · 游戏内舞台
      招贴底纹 + 标语水印 + 色块矩阵（换版对调）+ 几何组 + 半调爆散 + 斜光带。 -->
 <div id="posterBg" aria-hidden="true">
@@ -427,6 +459,22 @@
   <div class="po-bg-beam"></div>
   <div class="po-bg-crest" id="poBgCrest"></div>
   <div class="po-bg-vignette"></div>
+</div>
+
+<!-- v1.13.0 镜中残局 · 游戏内舞台
+     悬浮棋盘全景打底 + 远景雾网 + 倒影「另一局棋」+ 主体悬浮盘 +
+     棋罐前景 + 冷光晕 + 反光扫线（每 5s 划过一次的常驻事件）。 -->
+<div id="mirrorBg" aria-hidden="true">
+  <div class="mi-bg-board" id="miBgBoard"></div>
+  <div class="mi-bg-grade"></div>
+  <div class="mi-bg-far" id="miBgFar"></div>
+  <div class="mi-bg-mirror" id="miBgMirror"></div>
+  <div class="mi-bg-hero" id="miBgHero"></div>
+  <div class="mi-bg-deco" id="miBgDeco"></div>
+  <div class="mi-bg-glow" id="miBgGlow"></div>
+  <i class="mi-bg-sweep"></i>
+  <div class="mi-bg-crest" id="miBgCrest"></div>
+  <div class="mi-bg-vignette"></div>
 </div>
 
 <!-- ══════════ 首页 ══════════ -->

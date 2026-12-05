@@ -185,6 +185,27 @@ export const GACHA_POOLS = [
       { id:'ink',   name:'油墨 ×1', ico:'🎨', tag:'素材' },
     ],
   },
+  {
+    /* v1.13.0 镜面卡池：镜中残局（非季节限定，badge 不填 season）。 */
+    id:'mirror',
+    name:'镜面卡池',
+    emoji:'🪞',
+    skin:'mirror',
+    cost:12, rate:0.04, pity:80,
+    badge:'镜面限定',
+    banner:{
+      tag:'镜 面 限 定',
+      name:'镜 中 残 局',
+      desc:'玻璃棋局 · 倒影另一局 · 排档即落子',
+      accent:'#C9A45C',
+    },
+    assets:'mirror',
+    rewards:[
+      ...COMMON_REWARDS,
+      { id:'glasspane', name:'玻片 ×1', ico:'▦', tag:'素材' },
+      { id:'mirrorshard', name:'镜屑 ×1', ico:'✦', tag:'素材' },
+    ],
+  },
 ];
 
 export const POOL_BY_ID = GACHA_POOLS.reduce((o,p)=>{ o[p.id] = p; return o; }, {});

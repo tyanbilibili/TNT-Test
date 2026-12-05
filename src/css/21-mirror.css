@@ -1,0 +1,1119 @@
+/* 21-mirror.css
+   v1.13.0 镜中残局（mirror）— 镜面限定超级皮肤（新系列 · 围棋意象 · 暗色深玻璃）
+
+   与前八套的根本区别：它不营造「风景」，也不做「印刷品」，而是一盘
+   **悬浮在玻璃展厅里的残局**——棋盘是空间、落子是交互、倒影是另一局棋。
+
+   设计铁律：隐喻做气质，不做规则。
+   排档=落子、选项=落子钮、模式卡=势位格——全部是视觉层，
+   零机制改动，不要求玩家懂围棋。
+
+   四色体系（唯一暖色只留给「赢的时刻」）：
+     曜黑 --bg    底与深玻璃        玻璃青灰 --surface   面板
+     霜白 --ink   文字与反光        残金 --accent        命中/强调/选中
+   tone 使用全新的 glass，继承 0 条旧补丁（浅底可读性在本文件显式补齐）。
+
+   常驻动效事件表（每 1~1.5s 必有一个视觉事件，多轨错开循环）：
+     呼吸 24s（棋厅）· 悬浮 9s（棋盘）· 倒影浮动 3.4s · 光晕 6.4s
+     · 反光扫线 5.2s · 远景横移 40s · 徽章微光 8s · 粒子层棋子轻震
+
+   所有规则带 [data-skin="mirror"] 前缀；卡池演出跟池走
+   （#zlPullStage[data-pool="mirror"]）；#mirrorGate/#mirrorHero/#mirrorBg
+   三个自有顶层 id 允许直接前缀（同 #skyBg/#posterGate 惯例）。
+*/
+
+/* ══════════════════════════════════════════════════════════════════
+   1. 四色变量（glass 色调）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="mirror"]{
+  --bg:#0B0D10;                 /* 曜黑 */
+  --bg-2:#10141A;
+  --surface:rgba(23,28,35,.92);      /* 深玻璃面板 */
+  --surface-2:rgba(29,35,43,.96);
+  --surface-3:rgba(42,49,56,.98);    /* 玻璃青灰 */
+  --line:rgba(232,237,242,.14);
+  --line-2:rgba(232,237,242,.34);
+  --ink:#E8EDF2;                 /* 霜白 */
+  --ink-2:#B9C3CD;
+  --ink-3:#7D8996;
+  --pink:#C9A45C;                /* 与 accent 同源：残金警示 */
+  --cyan:#8FA6BE;
+  --violet:#8FA6BE;              /* 冷灰蓝：结构 */
+  --accent:#C9A45C;              /* 残金：唯一暖色 */
+  --accent-2:#8FA6BE;
+  --gold:#D9BC7E;                /* 残金亮态 */
+  --ok:#8FA6BE;
+  --bad:#D9766A;
+  --glow:none;
+  --shadow:0 18px 46px -18px rgba(0,0,0,.85);
+  --shadow-sm:0 6px 18px -8px rgba(0,0,0,.75);
+  --r-lg:14px;
+  --r-md:10px;
+  --r-sm:6px;
+  --blur:14px;                   /* 玻璃模糊：小半径，守性能预算 */
+  --blob-1:rgba(143,166,190,.34);
+  --blob-2:rgba(201,164,92,.22);
+  --blob-3:rgba(120,140,164,.30);
+  --blob-4:rgba(42,49,56,.55);
+  --beam-1:rgba(232,237,242,.10);
+  --beam-2:rgba(143,166,190,.10);
+  --beam-3:rgba(201,164,92,.07);
+  --title-grad:linear-gradient(100deg,#E8EDF2 8%,#C9A45C 52%,#E8EDF2 92%);
+  --glow-color:rgba(201,164,92,.16);
+  --grid-color:rgba(232,237,242,.045);
+  --grain-opacity:.05;
+  color-scheme:dark;
+}
+
+[data-skin="mirror"] body{
+  background:
+    radial-gradient(58% 44% at 50% 4%,rgba(143,166,190,.10),transparent 66%),
+    radial-gradient(52% 40% at 10% 94%,rgba(201,164,92,.055),transparent 70%),
+    linear-gradient(178deg,#0C0F13,#090B0F);
+}
+/* 背景装饰层压到玻璃的低语级别 */
+[data-skin="mirror"] .blob{opacity:.34;filter:blur(56px);}
+[data-skin="mirror"] .beam,
+[data-skin="mirror"] .grid-veil{opacity:.30;filter:blur(44px);}
+
+/* ══════════════════════════════════════════════════════════════════
+   2. 入场 · 开局（#mirrorGate，约 2.6s）
+   方向感 = 径向（区别于笔势纵向 / 推门横向 / 闸门横向 / 电平线性 /
+   对时旋转 / 斜切滑移）：
+
+     0.08s  黑子自高处落下（scale 过冲，棋子落盘的弹）
+     0.42s  涟漪环自落点扩散（双环错开）
+     0.50s  网格自中心向外亮起（径向 mask 扩张）
+     1.12s  黑场自中心向四周揭开（径向 mask，同竹林墨洇的可靠机制）
+     1.55s  网格/子/环依次淡出
+     2.60s  由 skin-gates.js 打标 display:none 整层兜底
+
+   遮罩层只动自己的 opacity/mask/transform，皮肤层零接触。
+   ══════════════════════════════════════════════════════════════════ */
+#mirrorGate{display:none;}
+[data-skin="mirror"] #mirrorGate[data-intro-done]{
+  display:none!important;
+  animation:none!important;
+}
+[data-skin="mirror"] body:has(#mirrorHero.mi-on) #mirrorGate{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:60;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+/* 黑场：1.12s 起径向揭开（中心先透明，羽化带跟随推进） */
+[data-skin="mirror"] #mirrorGate .mi-g-veil{
+  position:absolute;
+  inset:0;
+  background:#07090C;
+  -webkit-mask-image:radial-gradient(circle at 50% 46%,transparent 0%,transparent 0%,#000 6%);
+  mask-image:radial-gradient(circle at 50% 46%,transparent 0%,transparent 0%,#000 6%);
+  animation:miVeilOpen .84s cubic-bezier(.32,.72,.24,1) 1.12s both;
+}
+@keyframes miVeilOpen{
+  0%{
+    -webkit-mask-image:radial-gradient(circle at 50% 46%,transparent 0%,transparent 0%,#000 6%);
+    mask-image:radial-gradient(circle at 50% 46%,transparent 0%,transparent 0%,#000 6%);
+  }
+  100%{
+    -webkit-mask-image:radial-gradient(circle at 50% 46%,transparent 104%,transparent 104%,#000 110%);
+    mask-image:radial-gradient(circle at 50% 46%,transparent 104%,transparent 104%,#000 110%);
+  }
+}
+
+/* 网格：自中心向外亮起，再随黑场退去 */
+[data-skin="mirror"] #mirrorGate .mi-g-grid{
+  position:absolute;
+  inset:0;
+  background:
+    repeating-linear-gradient(90deg,rgba(232,237,242,.13) 0 1px,transparent 1px 68px),
+    repeating-linear-gradient(0deg,rgba(232,237,242,.13) 0 1px,transparent 1px 68px);
+  -webkit-mask-image:radial-gradient(circle at 50% 46%,#000 0%,transparent 62%);
+  mask-image:radial-gradient(circle at 50% 46%,#000 0%,transparent 62%);
+  animation:miGridIn .72s cubic-bezier(.24,.72,.3,1) .5s both,
+            miLayerOut .55s ease-in 1.62s both;
+}
+@keyframes miGridIn{
+  0%{
+    opacity:0;
+    -webkit-mask-image:radial-gradient(circle at 50% 46%,#000 0%,transparent 8%);
+    mask-image:radial-gradient(circle at 50% 46%,#000 0%,transparent 8%);
+  }
+  100%{
+    opacity:1;
+    -webkit-mask-image:radial-gradient(circle at 50% 46%,#000 0%,transparent 66%);
+    mask-image:radial-gradient(circle at 50% 46%,#000 0%,transparent 66%);
+  }
+}
+@keyframes miLayerOut{
+  0%{opacity:1;}
+  100%{opacity:0;}
+}
+
+/* 涟漪环：双环错开，从落点扩散 */
+[data-skin="mirror"] #mirrorGate .mi-g-ring{
+  position:absolute;
+  left:50%;
+  top:46%;
+  width:clamp(46px,7vw,74px);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:2px solid rgba(232,237,242,.7);
+  animation:miRing 1.05s cubic-bezier(.18,.68,.3,1) .42s both,
+            miLayerOut .42s ease-in 1.5s both;
+}
+[data-skin="mirror"] #mirrorGate .mi-g-ring::after{
+  content:'';
+  position:absolute;
+  inset:-2px;
+  border-radius:50%;
+  border:2px solid rgba(201,164,92,.55);
+  animation:miRing 1.05s cubic-bezier(.18,.68,.3,1) .62s both;
+}
+@keyframes miRing{
+  0%{opacity:.9;transform:translate(-50%,-50%) scale(1);}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(9.5);}
+}
+/* 上面的 keyframes 把 translate 写进去了——子元素自身也要回中，
+   这里用独立规则保证 ::after 与父同轴（父级 transform 已含位移，故 inset 展开即可） */
+
+/* 黑子：落盘弹跳（scale 过冲） */
+[data-skin="mirror"] #mirrorGate .mi-g-stone{
+  position:absolute;
+  left:50%;
+  top:46%;
+  width:clamp(46px,7vw,74px);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#4E5864 0%,#1A1F26 44%,#0A0C10 100%);
+  box-shadow:0 12px 34px rgba(0,0,0,.75),inset 0 2px 3px rgba(255,255,255,.24);
+  animation:miStoneDrop .52s cubic-bezier(.3,1.5,.5,1) .08s both,
+            miLayerOut .5s ease-in 1.66s both;
+}
+@keyframes miStoneDrop{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(3) translateY(-16vh);}
+  55%{opacity:1;transform:translate(-50%,-50%) scale(.92) translateY(0);}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1) translateY(0);}
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   3. 首页舞台 #mirrorHero
+   悬浮玻璃棋厅：整屏棋厅（main.js 注入 HERO_BG）+ 远景雾网 +
+   倒影「另一局棋」+ 主体悬浮盘 + 棋罐前景 + 冷光晕 + 反光扫线。
+   ══════════════════════════════════════════════════════════════════ */
+#mirrorHero{display:none;}
+/* 舞台互斥：hero 挂上时游戏内舞台让开 */
+[data-skin="mirror"] body:has(#mirrorHero.mi-on) #mirrorBg{display:none;}
+[data-skin="mirror"] #mirrorHero.mi-on{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  overflow:hidden;
+  animation:miHeroIn .9s ease .15s both;
+}
+/* 只动 opacity —— transform 留给各层常驻呼吸（v1.10.1 教训） */
+@keyframes miHeroIn{
+  0%{opacity:0;}
+  100%{opacity:1;}
+}
+
+/* 整屏棋厅：24s 极缓呼吸 */
+[data-skin="mirror"] #mirrorHero .mi-hall{
+  position:absolute;
+  inset:-2%;
+  background-position:center;
+  background-size:cover;
+  animation:miHallBreath 24s ease-in-out infinite;
+}
+@keyframes miHallBreath{
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.02);}
+}
+[data-skin="mirror"] #mirrorHero .mi-hall-grade{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(90deg,rgba(8,10,13,.92) 0%,rgba(8,10,13,.66) 34%,rgba(8,10,13,.18) 62%,rgba(8,10,13,.46) 100%),
+    linear-gradient(180deg,rgba(8,10,13,.55),transparent 26%,transparent 74%,rgba(8,10,13,.6));
+}
+
+/* 远景雾网：40s 横移（底噪） */
+[data-skin="mirror"] #mirrorHero .mi-h-mtn{
+  position:absolute;
+  left:-6%;
+  right:-6%;
+  bottom:0;
+  height:56%;
+  background-position:center bottom;
+  background-size:cover;
+  opacity:.5;
+  animation:miFarDrift 40s ease-in-out infinite alternate;
+}
+@keyframes miFarDrift{
+  0%{transform:translate3d(-1.6%,0,0);}
+  100%{transform:translate3d(1.6%,-1%,0);}
+}
+
+/* 倒影带：3.4s 缓浮（「倒影里还有另一局棋」） */
+[data-skin="mirror"] #mirrorHero .mi-h-mirror{
+  position:absolute;
+  left:30%;
+  right:-4%;
+  bottom:-6%;
+  height:44%;
+  background-position:center;
+  background-size:cover;
+  transform:scaleY(-1);
+  opacity:.44;
+  -webkit-mask-image:linear-gradient(0deg,#000 18%,transparent 88%);
+  mask-image:linear-gradient(0deg,#000 18%,transparent 88%);
+  animation:miMirrorBob 3.4s ease-in-out infinite;
+}
+@keyframes miMirrorBob{
+  0%,100%{transform:scaleY(-1) translateY(0);opacity:.40;}
+  50%{transform:scaleY(-1) translateY(-7px);opacity:.52;}
+}
+
+/* 主体悬浮盘：9s 缓浮（画面主角） */
+[data-skin="mirror"] #mirrorHero .mi-h-board{
+  position:absolute;
+  right:clamp(-60px,-4vw,0px);
+  bottom:4%;
+  width:min(52vw,720px);
+  aspect-ratio:1;
+  background-position:center bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  animation:miBoardFloat 9s ease-in-out infinite;
+  filter:drop-shadow(0 40px 60px rgba(0,0,0,.55));
+}
+@keyframes miBoardFloat{
+  0%,100%{transform:translateY(0) rotate(-.4deg);}
+  50%{transform:translateY(-16px) rotate(.5deg);}
+}
+
+/* 棋罐前景：静止锚（近景不动，动的都在中远景） */
+[data-skin="mirror"] #mirrorHero .mi-h-deco{
+  position:absolute;
+  left:-4%;
+  bottom:-8%;
+  width:min(46vw,620px);
+  height:52%;
+  background-position:left bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.9;
+}
+
+/* 冷光晕：6.4s 呼吸 */
+[data-skin="mirror"] #mirrorHero .mi-h-lamp{
+  position:absolute;
+  right:6%;
+  top:8%;
+  width:min(34vw,420px);
+  aspect-ratio:1;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.5;
+  animation:miLampBreath 6.4s ease-in-out infinite;
+}
+@keyframes miLampBreath{
+  0%,100%{opacity:.38;transform:scale(1);}
+  50%{opacity:.62;transform:scale(1.05);}
+}
+
+/* 反光扫线：5.2s 一次划过（事件表常驻项） */
+[data-skin="mirror"] #mirrorHero .mi-h-sweep{
+  position:absolute;
+  top:-20%;
+  left:-30%;
+  width:16%;
+  height:140%;
+  transform:rotate(16deg);
+  background:linear-gradient(90deg,transparent,rgba(232,237,242,.10) 42%,rgba(232,237,242,.24) 50%,rgba(232,237,242,.10) 58%,transparent);
+  animation:miSweep 5.2s cubic-bezier(.4,0,.3,1) infinite;
+}
+@keyframes miSweep{
+  0%,55%{transform:translateX(0) rotate(16deg);opacity:0;}
+  62%{opacity:1;}
+  86%{transform:translateX(900%) rotate(16deg);opacity:.9;}
+  92%,100%{transform:translateX(980%) rotate(16deg);opacity:0;}
+}
+
+/* 镜面裂纹徽章：8s 微光 */
+[data-skin="mirror"] #mirrorHero .mi-h-crest{
+  position:absolute;
+  right:clamp(18px,3vw,44px);
+  top:clamp(74px,10vh,110px);
+  width:clamp(54px,6vw,84px);
+  aspect-ratio:1;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.55;
+  animation:miCrestGlow 8s ease-in-out infinite;
+}
+@keyframes miCrestGlow{
+  0%,100%{opacity:.42;transform:rotate(0deg);}
+  50%{opacity:.7;transform:rotate(3deg);}
+}
+
+/* 落款 */
+[data-skin="mirror"] #mirrorHero .mi-h-season{
+  position:absolute;
+  right:clamp(20px,3.2vw,48px);
+  top:clamp(26px,4.4vh,52px);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.5em;
+  color:var(--accent);
+  text-shadow:0 2px 14px rgba(0,0,0,.8);
+}
+[data-skin="mirror"] #mirrorHero .mi-h-title{
+  position:absolute;
+  right:clamp(20px,3.2vw,48px);
+  bottom:clamp(64px,11vh,120px);
+  writing-mode:vertical-rl;
+  font-size:clamp(38px,5.4vw,74px);
+  font-weight:900;
+  letter-spacing:.24em;
+  color:rgba(232,237,242,.94);
+  text-shadow:0 6px 40px rgba(0,0,0,.85),0 0 80px rgba(143,166,190,.35);
+}
+[data-skin="mirror"] #mirrorHero .mi-h-english{
+  position:absolute;
+  right:clamp(24px,3.6vw,54px);
+  bottom:clamp(30px,5vh,54px);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.44em;
+  color:rgba(143,166,190,.75);
+}
+[data-skin="mirror"] #mirrorHero .mi-h-vignette{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(120% 92% at 50% 44%,transparent 58%,rgba(5,6,8,.62) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   4. 首页重排（共享结构，CSS 重排；结构一个字节不动）
+   左列 = 内容（标题 / 成员 / 三势位 / 选项 / 页脚），右列透出悬浮盘。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="mirror"] #home{
+  display:flex;
+  align-items:stretch;
+  justify-content:flex-start;
+  padding:0;
+}
+[data-skin="mirror"] .home-inner{
+  position:relative;
+  z-index:5;
+  display:grid;
+  width:100%;
+  max-width:none;
+  min-height:100svh;
+  grid-template-columns:minmax(0,46%) minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+  align-content:start;
+  gap:20px clamp(18px,2.6vw,40px);
+  padding:clamp(20px,3.6vh,42px) clamp(22px,4vw,64px) 16px;
+  animation:miUiIn .85s cubic-bezier(.2,.85,.25,1) .55s both;
+}
+@keyframes miUiIn{
+  0%{opacity:0;transform:translate3d(0,16px,0);}
+  100%{opacity:1;transform:none;}
+}
+[data-skin="mirror"] .htitle-wrap{grid-column:1;grid-row:1;text-align:left;padding:0;}
+[data-skin="mirror"] .htitle-wrap::before{display:none;}
+[data-skin="mirror"] .htitle{
+  font-size:clamp(34px,4vw,52px);
+  letter-spacing:.1em;
+  background:var(--title-grad);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 26px rgba(0,0,0,.6));
+}
+[data-skin="mirror"] .htitle::before{display:none;}
+[data-skin="mirror"] .hsub{
+  text-align:left;
+  letter-spacing:.46em;
+  color:var(--ink-3);
+}
+[data-skin="mirror"] .hline{
+  width:clamp(120px,16vw,220px);
+  height:1px;
+  margin:0;
+  background:linear-gradient(90deg,var(--accent),rgba(201,164,92,0));
+}
+[data-skin="mirror"] .idol-strip{
+  grid-column:1;grid-row:2;
+  justify-content:flex-start;
+  max-width:none;
+}
+[data-skin="mirror"] .idol-pill{
+  background:rgba(24,29,36,.88);
+  border-color:rgba(232,237,242,.16);
+  color:var(--ink-2);
+}
+[data-skin="mirror"] .idol-pill:hover{
+  border-color:rgba(201,164,92,.55);
+  color:var(--ink);
+  box-shadow:0 0 24px -8px rgba(201,164,92,.5);
+}
+
+/* ── 三张模式卡 = 三个「势位格」──
+   视觉上是待落之子的格位，语义仍是模式选择（隐喻只做视觉）。 */
+[data-skin="mirror"] .mode-grid,
+[data-skin="mirror"] .mode-grid.mode-grid-3{
+  grid-column:1;grid-row:3;
+  display:flex !important;
+  flex-direction:column !important;
+  grid-template-columns:none !important;
+  gap:12px;
+  align-content:center;
+}
+[data-skin="mirror"] .mode-card{
+  min-height:0 !important;              /* 共享 214px 会撑出空带 */
+  display:grid !important;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto auto;
+  align-items:center;
+  gap:5px 18px;
+  padding:15px 20px;
+  background:linear-gradient(102deg,rgba(26,32,40,.94),rgba(19,24,30,.9) 72%);
+  border:1px solid rgba(232,237,242,.15);
+  border-radius:12px;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  overflow:hidden;
+}
+[data-skin="mirror"] .mode-card > *{position:relative;z-index:1;}
+[data-skin="mirror"] .mode-card::before{
+  opacity:0;
+  background:radial-gradient(300px 170px at var(--mx,50%) var(--my,0%),rgba(232,237,242,.12),transparent 70%);
+}
+[data-skin="mirror"] .mode-card:hover{
+  transform:translateY(-5px);
+  border-color:rgba(232,237,242,.36);
+  box-shadow:0 24px 54px -22px rgba(0,0,0,.9),0 0 0 1px rgba(232,237,242,.1);
+}
+[data-skin="mirror"] .mode-card:hover::before{opacity:1;}
+/* 落子微光：hover 时格缘亮起一枚棋位环 */
+[data-skin="mirror"] .mode-card::after{
+  content:'';
+  position:absolute;
+  left:22px;top:50%;
+  width:46px;height:46px;
+  transform:translateY(-50%) scale(.72);
+  border-radius:50%;
+  border:1px solid rgba(201,164,92,0);
+  opacity:0;
+  transition:all .4s var(--ease);
+  pointer-events:none;
+}
+[data-skin="mirror"] .mode-card:hover::after{
+  opacity:1;
+  transform:translateY(-50%) scale(1);
+  border-color:rgba(201,164,92,.55);
+  box-shadow:0 0 22px -6px rgba(201,164,92,.55);
+}
+/* 势位棋子：emoji 藏掉，CSS 画子（黑 / 白 / 玻璃灰三势位） */
+[data-skin="mirror"] .mode-ico{
+  grid-column:1;grid-row:1 / span 4;
+  width:46px;height:46px;
+  font-size:0;
+  border-radius:50%;
+  align-self:center;
+  background:radial-gradient(circle at 34% 28%,#4E5864 0%,#1A1F26 46%,#0A0C10 100%);
+  box-shadow:0 8px 20px -6px rgba(0,0,0,.85),inset 0 2px 3px rgba(255,255,255,.22);
+}
+[data-skin="mirror"] .mode-card[data-i="1"] .mode-ico{
+  background:radial-gradient(circle at 34% 28%,#F2F5F8 0%,#C6CED6 48%,#8E99A5 100%);
+  box-shadow:0 8px 20px -6px rgba(0,0,0,.85),inset 0 2px 3px rgba(255,255,255,.75);
+}
+[data-skin="mirror"] .mode-card[data-i="2"] .mode-ico{
+  background:radial-gradient(circle at 34% 28%,rgba(232,237,242,.42) 0%,rgba(143,166,190,.24) 52%,rgba(42,49,56,.5) 100%);
+  box-shadow:0 8px 20px -6px rgba(0,0,0,.8),inset 0 1px 2px rgba(255,255,255,.3);
+}
+[data-skin="mirror"] .mode-name{
+  grid-column:2;grid-row:1;
+  font-size:17px;
+  letter-spacing:.08em;
+  color:var(--ink);
+}
+[data-skin="mirror"] .mode-desc{grid-column:2;grid-row:2;color:var(--ink-2);}
+[data-skin="mirror"] .mode-desc b{color:var(--gold);}
+[data-skin="mirror"] .mode-meta{grid-column:2;grid-row:3;}
+[data-skin="mirror"] .mode-meta span{
+  border-color:rgba(232,237,242,.2);
+  color:var(--ink-3);
+  background:rgba(232,237,242,.05);
+}
+[data-skin="mirror"] .quickdays{grid-column:2;grid-row:4;}
+[data-skin="mirror"] .qdbtn{
+  border-color:rgba(232,237,242,.2);
+  color:var(--ink-2);
+}
+[data-skin="mirror"] .qdbtn:hover{border-color:rgba(201,164,92,.5);color:var(--gold);}
+[data-skin="mirror"] .mode-go{
+  grid-column:3;grid-row:1 / span 4;
+  margin-top:0;
+  width:auto;
+  justify-content:flex-end;
+  color:var(--accent);
+  letter-spacing:.14em;
+}
+[data-skin="mirror"] .mode-card:hover .mode-go{gap:12px;}
+/* 推荐角标：残金（变量已换，这里补硬编码的粉影） */
+[data-skin="mirror"] .mode-card.featured{
+  border-color:rgba(201,164,92,.42);
+  box-shadow:0 0 0 1px rgba(201,164,92,.16),0 22px 52px -22px rgba(201,164,92,.4);
+}
+[data-skin="mirror"] .mode-card.featured::after{
+  background:linear-gradient(120deg,#C9A45C,#8A6E3C);
+  box-shadow:0 4px 16px rgba(201,164,92,.35);
+}
+
+/* ── 选项 = 落子钮 ── */
+[data-skin="mirror"] .home-opts{
+  grid-column:1;grid-row:4;
+  background:rgba(20,25,31,.9);
+  border-color:rgba(232,237,242,.15);
+  border-radius:12px;
+}
+[data-skin="mirror"] .opt-lb{color:var(--ink-3);letter-spacing:.2em;}
+[data-skin="mirror"] .diffbtn,
+[data-skin="mirror"] .soloPick{
+  position:relative;
+  overflow:hidden;
+  border-radius:999px;
+  border-color:rgba(232,237,242,.2);
+  color:var(--ink-2);
+  background:rgba(232,237,242,.04);
+}
+[data-skin="mirror"] .diffbtn:hover,
+[data-skin="mirror"] .soloPick:hover{
+  color:var(--ink);
+  border-color:rgba(232,237,242,.42);
+}
+/* 选中 = 落子：深玻璃子质感 */
+[data-skin="mirror"] .diffbtn.on{
+  background:radial-gradient(circle at 36% 30%,#3E4753 0%,#171C22 70%);
+  color:var(--ink);
+  border-color:rgba(232,237,242,.44);
+  box-shadow:0 6px 16px -6px rgba(0,0,0,.85),inset 0 1px 2px rgba(255,255,255,.2);
+}
+[data-skin="mirror"] .soloPick.on{
+  background:radial-gradient(circle at 36% 30%,rgba(201,164,92,.34),rgba(201,164,92,.1) 70%);
+  color:var(--gold);
+  border-color:rgba(201,164,92,.6);
+}
+/* 落子涟漪：按下瞬间自按点扩散 */
+[data-skin="mirror"] .diffbtn::after,
+[data-skin="mirror"] .soloPick::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:radial-gradient(circle,rgba(232,237,242,.5),transparent 66%);
+  opacity:0;
+  transform:scale(.3);
+  pointer-events:none;
+}
+[data-skin="mirror"] .diffbtn:active::after,
+[data-skin="mirror"] .soloPick:active::after{
+  animation:miRipple .46s ease-out;
+}
+@keyframes miRipple{
+  0%{opacity:.75;transform:scale(.3);}
+  100%{opacity:0;transform:scale(2.6);}
+}
+[data-skin="mirror"] .diffbtn:active,
+[data-skin="mirror"] .soloPick:active{transform:scale(.95);}
+
+/* 页脚 / 折叠区 */
+[data-skin="mirror"] .home-foot{
+  grid-column:1 / -1;grid-row:5;
+  justify-content:flex-start;
+  gap:12px 20px;
+  color:var(--ink-3);
+}
+[data-skin="mirror"] .fold{
+  grid-column:1 / -1;grid-row:6;
+  background:rgba(20,25,31,.88);
+  border-color:rgba(232,237,242,.13);
+}
+/* 统计面板：显式放到底部整行——否则 grid auto-placement 会把它塞进
+   第一行右侧空位，压住 hero 的「镜面限定」落款（首版截图实拍） */
+[data-skin="mirror"] .save-box{
+  grid-column:1 / -1;grid-row:7;
+  background:rgba(20,25,31,.88);
+  border-color:rgba(232,237,242,.13);
+}
+[data-skin="mirror"] .seed-box{
+  background:rgba(24,29,36,.92);
+  border-color:rgba(232,237,242,.16);
+}
+[data-skin="mirror"] .seed-box input{color:var(--ink);}
+[data-skin="mirror"] .sk-open-btn{
+  background:rgba(24,29,36,.92);
+  border-color:rgba(201,164,92,.4);
+  color:var(--gold);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   5. 游戏内舞台 #mirrorBg
+   悬浮棋盘全景打底 + 远景雾网 + 倒影 + 主体盘 + 棋罐 + 光晕 + 扫线。
+   ══════════════════════════════════════════════════════════════════ */
+#mirrorBg{display:none;}
+[data-skin="mirror"] #mirrorBg{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-board{
+  position:absolute;
+  inset:-2%;
+  background-position:center;
+  background-size:cover;
+  animation:miHallBreath 30s ease-in-out infinite;
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-grade{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(180deg,rgba(7,9,12,.88) 0%,rgba(7,9,12,.62) 30%,rgba(7,9,12,.58) 70%,rgba(7,9,12,.9) 100%),
+    radial-gradient(70% 56% at 50% 46%,rgba(7,9,12,.34),rgba(7,9,12,.74) 100%);
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-far{
+  position:absolute;
+  left:-6%;right:-6%;bottom:0;
+  height:52%;
+  background-position:center bottom;
+  background-size:cover;
+  opacity:.4;
+  animation:miFarDrift 44s ease-in-out infinite alternate;
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-mirror{
+  position:absolute;
+  left:0;right:0;bottom:-4%;
+  height:34%;
+  background-position:center;
+  background-size:cover;
+  transform:scaleY(-1);
+  opacity:.36;
+  -webkit-mask-image:linear-gradient(0deg,#000 14%,transparent 86%);
+  mask-image:linear-gradient(0deg,#000 14%,transparent 86%);
+  animation:miMirrorBob 3.8s ease-in-out infinite;
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-hero{
+  position:absolute;
+  right:-4%;
+  bottom:2%;
+  width:min(44vw,560px);
+  aspect-ratio:1;
+  background-position:center bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.8;
+  animation:miBoardFloat 11s ease-in-out infinite;
+  filter:drop-shadow(0 34px 54px rgba(0,0,0,.5));
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-deco{
+  position:absolute;
+  left:-6%;
+  bottom:-10%;
+  width:min(38vw,520px);
+  height:44%;
+  background-position:left bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.72;
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-glow{
+  position:absolute;
+  right:4%;
+  top:6%;
+  width:min(30vw,380px);
+  aspect-ratio:1;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.4;
+  animation:miLampBreath 6.8s ease-in-out infinite;
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-sweep{
+  position:absolute;
+  top:-20%;
+  left:-30%;
+  width:14%;
+  height:140%;
+  transform:rotate(14deg);
+  background:linear-gradient(90deg,transparent,rgba(232,237,242,.07) 44%,rgba(232,237,242,.16) 50%,rgba(232,237,242,.07) 56%,transparent);
+  animation:miSweep 5.6s cubic-bezier(.4,0,.3,1) infinite;
+  animation-delay:-2.4s;
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-crest{
+  position:absolute;
+  left:clamp(14px,2.4vw,36px);
+  bottom:clamp(14px,3vh,34px);
+  width:clamp(46px,5vw,72px);
+  aspect-ratio:1;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.4;
+  animation:miCrestGlow 9s ease-in-out infinite;
+  animation-delay:-3s;
+}
+[data-skin="mirror"] #mirrorBg .mi-bg-vignette{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(124% 96% at 50% 44%,transparent 54%,rgba(4,5,7,.7) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   6. 游戏内 UI（顶栏计目 / 档期格=落子 / 面板玻璃 / 按钮）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="mirror"] .topbar{
+  background:rgba(12,15,19,.86);
+  border-bottom-color:rgba(232,237,242,.13);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+/* 棋局计目：等宽棋谱式数字 */
+[data-skin="mirror"] .brand b{
+  background:linear-gradient(100deg,#E8EDF2,#C9A45C 66%);
+  -webkit-background-clip:text;background-clip:text;
+}
+[data-skin="mirror"] .day-dial{
+  background:rgba(24,29,36,.94);
+  border-color:rgba(232,237,242,.16);
+}
+/* 表盘进度环：残金（覆盖全局 SVG 渐变） */
+[data-skin="mirror"] .dial-ring .fill{stroke:#C9A45C;}
+[data-skin="mirror"] .dial-ring .track{stroke:rgba(232,237,242,.16);}
+[data-skin="mirror"] .day-txt b,
+[data-skin="mirror"] .hstat-box b,
+[data-skin="mirror"] .dial-num{
+  font-family:var(--mono);
+  letter-spacing:.06em;
+}
+[data-skin="mirror"] .hstat-box{
+  background:rgba(24,29,36,.94);
+  border-color:rgba(232,237,242,.16);
+  border-radius:999px;
+  color:var(--ink-2);
+}
+/* 资源图标：emoji 藏掉，玻璃棋子钮（不赋予黑白语义，只做计目气质） */
+[data-skin="mirror"] .hstat-box .ico{
+  font-size:0;
+  width:20px;height:20px;
+  flex:none;
+  border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,rgba(232,237,242,.5) 0%,rgba(143,166,190,.3) 46%,rgba(42,49,56,.6) 100%);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.4),0 2px 6px -2px rgba(0,0,0,.7);
+}
+[data-skin="mirror"] .hstat-box.debt .ico{
+  background:radial-gradient(circle at 34% 30%,rgba(217,118,106,.65),rgba(120,50,44,.5) 70%);
+}
+[data-skin="mirror"] .icon-btn,
+[data-skin="mirror"] .tool-btn{
+  background:rgba(24,29,36,.94);
+  border-color:rgba(232,237,242,.16);
+}
+
+/* ── 档期格 = 棋位 ──
+   空格是可落子的透明玻璃格；已排档亮起棋位环；选中排档残金点火。 */
+[data-skin="mirror"] .board{
+  background:rgba(16,20,26,.72);
+  border-color:rgba(232,237,242,.13);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+[data-skin="mirror"] .slot{
+  background:rgba(26,32,40,.88);
+  border-color:rgba(232,237,242,.14);
+  border-radius:10px;
+}
+[data-skin="mirror"] .slot.empty{
+  border-style:solid;
+  border-color:rgba(232,237,242,.12);
+  background:
+    repeating-linear-gradient(90deg,rgba(232,237,242,.035) 0 1px,transparent 1px 44px),
+    repeating-linear-gradient(0deg,rgba(232,237,242,.035) 0 1px,transparent 1px 44px),
+    rgba(232,237,242,.025);
+}
+[data-skin="mirror"] .slot.empty:hover{
+  border-color:rgba(232,237,242,.3);
+  background:
+    repeating-linear-gradient(90deg,rgba(232,237,242,.05) 0 1px,transparent 1px 44px),
+    repeating-linear-gradient(0deg,rgba(232,237,242,.05) 0 1px,transparent 1px 44px),
+    rgba(232,237,242,.05);
+}
+[data-skin="mirror"] .slot.empty.active{
+  border-color:rgba(201,164,92,.7);
+  background:rgba(201,164,92,.08);
+  box-shadow:0 0 0 1px rgba(201,164,92,.3),0 0 26px -8px rgba(201,164,92,.6);
+}
+/* 已排档 = 已落之子：编号变棋位圆点，格缘亮环 */
+[data-skin="mirror"] .slot:not(.empty){
+  border-color:rgba(232,237,242,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 26px -16px rgba(0,0,0,.9);
+}
+[data-skin="mirror"] .slot-num{
+  width:22px;height:22px;
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:rgba(232,237,242,.1);
+  color:var(--ink-3);
+  font-family:var(--mono);
+  font-size:10px;
+}
+[data-skin="mirror"] .slot:not(.empty) .slot-num{
+  background:radial-gradient(circle at 34% 30%,#46505C,#161B21 72%);
+  color:rgba(232,237,242,.9);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.2);
+}
+[data-skin="mirror"] .slot:not(.empty).filled-flash .slot-num,
+[data-skin="mirror"] .slot:not(.empty) .slot-num{
+  animation:miStoneSettle .5s var(--ease-back);
+}
+@keyframes miStoneSettle{
+  0%{transform:scale(1.5);box-shadow:0 0 0 0 rgba(201,164,92,.6);}
+  60%{transform:scale(.94);}
+  100%{transform:scale(1);box-shadow:0 0 0 12px rgba(201,164,92,0);}
+}
+
+/* 面板：深玻璃 */
+[data-skin="mirror"] .panel{
+  background:rgba(18,22,28,.9);
+  border-color:rgba(232,237,242,.14);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+[data-skin="mirror"] .p-title{color:var(--ink);}
+[data-skin="mirror"] .p-idx{color:var(--accent);}
+
+/* 按钮：主按钮残金点火 */
+[data-skin="mirror"] .btn.primary{
+  background:linear-gradient(120deg,#D9BC7E,#C9A45C 55%,#A98848);
+  color:#14100A;
+  border-color:transparent;
+  box-shadow:0 12px 30px -14px rgba(201,164,92,.75);
+}
+[data-skin="mirror"] .btn.ghost{
+  border-color:rgba(232,237,242,.24);
+  color:var(--ink-2);
+  background:rgba(232,237,242,.04);
+}
+[data-skin="mirror"] .btn.ghost:hover{
+  border-color:rgba(201,164,92,.55);
+  color:var(--gold);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   7. 卡池（横幅 + 演出 + 商店角标）
+   演出配色跟池走：#zlPullStage[data-pool="mirror"]，
+   横幅用 :has(.gp-tab[data-pool="mirror"].on)（同围炉/海报惯例）。
+   受共享三段式时间轴约束：墨爆→光柱→揭晓，JS 流程不动，
+   映射 = 棋子迸溅（SKIN_FX）→ 反光柱 → 揭晓卡片从背面翻开。
+   ══════════════════════════════════════════════════════════════════ */
+#zlGachaSheet:has(.gp-tab[data-pool="mirror"].on) .zl-banner{
+  background:linear-gradient(168deg,#1B222A,#10151B 62%,#0B0D10);
+  border-color:rgba(232,237,242,.22);
+  box-shadow:inset 0 0 70px rgba(0,0,0,.6);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="mirror"].on) .zl-banner-glow{
+  background:
+    radial-gradient(30% 46% at 82% 22%,rgba(201,164,92,.24),transparent 72%),
+    radial-gradient(40% 60% at 14% 88%,rgba(143,166,190,.22),transparent 74%),
+    linear-gradient(96deg,rgba(7,9,12,.92) 2%,rgba(7,9,12,.56) 36%,rgba(7,9,12,.08) 66%,transparent 84%);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="mirror"].on) .zl-banner-tag{
+  color:#C9A45C;
+  text-shadow:0 2px 12px rgba(0,0,0,.8);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="mirror"].on) .zl-banner-name{
+  background:linear-gradient(100deg,#E8EDF2 6%,#C9A45C 50%,#E8EDF2 94%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 18px rgba(0,0,0,.75));
+}
+#zlGachaSheet:has(.gp-tab[data-pool="mirror"].on) .zl-rate-num{
+  color:#D9BC7E;
+  text-shadow:0 2px 14px rgba(0,0,0,.8);
+}
+
+/* 演出：黑场 + 棋盘慢旋 + 揭晓翻格 */
+#zlPullStage[data-pool="mirror"]{
+  background:#07090C;
+}
+#zlPullStage[data-pool="mirror"] .zl-pull-bg{
+  /* 棋盘素材慢旋：scale 放大防转角露底 */
+  filter:brightness(.78) contrast(1.06);
+  animation:miPullSpin 90s linear infinite;
+}
+@keyframes miPullSpin{
+  0%{transform:scale(1.6) rotate(0deg);}
+  100%{transform:scale(1.6) rotate(360deg);}
+}
+#zlPullStage[data-pool="mirror"]::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 46%,transparent 30%,rgba(4,5,7,.66) 96%),
+    linear-gradient(180deg,rgba(4,5,7,.5),transparent 30%,transparent 70%,rgba(4,5,7,.6));
+}
+#zlPullStage[data-pool="mirror"]::after{
+  content:'';
+  position:absolute;
+  inset:min(2.6vw,26px);
+  z-index:2;
+  pointer-events:none;
+  border:1px solid rgba(232,237,242,.2);
+  box-shadow:inset 0 0 0 1px rgba(201,164,92,.14);
+}
+#zlPullStage[data-pool="mirror"] .zl-pull-ink{
+  opacity:.6;
+  filter:none;
+  mix-blend-mode:screen;
+}
+/* 命中光柱 = 镜面反光柱（冷白青） */
+#zlPullStage[data-pool="mirror"] .zl-rare-beam{
+  background:linear-gradient(180deg,rgba(143,166,190,0),rgba(214,230,246,.92),rgba(201,164,92,.9),rgba(143,166,190,0));
+  filter:blur(2px);
+}
+#zlPullStage[data-pool="mirror"] .zl-pr-title{
+  color:rgba(232,237,242,.8);
+  text-shadow:0 2px 16px rgba(0,0,0,.85);
+}
+#zlPullStage[data-pool="mirror"] .zl-pr-title b{color:#D9BC7E;}
+/* 揭晓容器加透视：卡片才能从背面翻开 */
+#zlPullStage[data-pool="mirror"] .zl-pr-inner{perspective:1200px;}
+#zlPullStage[data-pool="mirror"] .zl-pri-card{
+  background:
+    repeating-linear-gradient(90deg,rgba(232,237,242,.045) 0 1px,transparent 1px 26px),
+    repeating-linear-gradient(0deg,rgba(232,237,242,.045) 0 1px,transparent 1px 26px),
+    linear-gradient(168deg,rgba(30,36,44,.97),rgba(16,20,26,.96));
+  border:1px solid rgba(232,237,242,.26);
+  border-radius:10px;
+  color:var(--ink);
+  box-shadow:0 18px 44px rgba(0,0,0,.65);
+  /* 隐藏的一格从背面翻开（JS 已给每卡 inline animation-delay） */
+  animation:miCardFlip .72s cubic-bezier(.24,.9,.3,1) both;
+}
+@keyframes miCardFlip{
+  0%{opacity:0;transform:rotateY(-96deg) scale(.94);}
+  58%{opacity:1;}
+  100%{opacity:1;transform:rotateY(0) scale(1);}
+}
+#zlPullStage[data-pool="mirror"] .zl-pri-card.hit{
+  background:
+    repeating-linear-gradient(90deg,rgba(201,164,92,.07) 0 1px,transparent 1px 26px),
+    repeating-linear-gradient(0deg,rgba(201,164,92,.07) 0 1px,transparent 1px 26px),
+    linear-gradient(168deg,#24201A,#12100C);
+  border-color:rgba(201,164,92,.85);
+  box-shadow:0 20px 54px rgba(0,0,0,.7),0 0 34px -8px rgba(201,164,92,.55);
+}
+#zlPullStage[data-pool="mirror"] .zl-pri-card.hit::before{
+  background:conic-gradient(from 0deg,transparent,rgba(201,164,92,.3),transparent 42%);
+}
+#zlPullStage[data-pool="mirror"] .zl-pri-card.hit .zl-pri-nm{color:#F2E7CF;}
+#zlPullStage[data-pool="mirror"] .zl-pri-card.hit .zl-pri-tag{color:#D9BC7E;}
+#zlPullStage[data-pool="mirror"] .zl-pri-ico{filter:grayscale(.15);}
+
+/* 皮肤商店角标 */
+.sk-card[data-skin-card="mirror"] .sk-pv::after{
+  content:'镜 面';
+  position:absolute;
+  right:8px;
+  bottom:7px;
+  font-size:9.5px;
+  letter-spacing:.22em;
+  color:#C9A45C;
+  padding:2px 6px;
+  border:1px solid rgba(201,164,92,.7);
+  border-radius:3px;
+  background:rgba(11,13,16,.85);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   8. 响应式
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width:1180px){
+  [data-skin="mirror"] .home-inner{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto auto auto auto;
+    padding-left:clamp(20px,4vw,40px);
+    padding-right:clamp(20px,4vw,40px);
+  }
+  [data-skin="mirror"] .htitle-wrap,
+  [data-skin="mirror"] .idol-strip,
+  [data-skin="mirror"] .mode-grid,
+  [data-skin="mirror"] .mode-grid.mode-grid-3,
+  [data-skin="mirror"] .home-opts{grid-column:1;}
+  [data-skin="mirror"] .htitle-wrap{grid-row:1;}
+  [data-skin="mirror"] .idol-strip{grid-row:2;}
+  [data-skin="mirror"] .mode-grid,
+  [data-skin="mirror"] .mode-grid.mode-grid-3{grid-row:3;}
+  [data-skin="mirror"] .home-opts{grid-row:4;}
+  [data-skin="mirror"] .home-foot{grid-row:5;}
+  [data-skin="mirror"] .fold{grid-row:6;}
+  [data-skin="mirror"] #mirrorHero .mi-h-board{
+    width:min(64vw,560px);
+    right:-14%;
+    opacity:.6;
+  }
+  [data-skin="mirror"] #mirrorHero .mi-h-deco{opacity:.6;}
+  [data-skin="mirror"] #mirrorHero .mi-h-title{font-size:clamp(30px,6vw,54px);}
+}
+@media (max-width:640px){
+  [data-skin="mirror"] .home-inner{gap:16px;padding-top:18px;}
+  [data-skin="mirror"] .mode-card{padding:13px 15px;gap:4px 13px;}
+  [data-skin="mirror"] .mode-ico{width:38px;height:38px;}
+  [data-skin="mirror"] .mode-card::after{left:16px;width:38px;height:38px;}
+  [data-skin="mirror"] #mirrorHero .mi-h-board{opacity:.4;bottom:-6%;}
+  [data-skin="mirror"] #mirrorHero .mi-h-title{
+    writing-mode:horizontal-tb;
+    font-size:clamp(26px,8vw,40px);
+    right:auto;left:22px;bottom:96px;
+  }
+  [data-skin="mirror"] #mirrorHero .mi-h-english{right:auto;left:24px;bottom:74px;}
+  [data-skin="mirror"] #mirrorHero .mi-h-season{left:22px;right:auto;}
+  [data-skin="mirror"] #mirrorHero .mi-h-crest{display:none;}
+  [data-skin="mirror"] #mirrorBg .mi-bg-hero{width:70vw;opacity:.5;right:-18%;}
+  [data-skin="mirror"] #mirrorBg .mi-bg-deco{opacity:.5;}
+  [data-skin="mirror"] .hstat-box{padding:5px 10px;}
+}
+/* 减少动态效果：常驻动画全部降为静态构图 */
+@media (prefers-reduced-motion:reduce){
+  [data-skin="mirror"] #mirrorHero .mi-hall,
+  [data-skin="mirror"] #mirrorHero .mi-h-mtn,
+  [data-skin="mirror"] #mirrorHero .mi-h-mirror,
+  [data-skin="mirror"] #mirrorHero .mi-h-board,
+  [data-skin="mirror"] #mirrorHero .mi-h-lamp,
+  [data-skin="mirror"] #mirrorHero .mi-h-sweep,
+  [data-skin="mirror"] #mirrorHero .mi-h-crest,
+  [data-skin="mirror"] #mirrorBg .mi-bg-board,
+  [data-skin="mirror"] #mirrorBg .mi-bg-far,
+  [data-skin="mirror"] #mirrorBg .mi-bg-mirror,
+  [data-skin="mirror"] #mirrorBg .mi-bg-hero,
+  [data-skin="mirror"] #mirrorBg .mi-bg-glow,
+  [data-skin="mirror"] #mirrorBg .mi-bg-sweep,
+  [data-skin="mirror"] #mirrorBg .mi-bg-crest,
+  [data-skin="mirror"] .home-inner{
+    animation:none!important;
+  }
+}
