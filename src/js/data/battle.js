@@ -1,25 +1,26 @@
 /* data/battle.js
-   对战数据：场地、对手、技能
-   —— v1.6.1 架构重构从单文件拆出，逻辑与 v1.6.0 一致
+   对战数据：场地、对手、技能、舞台指令
+   —— v1.15.0 舞台指令战（周榜对战重做）
 */
 /* ══════════════════════════════════════════════════════════════════
-   v1.5.0 周榜回合制对战
+   v1.15.0 舞台指令战
    —— 每周第 7 天结算周目标后触发，与其他偶像团体打榜 PK
-   —— 规则：三局两胜；每回合各选 1 张手牌 + 掷 1 个骰子，点数之和高者赢
-   —— 所有随机一律走 gameRng，保证种子挑战（同种子=同结果）不被破坏
+   —— 规则：三局两胜；每回合选手牌 + 舞台指令，表现分高者赢
+   —— 操作主轴：读风格 → 花曝光识破 → 指令反制 → 气势滚雪球
+   —— 随机只做抖动（微随机 0~2 / 镜头骰 1~4），不决定胜负
+   —— 所有随机一律走 gameRng，保证种子挑战（同种子=同结果）
    ══════════════════════════════════════════════════════════════════ */
 
-/* ── 场地：与成员特性联动，让 8 种特性在对战里也有用武之地 ── */
+/* ── 场地：与成员特性联动 ── */
 export const BATTLE_VENUES = [
   { id:'festival', name:'音乐节',   emoji:'🎪', trait:'magnet',    note:'吸金磁场 +1' },
   { id:'stage',    name:'打歌舞台', emoji:'🎤', trait:'spotlight', note:'逢场作戏 +1' },
   { id:'award',    name:'颁奖礼',   emoji:'🏆', trait:'diligent',  note:'勤学苦练 +1' },
-  { id:'variety',  name:'综艺棚',   emoji:'📺', trait:'eloquent',  note:'能言善辩 +1' },
+  { id:'variety', name:'综艺棚',   emoji:'📺', trait:'eloquent',  note:'能言善辩 +1' },
   { id:'outdoor',  name:'户外公演', emoji:'🌃', trait:'ironbody',  note:'铁人体质 +1' },
 ];
 
-
-/* ── 对手团体库：6 组正经虚构名 + 6 组谐音梗（不涉及真实人物行为/外貌）── */
+/* ── 对手团体库：6 组正经虚构名 + 6 组谐音梗 ── */
 export const BATTLE_TEAMS = [
   { name:'星辰计划', kind:'均衡型', emoji:'✨', color:'#7FB3FF', style:'balanced',
     desc:'稳定输出，几乎不失误' },
@@ -47,17 +48,87 @@ export const BATTLE_TEAMS = [
     desc:'唱跳 rap 样样来，随机性最大', gag:true },
 ];
 
-
-/* ①-a 战斗技能：由成员特性派生 —— 让「点数相同」的手牌也有不同用途。
-   这是解决「7 人战力挤在 5~6 点、选哪张都一样」的关键设计。 */
+/* ── 战斗技能：由成员特性派生（在指令结算内明确生效）── */
 export const BATTLE_SKILLS = {
-  ironbody:  { id:'guard',  name:'稳守', icon:'🛡️', desc:'本回合骰子至少为 3' },
-  spotlight: { id:'burst',  name:'爆发', icon:'✨', desc:'本回合骰子翻倍（上限 6）' },
-  magnet:    { id:'strike', name:'强攻', icon:'🧲', desc:'本回合手牌点数 +1' },
-  favorite:  { id:'charm',  name:'人气', icon:'🫶', desc:'本回合对手手牌 -1' },
-  steady:    { id:'rock',   name:'磐石', icon:'⛰️', desc:'本回合平局判我方胜' },
-  comeback:  { id:'revive', name:'逆袭', icon:'🌪️', desc:'落后时手牌 +2' },
-  eloquent:  { id:'gab',    name:'巧辩', icon:'💬', desc:'开局额外 +1 曝光度' },
-  diligent:  { id:'focus',  name:'精进', icon:'📚', desc:'碾压阈值降为 2 点' },
+  ironbody:  { id:'guard',  name:'稳守', icon:'🛡️',
+    desc:'「稳住」时微随机下限提高（仍可能 +1）' },
+  spotlight: { id:'burst',  name:'爆发', icon:'✨',
+    desc:'「镜头拉满」骰子上限 4→6' },
+  magnet:    { id:'strike', name:'强攻', icon:'🧲',
+    desc:'「全力」额外 +1（+2→+3）' },
+  favorite:  { id:'charm',  name:'人气', icon:'🫶',
+    desc:'揭晓时对手表现 −1' },
+  steady:    { id:'rock',   name:'磐石', icon:'⛰️',
+    desc:'平局直接判我方胜' },
+  comeback:  { id:'revive', name:'逆袭', icon:'🌪️',
+    desc:'落后时手牌 +1' },
+  eloquent:  { id:'gab',    name:'巧辩', icon:'💬',
+    desc:'开局额外 +1 曝光度' },
+  diligent:  { id:'focus',  name:'精进', icon:'📚',
+    desc:'碾压阈值降为 2 点即得气势' },
 };
 
+/* ── 舞台指令（每回合必选 1 条）──
+   手牌管数值底盘，指令管这回合怎么打。 */
+export const BATTLE_STANCES = {
+  guard: {
+    id:'guard', name:'稳住阵脚', icon:'🛡️',
+    desc:'表现=手牌，微随机归 0；对手「全力」被完全接住',
+    kind:'guard',
+  },
+  rush: {
+    id:'rush', name:'全力打歌', icon:'⚔️',
+    desc:'表现=手牌+2；若本回合落败，下回合手牌 −1',
+    kind:'rush',
+  },
+  cam: {
+    id:'cam', name:'镜头拉满', icon:'🎬',
+    desc:'表现=手牌+骰子(1~4)；方差归你，不归命运',
+    kind:'cam',
+  },
+  scout: {
+    id:'scout', name:'读破站位', icon:'🔍',
+    desc:'消耗 1 曝光：先亮对手出牌与指令，再自由换牌',
+    kind:'intel',
+    costsExposure:1,
+  },
+  swap: {
+    id:'swap', name:'轮换奇袭', icon:'🎭',
+    desc:'表现=手牌−1，改由未上场成员特技强效接管',
+    kind:'swap',
+  },
+  comeback: {
+    id:'comeback', name:'逆袭号角', icon:'🌪️',
+    desc:'仅落后可用：表现=手牌+3，无视对手「稳住」减伤',
+    kind:'comeback',
+  },
+};
+
+export const STANCE_LIST = Object.values(BATTLE_STANCES);
+
+/* ── 曝光度花法（每场重置，开局 2 / 巧辩 3）── */
+export const BATTLE_EXPOSURE = {
+  scout: {
+    id:'scout', name:'识破', icon:'🔍', cost:1,
+    desc:'揭开对手本回合手牌点数 + 指令（决策前）',
+  },
+  adjust: {
+    id:'adjust', name:'改判', icon:'🎲', cost:1,
+    desc:'本回合微随机固定为 2（临场改判，表现拉满）',
+  },
+  surge: {
+    id:'surge', name:'催更', icon:'🔥', cost:1,
+    desc:'本回合获胜时气势额外 +1',
+  },
+};
+
+export const EXPOSURE_LIST = Object.values(BATTLE_EXPOSURE);
+
+/* ── 风格 → 回合指令倾向（玩家可学习的破绽）── */
+export const STYLE_STANCE_HINT = {
+  rush:     '开局倾向「全力打歌」，被「稳住」完克',
+  comeback: '前两局示弱，决胜局「逆袭号角」爆发',
+  steady:    '一直偏稳，决胜局才掏「全力」',
+  balanced: '按剩余牌从高到低，指令偏均衡',
+  wild:     '指令难以捉摸，识破收益最高',
+};

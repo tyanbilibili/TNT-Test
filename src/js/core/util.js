@@ -6,7 +6,6 @@ import { mut } from './store.js';
 import { MEMBERS, state } from './store.js';
 import { INVEST_ASSETS } from '../data/economy.js';
 import { TRAIT_BY_ID, traitHas } from '../data/members.js';
-import { battleResolveRound } from '../game/battle.js';
 import { memberDayActs } from '../game/play.js';
 
 /* 汇总某成员某个钩子的效果（多个特性叠加） */
@@ -208,8 +207,7 @@ export function weatherTxt(w){
 
 
 /* ══════════════════════════════════════════════════════════════════
-   v1.5.0 对战界面层（渲染 + 动画 + 交互）
-   逻辑全部在 battleResolveRound 等纯函数里，这里只负责呈现
+   对战界面层辅助：逻辑在 game/battle.js，这里只留通用 wait
    ══════════════════════════════════════════════════════════════════ */
 
 export const wait = ms => new Promise(r => setTimeout(r, ms));
