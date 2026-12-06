@@ -66,13 +66,19 @@ export const SKINS = [
      黑=文字 --ink，纸=底 --bg。tone 使用全新的 print，继承 0 条旧浅色补丁。 */
   { id:'poster', name:'构成宣言', emoji:'🧩', price:0, tone:'print', desc:'三原色纪律 · 斜切栅格', tag:'构成限定', gachaOnly:true, super:true,
     pv:{ bg:'#F4F1EA', bg2:'#E9E4D8', ink:'#17171A', accent:'#E23127', accent2:'#1F4FD8', sub:'#6B675E' } },
-  /* v1.13.0 镜中残局：非季节「镜面限定」，首个「棋局意象」超级皮肤。
-     悬浮透明棋盘 + 倒影里还有另一局棋；排档=落子、选项=落子钮。
-     隐喻做气质不做规则：纯视觉层、零机制改动，不要求玩家懂围棋。
+  /* v1.13.0 镜中残局：原「镜面限定」超级皮肤，v1.14.0 降级为钻石直购（200 💎）。
+     舞台/入场/粒子等视觉层全部保留；仅摘掉 gachaOnly/super、改价并移出卡池。
      四色：曜黑 --bg / 玻璃青灰 --surface / 霜白 --ink / 残金 --accent（唯一暖色）。
      tone 使用全新的 glass，继承 0 条旧补丁，浅底可读性在 21-mirror.css 显式补齐。 */
-  { id:'mirror', name:'镜中残局', emoji:'🪞', price:0, tone:'glass', desc:'玻璃棋局 · 倒影残局', tag:'镜面限定', gachaOnly:true, super:true,
+  { id:'mirror', name:'镜中残局', emoji:'🪞', price:200, tone:'glass', desc:'玻璃棋局 · 倒影残局', tag:'直购',
     pv:{ bg:'#0B0D10', bg2:'#151A20', ink:'#E8EDF2', accent:'#C9A45C', accent2:'#8FA6BE', sub:'#5E6873' } },
+  /* v1.14.0 珐琅万象：非季节「珐琅限定」，首个「工艺介质」中的宝石釉色皮肤。
+     景泰蓝的每一个金丝格子里都掐着一小片天地；动势 = 工序（掐丝 → 点釉 → 流光）。
+     纯视觉：颜色永不越出金丝，光泽只沿釉面流动——隐喻只做气质，零机制改动。
+     四色：景泰蓝地 --bg / 鎏金 --accent / 松绿釉 --accent-2 / 胭脂釉 --pink / 素胎白 --ink。
+     tone 使用全新的 enamel，继承 0 条旧补丁。 */
+  { id:'enamel', name:'珐琅万象', emoji:'🪡', price:0, tone:'enamel', desc:'掐丝点釉 · 金丝格里的天地', tag:'珐琅限定', gachaOnly:true, super:true,
+    pv:{ bg:'#0E1F33', bg2:'#152A42', ink:'#F2EDE3', accent:'#C9A227', accent2:'#2F7A6E', sub:'#7A8899' } },
 ];
 
 export const SKIN_BY_ID = SKINS.reduce((o,k)=>{ o[k.id]=k; return o; }, {});

@@ -68,6 +68,7 @@ paintSkinAssets('shengxia');
 paintSkinAssets('qiufen');
 paintSkinAssets('poster');
 paintSkinAssets('mirror');
+paintSkinAssets('enamel');
 onSkinApplied((id) => paintSkinAssets(id));
 /* v1.10.2：入场遮罩层的生命周期。
    皮肤切换时重新计时，播完即由 CSS 依据 data-intro-done 彻底 display:none。
@@ -84,6 +85,7 @@ const HERO_BY_SKIN = {
   qiufen:   { id:'qiufenHero', cls:'qf-on' },
   poster:   { id:'posterHero', cls:'po-on' },
   mirror:   { id:'mirrorHero', cls:'mi-on' },
+  enamel:   { id:'enamelHero', cls:'en-on' },
 };
 function syncZlinStage(){
   const onHome = document.getElementById('home')?.style.display !== 'none';
@@ -132,6 +134,10 @@ function paintHeroScene(){
      远景雾网/倒影/悬浮盘/棋罐走 STAGE_MAP（都是通用键），这里只补整屏一张。 */
   const miHall = document.getElementById('miHall');
   if(miHall && HERO_BG.mirror) miHall.style.backgroundImage = `url("${HERO_BG.mirror}")`;
+  /* 珐琅万象首页：整屏景泰蓝釉板（HERO_BG 注入 enHall）。
+     缠枝远景/开光主体/金丝前景走 STAGE_MAP（都是通用键），这里只补整屏一张。 */
+  const enHall = document.getElementById('enHall');
+  if(enHall && HERO_BG.enamel) enHall.style.backgroundImage = `url("${HERO_BG.enamel}")`;
   /* 游戏内：用抽卡横幅那张全景（bg_main）当整屏背景。
      首页是拱廊（走进去的空镜），游戏内是全景（退后一步看整个世界），
      两张图各管一段，语义上正好衔接。 */

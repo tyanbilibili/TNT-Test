@@ -186,24 +186,25 @@ export const GACHA_POOLS = [
     ],
   },
   {
-    /* v1.13.0 镜面卡池：镜中残局（非季节限定，badge 不填 season）。 */
-    id:'mirror',
-    name:'镜面卡池',
-    emoji:'🪞',
-    skin:'mirror',
+    /* v1.14.0 珐琅卡池：珐琅万象（非季节限定，badge 不填 season）。
+       镜中残局同版本移出卡池、改为 200 💎 直购（见 data/skins.js）。 */
+    id:'enamel',
+    name:'珐琅卡池',
+    emoji:'🪡',
+    skin:'enamel',
     cost:12, rate:0.04, pity:80,
-    badge:'镜面限定',
+    badge:'珐琅限定',
     banner:{
-      tag:'镜 面 限 定',
-      name:'镜 中 残 局',
-      desc:'玻璃棋局 · 倒影另一局 · 排档即落子',
-      accent:'#C9A45C',
+      tag:'珐 琅 限 定',
+      name:'珐 琅 万 象',
+      desc:'掐丝点釉 · 金丝格里的天地 · 流光只在釉面',
+      accent:'#C9A227',
     },
-    assets:'mirror',
+    assets:'enamel',
     rewards:[
       ...COMMON_REWARDS,
-      { id:'glasspane', name:'玻片 ×1', ico:'▦', tag:'素材' },
-      { id:'mirrorshard', name:'镜屑 ×1', ico:'✦', tag:'素材' },
+      { id:'goldwire', name:'金丝 ×1', ico:'〰', tag:'素材' },
+      { id:'enamelglaze', name:'釉料 ×1', ico:'釉', tag:'素材' },
     ],
   },
 ];

@@ -10,7 +10,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const EXPECTED_SKINS = [
   'neon', 'cream', 'sakura', 'ocean', 'autumn', 'cyber', 'guofeng',
   'zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen',
-  'poster', 'mirror',
+  'poster', 'mirror', 'enamel',
 ];
 
 const MIME = {
@@ -191,7 +191,7 @@ async function run() {
     assert(portraitParticles.shengxiaIsSuper === true, 'shengxia 未标记为超级皮肤');
 
     const portraitRatios = {};
-    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen', 'poster']) {
+    for (const id of ['zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen', 'poster', 'enamel']) {
       await page.evaluate(skinId => window.__TNT.applySkin(skinId), id);
       await page.waitForTimeout(120);
       portraitRatios[id] = await page.evaluate(() => {
@@ -842,26 +842,26 @@ async function run() {
       document.getElementById('mirrorHero')?.classList.add('mi-on');
     });
 
-    /* 镜面卡池 */
-    await page.evaluate(() => window.openGacha('mirror'));
+    /* v1.14.0：镜面卡池已移除（镜中残局改为 200💎 直购），此处改验珐琅卡池 */
+    await page.evaluate(() => window.openGacha('enamel'));
     await page.waitForTimeout(300);
-    const mirrorPool = await page.evaluate(() => ({
+    const enamelPool = await page.evaluate(() => ({
       tabCount: document.querySelectorAll('#zlGachaSheet [data-pool]').length,
       banner: document.querySelector('#zlGachaSheet .zl-banner-name')?.textContent.trim() || '',
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
       sub: document.querySelector('#zlGachaSheet .gp-tab.on .gp-tab-sub')?.textContent.trim() || '',
+      hasMirrorTab: !!document.querySelector('#zlGachaSheet .gp-tab[data-pool="mirror"]'),
     }));
-    assert(mirrorPool.tabCount === 9, `卡池数量应为 9，实际 ${mirrorPool.tabCount}`);
-    assert(mirrorPool.activeTab === 'mirror', `镜面卡池未选中，实际 ${mirrorPool.activeTab}`);
-    assert(mirrorPool.banner.replace(/\s+/g, '').includes('镜中残局'),
-      `镜中残局卡池横幅缺失，实际“${mirrorPool.banner}”`);
-    assert(mirrorPool.bannerImage.includes('/mirror/'), '镜面卡池未使用镜中残局专属素材');
-    assert(mirrorPool.sub === '镜面限定', `镜面池角标应为「镜面限定」，实际“${mirrorPool.sub}”`);
-    /* viewport 截图而非 fullPage：实测 fullPage（captureBeyondViewport）在本状态下
-       会拍不到 fixed 覆盖层（弹窗 DOM 状态经 dump 确认正常 SHOW） */
+    assert(enamelPool.tabCount === 9, `卡池数量应为 9，实际 ${enamelPool.tabCount}`);
+    assert(enamelPool.activeTab === 'enamel', `珐琅卡池未选中，实际 ${enamelPool.activeTab}`);
+    assert(enamelPool.banner.replace(/\s+/g, '').includes('珐琅万象'),
+      `珐琅万象卡池横幅缺失，实际“${enamelPool.banner}”`);
+    assert(enamelPool.bannerImage.includes('/enamel/'), '珐琅卡池未使用珐琅万象专属素材');
+    assert(enamelPool.sub === '珐琅限定', `珐琅池角标应为「珐琅限定」，实际“${enamelPool.sub}”`);
+    assert(enamelPool.hasMirrorTab === false, '镜面卡池应已移除');
     await page.screenshot({
-      path: path.join(artifactDir, 'mirror-gacha-desktop.png'),
+      path: path.join(artifactDir, 'enamel-gacha-desktop.png'),
     });
     await page.evaluate(() => {
       document.getElementById('zlGachaOverlay')?.classList.remove('show');
@@ -870,10 +870,105 @@ async function run() {
     await page.waitForTimeout(150);
     const shopHasMirror = await page.locator('[data-skin-card="mirror"]').count();
     assert(shopHasMirror === 1, '皮肤商店未出现镜中残局');
+    /* v1.14.0：镜中残局应为 200💎 直购，不再是「仅抽取」 */
+    const mirrorShopAction = await page.evaluate(() => {
+      const card = document.querySelector('[data-skin-card="mirror"]');
+      return card?.querySelector('.sk-act')?.textContent.trim() || '';
+    });
+    assert(mirrorShopAction.includes('200') || mirrorShopAction.includes('购买') || mirrorShopAction.includes('差'),
+      `镜中残局商店按钮应为直购文案，实际“${mirrorShopAction}”`);
+    assert(!mirrorShopAction.includes('仅抽取'), '镜中残局不应再是卡池限定');
+    const shopHasEnamel = await page.locator('[data-skin-card="enamel"]').count();
+    assert(shopHasEnamel === 1, '皮肤商店未出现珐琅万象');
     await page.evaluate(() => document.getElementById('skinOverlay')?.classList.remove('show'));
 
-    /* 手机竖屏 */
+    /* 珐琅万象：桌面首页 + 游戏内 + 移动端 */
+    await page.evaluate(() => {
+      document.getElementById('home').style.display = 'block';
+      window.__TNT.applySkin('enamel');
+    });
+    await page.waitForTimeout(2800);
+    const enamelHome = await page.evaluate(() => {
+      const hero = document.getElementById('enamelHero');
+      const medal = document.querySelector('#enamelHero .en-h-medal');
+      return {
+        skin: document.documentElement.dataset.skin,
+        tone: document.documentElement.dataset.tone,
+        heroDisplay: getComputedStyle(document.getElementById('enamelHero')).display,
+        heroOn: hero?.classList.contains('en-on') || false,
+        hallImage: document.getElementById('enHall')?.style.backgroundImage || '',
+        medalImage: medal?.style.backgroundImage || '',
+        decoImage: document.getElementById('enHDeco')?.style.backgroundImage || '',
+        crestImage: document.getElementById('enHCrest')?.style.backgroundImage || '',
+        medalAnim: getComputedStyle(medal).animationName,
+        hallDuration: getComputedStyle(document.querySelector('#enamelHero .en-hall')).animationDuration,
+        gateDisplay: getComputedStyle(document.getElementById('enamelGate')).display,
+        cardNames: [...document.querySelectorAll('#modeGrid > .mode-card > .mode-name')]
+          .map(el => el.textContent.trim()),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    assert(enamelHome.skin === 'enamel', `未切换到 enamel，实际 ${enamelHome.skin}`);
+    assert(enamelHome.tone === 'enamel', `珐琅万象应使用独立 enamel 色调，实际 ${enamelHome.tone}`);
+    assert(enamelHome.heroDisplay !== 'none' && enamelHome.heroOn, '珐琅万象首页舞台未显示');
+    assert(enamelHome.hallImage.includes('hero_hall.webp'), '珐琅万象首页误用了非整屏釉板素材');
+    assert(enamelHome.medalImage.includes('fig_hero.webp'), '珐琅万象首页开光主体未挂素材');
+    assert(enamelHome.decoImage.includes('deco.webp'), '珐琅万象首页金丝前景未挂素材');
+    assert(enamelHome.crestImage.includes('fx_seal.webp'), '珐琅万象首页缺少掐丝徽章');
+    assert(enamelHome.medalAnim === 'enMedalFloat', `开光未缓浮，实际 ${enamelHome.medalAnim}`);
+    assert(enamelHome.hallDuration === '26s', `釉板呼吸周期应为 26s，实际 ${enamelHome.hallDuration}`);
+    assert(enamelHome.gateDisplay === 'none', `珐琅万象入场层播完未撤层，实际 ${enamelHome.gateDisplay}`);
+    assert(enamelHome.cardNames.length === 3, '珐琅万象模式卡结构被破坏');
+    assert(enamelHome.overflow <= 2, `珐琅万象首页出现横向溢出 ${enamelHome.overflow}px`);
+    await page.screenshot({
+      path: path.join(artifactDir, 'enamel-home-desktop.png'),
+      fullPage: true,
+    });
+
+    await page.evaluate(() => {
+      document.querySelector('#modeGrid > .mode-card')?.click();
+    });
+    await page.waitForTimeout(350);
+    const enamelGame = await page.evaluate(() => ({
+      heroDisplay: getComputedStyle(document.getElementById('enamelHero')).display,
+      bgDisplay: getComputedStyle(document.getElementById('enamelBg')).display,
+      bgPlate: document.getElementById('enBgPlate')?.style.backgroundImage || '',
+      bgMedal: document.getElementById('enBgHero')?.style.backgroundImage || '',
+    }));
+    assert(enamelGame.heroDisplay === 'none', '进入游戏后珐琅万象首页舞台未收起');
+    assert(enamelGame.bgDisplay !== 'none', '珐琅万象游戏内舞台未显示');
+    assert(enamelGame.bgPlate.includes('/enamel/'), '珐琅万象游戏内未使用专属全景');
+    assert(enamelGame.bgMedal.includes('fig_hero.webp'), '珐琅万象游戏内开光主体未挂素材');
+    await page.screenshot({
+      path: path.join(artifactDir, 'enamel-game-desktop.png'),
+      fullPage: true,
+    });
+
+    /* 珐琅移动端 */
+    await page.evaluate(() => {
+      document.getElementById('game').style.display = 'none';
+      document.getElementById('home').style.display = 'block';
+      document.getElementById('enamelHero')?.classList.add('en-on');
+      window.__TNT.applySkin('enamel');
+    });
+    await page.waitForTimeout(400);
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(1400);
+    const enamelMobile = await page.evaluate(() => ({
+      cardHeights: [...document.querySelectorAll('#modeGrid > .mode-card')]
+        .map(node => node.getBoundingClientRect().height),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    assert(enamelMobile.cardHeights.every(h => h >= 60),
+      `珐琅万象移动端模式卡被压扁: ${JSON.stringify(enamelMobile.cardHeights)}`);
+    assert(enamelMobile.overflow <= 2, `珐琅万象移动端横向溢出 ${enamelMobile.overflow}px`);
+    await page.screenshot({
+      path: path.join(artifactDir, 'enamel-home-mobile.png'),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    /* 手机竖屏（镜中残局仍为可直购皮肤，保留结构回归） */
     await page.evaluate(() => window.__TNT.applySkin('mirror'));
     await page.waitForTimeout(1400);
     const mirrorMobile = await page.evaluate(() => ({
@@ -901,14 +996,15 @@ async function run() {
       { skin: 'qiufen',    gate: 'qiufenGate', hero: 'qiufenHero', cls: 'qf-on' },
       { skin: 'poster',    gate: 'posterGate', hero: 'posterHero', cls: 'po-on' },
       { skin: 'mirror',    gate: 'mirrorGate', hero: 'mirrorHero', cls: 'mi-on' },
+      { skin: 'enamel',    gate: 'enamelGate', hero: 'enamelHero', cls: 'en-on' },
     ];
     const introReport = [];
     for (const item of introCases) {
       await page.evaluate(({ skin, hero, cls }) => {
         document.getElementById('home').style.display = 'block';
-        ['zlinHero', 'skyHero', 'chunHero', 'paperHero', 'shengxiaHero', 'qiufenHero', 'posterHero', 'mirrorHero'].forEach(id => {
+        ['zlinHero', 'skyHero', 'chunHero', 'paperHero', 'shengxiaHero', 'qiufenHero', 'posterHero', 'mirrorHero', 'enamelHero'].forEach(id => {
           const el = document.getElementById(id);
-          if (el) el.classList.remove('zh-on', 'hero-on', 'chun-on', 'paper-on', 'sx-on', 'qf-on', 'po-on', 'mi-on');
+          if (el) el.classList.remove('zh-on', 'hero-on', 'chun-on', 'paper-on', 'sx-on', 'qf-on', 'po-on', 'mi-on', 'en-on');
         });
         window.__TNT.applySkin(skin);
         if (hero) document.getElementById(hero)?.classList.add(cls);
@@ -1001,6 +1097,8 @@ async function run() {
         prefixes: [] },
       { file: '21-mirror.css', skin: 'mirror', ids: ['#mirrorBg', '#mirrorHero', '#mirrorGate'],
         prefixes: [] },
+      { file: '22-enamel.css', skin: 'enamel', ids: ['#enamelBg', '#enamelHero', '#enamelGate'],
+        prefixes: [] },
     ];
     for (const check of scopeChecks) {
       const cssPath = path.join(ROOT, 'src', 'css', check.file);
@@ -1062,6 +1160,14 @@ async function run() {
     }
     assert(!fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'mirror', 'fig_char.webp')),
       '镜中残局无立绘，fig_char.webp 不应存在');
+    /* 珐琅万象：SD 场景 + 程序化 fx，9 张、无立绘 */
+    const enamelAssets = requiredAssets.filter(asset => asset !== 'fig_char.webp');
+    for (const asset of enamelAssets) {
+      assert(fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'enamel', asset)),
+        `缺少珐琅万象素材 ${asset}`);
+    }
+    assert(!fs.existsSync(path.join(ROOT, 'src', 'assets', 'skins', 'enamel', 'fig_char.webp')),
+      '珐琅万象无立绘，fig_char.webp 不应存在');
 
     console.log(JSON.stringify({
       ok: true,
@@ -1074,6 +1180,8 @@ async function run() {
       stageGlow: [stageGlowBefore, stageGlowAfter],
       intro: introReport,
       paperPool,
+      enamelHome,
+      enamelPool,
       screenshots: [
         path.join(artifactDir, 'home-desktop.png'),
         path.join(artifactDir, 'home-laptop.png'),
@@ -1084,6 +1192,10 @@ async function run() {
         path.join(artifactDir, 'paperstage-home-mobile.png'),
         path.join(artifactDir, 'paperstage-game-desktop.png'),
         path.join(artifactDir, 'paperstage-gacha-desktop.png'),
+        path.join(artifactDir, 'enamel-home-desktop.png'),
+        path.join(artifactDir, 'enamel-game-desktop.png'),
+        path.join(artifactDir, 'enamel-home-mobile.png'),
+        path.join(artifactDir, 'enamel-gacha-desktop.png'),
       ],
     }, null, 2));
   } finally {

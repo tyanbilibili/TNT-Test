@@ -49,6 +49,7 @@ export const SKIN_IMG = {
   qiufen: packOf('qiufen'),
   poster: packOf('poster'),
   mirror: packOf('mirror'),
+  enamel: packOf('enamel'),
 };
 
 export const ASSET_KEYS = KEYS;
@@ -194,6 +195,24 @@ export const STAGE_MAP = {
     miHLamp:    'fx_moon',
     miHCrest:   'fx_seal',
   },
+  enamel: {
+    /* 游戏内：珐琅釉板全景打底 + 缠枝远景 + 开光主体 + 金丝前景 + 光晕 + 徽章 */
+    enBgPlate:  'bg_main',
+    enBgMtn:    'bg_mtn',
+    enBgForest: 'bg_forest',
+    enBgHero:   'fig_hero',
+    enBgDeco:   'deco',
+    enBgGlow:   'fx_moon',
+    enBgCrest:  'fx_seal',
+    /* 首页 hero：整屏釉板由 HERO_BG 单独注入（enHall 不进 STAGE_MAP，
+       同 chunsheng/qfHall/miHall 的处理）。这里只放可动前景层。 */
+    enHMtn:     'bg_mtn',
+    enHForest:  'bg_forest',
+    enHHero:    'fig_hero',
+    enHDeco:    'deco',
+    enHGlow:    'fx_moon',
+    enHCrest:   'fx_seal',
+  },
 };
 
 /* ══════ 首页 hero 立绘 ══════
@@ -217,6 +236,7 @@ export const HERO_BG = {
   qiufen: new URL('hero_hall.webp', new URL('qiufen/', BASE)).href,
   poster: new URL('hero_hall.webp', new URL('poster/', BASE)).href,
   mirror: new URL('hero_hall.webp', new URL('mirror/', BASE)).href,
+  enamel: new URL('hero_hall.webp', new URL('enamel/', BASE)).href,
 };
 
 
@@ -238,6 +258,9 @@ export const SKIN_FX = {
   /* 镜中残局：残金为暖（命中与强调才见金）、霜白青为冷（玻璃反光）；
      暖色占比很低——抽卡演出像黑白棋子迸溅中偶见一点残金 */
   mirror:    { warm:'rgba(201,164,92,1)', cold:'rgba(214,230,246,1)', warmRate:0.18 },
+  /* 珐琅万象：鎏金为暖（金丝与流光）、松绿/胭脂为冷釉色；
+     暖色略占优——抽卡演出像金屑与釉点同时迸发 */
+  enamel:    { warm:'rgba(201,162,39,1)', cold:'rgba(47,122,110,1)', warmRate:0.46 },
 };
 
 /* 向后兼容：v1.6.0 的调用点仍引用 ZLIN_IMG */

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./src/css/19-qiufen.css">
   <link rel="stylesheet" href="./src/css/20-poster.css">
   <link rel="stylesheet" href="./src/css/21-mirror.css">
+  <link rel="stylesheet" href="./src/css/22-enamel.css">
 </head>
 <body>
 
@@ -306,6 +307,19 @@
   <i class="mi-g-stone"></i>
 </div>
 
+<!-- v1.14.0 珐琅万象 · 掐丝点釉（珐琅限定）
+     方向感是「工序生长」：金丝自中心勾出开光轮廓 → 釉色在格内晕填 →
+     缠枝金丝蔓延 → 流光斜扫 → UI 升起。遮罩层只动自己的
+     opacity / stroke-dashoffset / mask，皮肤层零接触。 -->
+<div id="enamelGate" aria-hidden="true">
+  <span class="en-g-veil"></span>
+  <b class="en-g-ring"></b>
+  <b class="en-g-fill f1"></b>
+  <b class="en-g-fill f2"></b>
+  <b class="en-g-fill f3"></b>
+  <i class="en-g-sweep"></i>
+</div>
+
 <!-- v1.10.0 盛夏环游 · 四季系列 · 夏
      空间规则不是「一张风景照 + 光斑」，而是一座正在运转的日光游乐园：
      摩天轮永远在转、彩旗被同一阵风推动、模式卡被一条弧形路线串成巡游站点。
@@ -447,6 +461,26 @@
   <div class="mi-h-vignette"></div>
 </div>
 
+<!-- v1.14.0 珐琅万象 · 珐琅限定
+     首页 = 深海蓝釉板上的大开光：整屏釉板（main.js 注入 enHall）+
+     缠枝远景 + 开光主体（团花山水）+ 金丝前景 + 流光 + 徽章。
+     模式卡是三小块开光徽记，DOM 结构零改动，CSS 在既有卡片上重排。 -->
+<div id="enamelHero" aria-hidden="true">
+  <div class="en-hall" id="enHall"></div>
+  <div class="en-hall-grade"></div>
+  <div class="en-h-mtn" id="enHMtn"></div>
+  <div class="en-h-forest" id="enHForest"></div>
+  <div class="en-h-medal" id="enHHero"></div>
+  <div class="en-h-deco" id="enHDeco"></div>
+  <div class="en-h-glow" id="enHGlow"></div>
+  <i class="en-h-sweep"></i>
+  <div class="en-h-crest" id="enHCrest"></div>
+  <div class="en-h-season">珐 琅 限 定</div>
+  <div class="en-h-title">珐琅万象</div>
+  <div class="en-h-english">ENAMEL MYRIAD</div>
+  <div class="en-h-vignette"></div>
+</div>
+
 <!-- v1.12.0 构成宣言 · 游戏内舞台
      招贴底纹 + 标语水印 + 色块矩阵（换版对调）+ 几何组 + 半调爆散 + 斜光带。 -->
 <div id="posterBg" aria-hidden="true">
@@ -475,6 +509,22 @@
   <i class="mi-bg-sweep"></i>
   <div class="mi-bg-crest" id="miBgCrest"></div>
   <div class="mi-bg-vignette"></div>
+</div>
+
+<!-- v1.14.0 珐琅万象 · 游戏内舞台
+     釉板全景打底 + 缠枝远景 + 织纹中景 + 开光主体 + 金丝前景 +
+     流光扫线（约 5.4s 一次的常驻事件）+ 徽章。 -->
+<div id="enamelBg" aria-hidden="true">
+  <div class="en-bg-plate" id="enBgPlate"></div>
+  <div class="en-bg-grade"></div>
+  <div class="en-bg-mtn" id="enBgMtn"></div>
+  <div class="en-bg-forest" id="enBgForest"></div>
+  <div class="en-bg-medal" id="enBgHero"></div>
+  <div class="en-bg-deco" id="enBgDeco"></div>
+  <div class="en-bg-glow" id="enBgGlow"></div>
+  <i class="en-bg-sweep"></i>
+  <div class="en-bg-crest" id="enBgCrest"></div>
+  <div class="en-bg-vignette"></div>
 </div>
 
 <!-- ══════════ 首页 ══════════ -->
@@ -521,8 +571,21 @@
     </div>
 
 <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.12.0</summary>
+      <summary>更新公告 · v1.14.0</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.14.0 更新 · 珐琅万象</b><br>
+        · 新增珐琅限定超级皮肤<b>🪡 珐琅万象</b>：景泰蓝的每一个金丝格子里都掐着一小片天地——<b>景泰蓝地 / 鎏金 / 松绿釉 / 胭脂釉 / 素胎白</b>五色纪律，动势语法只有三道工序：<b>掐丝</b>（金丝勾边）、<b>点釉</b>（格内晕填）、<b>流光</b>（斜向高光扫过釉面）；<br>
+        · <b>掐丝点釉入场</b>：金丝自中心勾出开光轮廓 → 三色釉在格内分区晕填 → 缠枝金丝蔓延 → 流光斜扫 → UI 升起（约 2.45 秒）；<br>
+        · <b>珐琅卡池</b>：<b>12 💎 一抽</b>、<b>4%</b> 出率、<b>80 抽保底</b>；未命中补偿钻石或素材（金丝 / 釉料），与其余八池并列常驻、各自独立保底；<br>
+        · <b>粒子「釉尘」</b>：金屑缓沉底噪 + 釉光斑飘出 + 偶发描金线横掠 + 珠光气泡缓升，全部接入竖屏粒子预算；<br>
+        · <b>镜中残局降级为直购</b>：从卡池限定超级皮肤改为 <b>200 💎 钻石直购</b>，舞台/入场/粒子视觉层全部保留，移出镜面卡池；<br>
+        · <b>版本号同步</b>：游戏内底栏与更新公告补齐 <b>v1.13.0（镜中残局）</b> 与 <b>v1.14.0</b>；README 精简为交接向，并补充「美术素材生成途径选择」。<br>
+        <br>
+        <b>v1.13.0 更新 · 镜中残局</b><br>
+        · 新增镜面限定超级皮肤<b>🪞 镜中残局</b>：首个<b>「棋局意象」</b>超级皮肤——悬浮透明棋盘 + 倒影里另一局棋；排档=落子、选项=落子钮、模式卡=势位格（隐喻只做视觉，零机制改动）；<br>
+        · <b>玻璃四色</b>：曜黑 / 玻璃青灰 / 霜白 / 残金（唯一暖色）；<b>开局入场</b>（黑子落盘→涟漪扩格→镜面径向揭开）；棋子轻震 / 涟漪粒子；素材 9 张全程序化；<br>
+        · <b>镜面卡池</b>：12 💎 一抽、4% 出率、80 抽保底；揭晓卡片 3D 翻格。<i>（该池已于 v1.14.0 移除，皮肤改为直购）</i><br>
+        <br>
         <b>v1.12.0 更新 · 构成宣言</b><br>
         · 新增构成限定超级皮肤<b>🧩 构成宣言</b>：首个<b>「平面型」</b>超级皮肤——不营造空间，而是一张会动的构成主义招贴，<b>纸白 / 炭黑 / 正红 / 钴蓝 / 铬黄</b>五角色纪律（红=点睛、蓝=结构、黄=高亮），全库第一套<b>全 0 圆角</b> + 22° 斜切角；<br>
         · <b>动势语法</b>：滑移（色块沿栅格 steps 跳位）、旋转对位（几何 45° 卡位）、斜切（-28° 对角光刀 13s 一次）、换版（7s 错拍换位）+ <b>套色错位</b>（红蓝印版呼吸式偏移，印刷感的灵魂）；<br>

@@ -1,0 +1,1109 @@
+/* 22-enamel.css
+   v1.14.0 珐琅万象（enamel）— 珐琅限定超级皮肤（新系列 · 工艺介质 · 宝石釉色）
+
+   与前九套的根本区别：它不营造「风景」，也不做「印刷品」或「棋局」，
+   而是一整面**景泰蓝釉板**——金丝强制边界，颜色永不越线，
+   光泽只沿釉面流动。
+
+   设计铁律：隐喻只做气质（纯视觉），零机制改动。
+   动势语法 = 三道工序：掐丝（金丝勾边）→ 点釉（格内晕填）→ 流光（斜向高光）。
+
+   四色体系：
+      景泰蓝地 --bg    底与釉板     鎏金 --accent   金丝/主按钮/开光框
+      松绿釉 --accent-2 进度/次强调  胭脂釉 --pink   点睛/印章/警示
+      素胎白 --ink     文字
+   tone 使用全新的 enamel，继承 0 条旧补丁。
+
+   常驻动效事件表（多轨错开循环）：
+      呼吸 26s（釉板）· 开光缓浮 10s · 釉光 7s · 流光 5.4s
+      · 远景横移 42s · 徽章微光 8.5s · 粒子层釉尘
+
+   所有规则带 [data-skin="enamel"] 前缀；卡池演出跟池走
+   （#zlPullStage[data-pool="enamel"]）；#enamelGate/#enamelHero/#enamelBg
+   三个自有顶层 id 允许直接前缀（同 #skyBg/#posterGate 惯例）。
+*/
+
+/* ══════════════════════════════════════════════════════════════════
+   1. 四色变量（enamel 色调）
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="enamel"]{
+  --bg:#0E1F33;                 /* 景泰蓝地 */
+  --bg-2:#152A42;
+  --surface:rgba(18,36,58,.93);
+  --surface-2:rgba(24,46,72,.96);
+  --surface-3:rgba(32,58,88,.98);
+  --line:rgba(242,237,227,.14);
+  --line-2:rgba(242,237,227,.32);
+  --ink:#F2EDE3;                 /* 素胎白 */
+  --ink-2:#C5CDD6;
+  --ink-3:#7A8899;
+  --pink:#B84A5C;                /* 胭脂釉 */
+  --cyan:#2F7A6E;                /* 松绿釉 */
+  --violet:#2F7A6E;
+  --accent:#C9A227;              /* 鎏金 */
+  --accent-2:#2F7A6E;            /* 松绿釉 */
+  --gold:#E8C45A;                /* 鎏金亮态 */
+  --ok:#2F7A6E;
+  --bad:#C45A6A;
+  --glow:none;
+  --shadow:0 18px 46px -18px rgba(0,0,0,.8);
+  --shadow-sm:0 6px 18px -8px rgba(0,0,0,.7);
+  --r-lg:12px;
+  --r-md:8px;
+  --r-sm:4px;
+  --blur:12px;
+  --blob-1:rgba(47,122,110,.30);
+  --blob-2:rgba(201,162,39,.20);
+  --blob-3:rgba(184,74,92,.22);
+  --blob-4:rgba(21,42,66,.55);
+  --beam-1:rgba(242,237,227,.08);
+  --beam-2:rgba(201,162,39,.08);
+  --beam-3:rgba(47,122,110,.07);
+  --title-grad:linear-gradient(100deg,#F2EDE3 6%,#E8C45A 48%,#C9A227 78%,#F2EDE3 96%);
+  --glow-color:rgba(201,162,39,.16);
+  --grid-color:rgba(201,162,39,.05);
+  --grain-opacity:.05;
+  color-scheme:dark;
+}
+
+[data-skin="enamel"] body{
+  background:
+    radial-gradient(56% 42% at 50% 4%,rgba(47,122,110,.12),transparent 66%),
+    radial-gradient(50% 38% at 12% 92%,rgba(201,162,39,.07),transparent 70%),
+    linear-gradient(178deg,#0F2238,#0B1A2C);
+}
+[data-skin="enamel"] .blob{opacity:.32;filter:blur(56px);}
+[data-skin="enamel"] .beam,
+[data-skin="enamel"] .grid-veil{opacity:.28;filter:blur(44px);}
+
+/* ══════════════════════════════════════════════════════════════════
+   2. 入场 · 掐丝点釉（#enamelGate，约 2.45s）
+   方向感 = 工序生长（区别于笔势纵向 / 推门横向 / 闸门横向 / 电平线性 /
+   对时旋转 / 斜切滑移 / 径向落子）：
+
+     0.10s  黑场就位，中心金丝环开始描边（stroke-dashoffset）
+     0.55s  三色釉分区在环内晕填（scale + opacity）
+     1.15s  缠枝金丝自中心向四角蔓延（mask 扩张）
+     1.75s  一道鎏金流光斜扫全屏
+     2.00s  遮罩整层淡出
+     2.45s  由 skin-gates.js 打标 display:none 整层兜底
+
+   遮罩层只动自己的 opacity/mask/transform，皮肤层零接触。
+   ══════════════════════════════════════════════════════════════════ */
+#enamelGate{display:none;}
+[data-skin="enamel"] #enamelGate[data-intro-done]{
+  display:none!important;
+  animation:none!important;
+}
+[data-skin="enamel"] body:has(#enamelHero.en-on) #enamelGate{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:60;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+/* 黑场底：不透明釉蓝，流光与金丝都画在它上面 */
+[data-skin="enamel"] #enamelGate .en-g-veil{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(48% 42% at 50% 46%,#152A42 0%,#0A1626 70%,#07111E 100%);
+  animation:enVeilOut .5s ease 1.95s both;
+}
+@keyframes enVeilOut{
+  0%{opacity:1;}
+  100%{opacity:0;}
+}
+
+/* 金丝开光环：描边生长（掐丝） */
+[data-skin="enamel"] #enamelGate .en-g-ring{
+  position:absolute;
+  left:50%;
+  top:46%;
+  width:clamp(120px,22vw,240px);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:3px solid transparent;
+  background:
+    linear-gradient(#0A1626,#0A1626) padding-box,
+    conic-gradient(from 0deg,#C9A227,#E8C45A,#C9A227,#8A7020,#C9A227) border-box;
+  box-shadow:
+    0 0 0 1px rgba(201,162,39,.35),
+    0 0 40px -8px rgba(201,162,39,.55),
+    inset 0 0 30px -10px rgba(201,162,39,.4);
+  animation:
+    enRingDraw .7s cubic-bezier(.3,.7,.2,1) .1s both,
+    enLayerOut .45s ease 1.9s both;
+}
+@keyframes enRingDraw{
+  0%{
+    opacity:0;
+    transform:translate(-50%,-50%) scale(.55) rotate(-40deg);
+    filter:blur(4px);
+  }
+  55%{opacity:1;filter:blur(0);}
+  100%{
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1) rotate(0deg);
+    filter:blur(0);
+  }
+}
+@keyframes enLayerOut{
+  0%{opacity:1;}
+  100%{opacity:0;}
+}
+
+/* 三色釉分区：点釉晕填 */
+[data-skin="enamel"] #enamelGate .en-g-fill{
+  position:absolute;
+  left:50%;
+  top:46%;
+  width:clamp(120px,22vw,240px);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  opacity:0;
+  animation:enGlazeIn .65s cubic-bezier(.2,.8,.25,1) both, enLayerOut .4s ease 1.88s both;
+}
+[data-skin="enamel"] #enamelGate .en-g-fill.f1{
+  background:conic-gradient(from 200deg,rgba(47,122,110,.92) 0 40%,transparent 40% 100%);
+  animation-delay:.55s, 1.88s;
+  clip-path:circle(46% at 50% 50%);
+}
+[data-skin="enamel"] #enamelGate .en-g-fill.f2{
+  background:conic-gradient(from 20deg,rgba(184,74,92,.88) 0 34%,transparent 34% 100%);
+  animation-delay:.68s, 1.88s;
+  clip-path:circle(46% at 50% 50%);
+}
+[data-skin="enamel"] #enamelGate .en-g-fill.f3{
+  background:conic-gradient(from 140deg,rgba(201,162,39,.55) 0 28%,transparent 28% 100%);
+  animation-delay:.8s, 1.88s;
+  clip-path:circle(46% at 50% 50%);
+}
+@keyframes enGlazeIn{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.4);}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1);}
+}
+
+/* 流光斜扫（第三道工序） */
+[data-skin="enamel"] #enamelGate .en-g-sweep{
+  position:absolute;
+  top:-30%;
+  left:-40%;
+  width:18%;
+  height:160%;
+  transform:rotate(18deg);
+  background:linear-gradient(90deg,transparent,rgba(232,196,90,.18) 42%,rgba(255,240,200,.55) 50%,rgba(232,196,90,.18) 58%,transparent);
+  opacity:0;
+  animation:enGateSweep .7s cubic-bezier(.4,0,.25,1) 1.7s both;
+}
+@keyframes enGateSweep{
+  0%{opacity:0;transform:translateX(0) rotate(18deg);}
+  15%{opacity:1;}
+  100%{opacity:0;transform:translateX(1400%) rotate(18deg);}
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   3. 首页舞台 #enamelHero
+   深海蓝釉板墙：整屏釉板（main.js 注入 HERO_BG）+ 缠枝远景 +
+   织纹中景 + 开光团花主体 + 金丝前景 + 鎏金光晕 + 流光。
+   ══════════════════════════════════════════════════════════════════ */
+#enamelHero{display:none;}
+[data-skin="enamel"] body:has(#enamelHero.en-on) #enamelBg{display:none;}
+[data-skin="enamel"] #enamelHero.en-on{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  overflow:hidden;
+  animation:enHeroIn .9s ease .12s both;
+}
+@keyframes enHeroIn{
+  0%{opacity:0;}
+  100%{opacity:1;}
+}
+
+/* 整屏釉板：26s 极缓呼吸 */
+[data-skin="enamel"] #enamelHero .en-hall{
+  position:absolute;
+  inset:-2%;
+  background-position:center;
+  background-size:cover;
+  animation:enHallBreath 26s ease-in-out infinite;
+}
+@keyframes enHallBreath{
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.02);}
+}
+[data-skin="enamel"] #enamelHero .en-hall-grade{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(90deg,rgba(8,18,32,.92) 0%,rgba(8,18,32,.66) 34%,rgba(8,18,32,.2) 62%,rgba(8,18,32,.48) 100%),
+    linear-gradient(180deg,rgba(8,18,32,.55),transparent 26%,transparent 74%,rgba(8,18,32,.62));
+}
+
+/* 远景缠枝：42s 横移（底噪） */
+[data-skin="enamel"] #enamelHero .en-h-mtn{
+  position:absolute;
+  left:-6%;
+  right:-6%;
+  bottom:0;
+  height:48%;
+  background-position:center bottom;
+  background-size:cover;
+  opacity:.55;
+  animation:enFarDrift 42s ease-in-out infinite alternate;
+}
+@keyframes enFarDrift{
+  0%{transform:translate3d(-1.5%,0,0);}
+  100%{transform:translate3d(1.5%,-1%,0);}
+}
+
+/* 中景织纹：极淡，压在缠枝之上 */
+[data-skin="enamel"] #enamelHero .en-h-forest{
+  position:absolute;
+  left:28%;
+  right:-4%;
+  bottom:-4%;
+  height:42%;
+  background-position:center;
+  background-size:cover;
+  opacity:.28;
+  -webkit-mask-image:linear-gradient(0deg,#000 10%,transparent 90%);
+  mask-image:linear-gradient(0deg,#000 10%,transparent 90%);
+  animation:enFarDrift 50s ease-in-out infinite alternate-reverse;
+}
+
+/* 开光团花主体：10s 缓浮（画面主角） */
+[data-skin="enamel"] #enamelHero .en-h-medal{
+  position:absolute;
+  right:clamp(-40px,-2vw,20px);
+  bottom:6%;
+  width:min(48vw,640px);
+  aspect-ratio:1;
+  background-position:center bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  animation:enMedalFloat 10s ease-in-out infinite;
+  filter:drop-shadow(0 36px 56px rgba(0,0,0,.55)) drop-shadow(0 0 40px rgba(201,162,39,.18));
+}
+@keyframes enMedalFloat{
+  0%,100%{transform:translateY(0) rotate(-.5deg);}
+  50%{transform:translateY(-14px) rotate(.6deg);}
+}
+
+/* 金丝前景：静止锚（近景不动，动的都在中远景） */
+[data-skin="enamel"] #enamelHero .en-h-deco{
+  position:absolute;
+  left:-6%;
+  bottom:-10%;
+  width:min(50vw,680px);
+  height:56%;
+  background-position:left bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.85;
+}
+
+/* 鎏金光晕：7s 呼吸 */
+[data-skin="enamel"] #enamelHero .en-h-glow{
+  position:absolute;
+  right:8%;
+  top:6%;
+  width:min(32vw,400px);
+  aspect-ratio:1;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.48;
+  animation:enGlowBreath 7s ease-in-out infinite;
+}
+@keyframes enGlowBreath{
+  0%,100%{opacity:.36;transform:scale(1);}
+  50%{opacity:.6;transform:scale(1.06);}
+}
+
+/* 流光扫线：5.4s 一次（第三道工序的常驻事件） */
+[data-skin="enamel"] #enamelHero .en-h-sweep{
+  position:absolute;
+  top:-20%;
+  left:-30%;
+  width:15%;
+  height:140%;
+  transform:rotate(17deg);
+  background:linear-gradient(90deg,transparent,rgba(232,196,90,.1) 42%,rgba(242,237,227,.22) 50%,rgba(232,196,90,.1) 58%,transparent);
+  animation:enSweep 5.4s cubic-bezier(.4,0,.3,1) infinite;
+}
+@keyframes enSweep{
+  0%,55%{transform:translateX(0) rotate(17deg);opacity:0;}
+  62%{opacity:1;}
+  86%{transform:translateX(920%) rotate(17deg);opacity:.9;}
+  92%,100%{transform:translateX(1000%) rotate(17deg);opacity:0;}
+}
+
+/* 掐丝纹章：8.5s 微光 */
+[data-skin="enamel"] #enamelHero .en-h-crest{
+  position:absolute;
+  right:clamp(18px,3vw,44px);
+  top:clamp(74px,10vh,110px);
+  width:clamp(54px,6vw,84px);
+  aspect-ratio:1;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.6;
+  animation:enCrestGlow 8.5s ease-in-out infinite;
+}
+@keyframes enCrestGlow{
+  0%,100%{opacity:.44;transform:rotate(0deg);}
+  50%{opacity:.78;transform:rotate(4deg);}
+}
+
+/* 落款 */
+[data-skin="enamel"] #enamelHero .en-h-season{
+  position:absolute;
+  right:clamp(20px,3.2vw,48px);
+  top:clamp(26px,4.4vh,52px);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.5em;
+  color:var(--gold);
+  text-shadow:0 2px 14px rgba(0,0,0,.85);
+}
+[data-skin="enamel"] #enamelHero .en-h-title{
+  position:absolute;
+  right:clamp(20px,3.2vw,48px);
+  bottom:clamp(64px,11vh,120px);
+  writing-mode:vertical-rl;
+  font-size:clamp(38px,5.4vw,74px);
+  font-weight:900;
+  letter-spacing:.24em;
+  color:rgba(242,237,227,.95);
+  text-shadow:0 6px 40px rgba(0,0,0,.85),0 0 80px rgba(201,162,39,.35);
+}
+[data-skin="enamel"] #enamelHero .en-h-english{
+  position:absolute;
+  right:clamp(24px,3.6vw,54px);
+  bottom:clamp(30px,5vh,54px);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.44em;
+  color:rgba(201,162,39,.78);
+}
+[data-skin="enamel"] #enamelHero .en-h-vignette{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(120% 92% at 50% 44%,transparent 56%,rgba(5,12,22,.66) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   4. 首页重排（共享结构，CSS 重排；结构一个字节不动）
+   左列 = 内容，右列透出开光团花。
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="enamel"] #home{
+  display:flex;
+  align-items:stretch;
+  justify-content:flex-start;
+  padding:0;
+}
+[data-skin="enamel"] .home-inner{
+  position:relative;
+  z-index:5;
+  display:grid;
+  width:100%;
+  max-width:none;
+  min-height:100svh;
+  grid-template-columns:minmax(0,46%) minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+  align-content:start;
+  gap:20px clamp(18px,2.6vw,40px);
+  padding:clamp(20px,3.6vh,42px) clamp(22px,4vw,64px) 16px;
+  animation:enUiIn .85s cubic-bezier(.2,.85,.25,1) .5s both;
+}
+@keyframes enUiIn{
+  0%{opacity:0;transform:translate3d(0,16px,0);}
+  100%{opacity:1;transform:none;}
+}
+[data-skin="enamel"] .htitle-wrap{grid-column:1;grid-row:1;text-align:left;padding:0;}
+[data-skin="enamel"] .htitle-wrap::before{display:none;}
+[data-skin="enamel"] .htitle{
+  font-size:clamp(34px,4vw,52px);
+  letter-spacing:.1em;
+  background:var(--title-grad);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 26px rgba(0,0,0,.55));
+}
+[data-skin="enamel"] .htitle::before{display:none;}
+[data-skin="enamel"] .hsub{
+  text-align:left;
+  letter-spacing:.46em;
+  color:var(--ink-3);
+}
+[data-skin="enamel"] .hline{
+  width:clamp(120px,16vw,220px);
+  height:1px;
+  margin:0;
+  background:linear-gradient(90deg,var(--gold),rgba(201,162,39,0));
+}
+[data-skin="enamel"] .idol-strip{
+  grid-column:1;grid-row:2;
+  justify-content:flex-start;
+  max-width:none;
+}
+[data-skin="enamel"] .idol-pill{
+  background:rgba(16,34,54,.9);
+  border-color:rgba(242,237,227,.16);
+  color:var(--ink-2);
+}
+[data-skin="enamel"] .idol-pill:hover{
+  border-color:rgba(201,162,39,.55);
+  color:var(--ink);
+  box-shadow:0 0 24px -8px rgba(201,162,39,.5);
+}
+
+/* ── 三张模式卡 = 三小块开光徽记 ── */
+[data-skin="enamel"] .mode-grid,
+[data-skin="enamel"] .mode-grid.mode-grid-3{
+  grid-column:1;grid-row:3;
+  display:flex !important;
+  flex-direction:column !important;
+  grid-template-columns:none !important;
+  gap:12px;
+  align-content:center;
+}
+[data-skin="enamel"] .mode-card{
+  min-height:0 !important;
+  display:grid !important;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto auto;
+  align-items:center;
+  gap:5px 18px;
+  padding:15px 20px;
+  background:linear-gradient(102deg,rgba(22,44,70,.94),rgba(14,30,50,.9) 72%);
+  border:1px solid rgba(242,237,227,.15);
+  border-radius:12px;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  overflow:hidden;
+}
+[data-skin="enamel"] .mode-card > *{position:relative;z-index:1;}
+[data-skin="enamel"] .mode-card::before{
+  opacity:0;
+  background:radial-gradient(300px 170px at var(--mx,50%) var(--my,0%),rgba(201,162,39,.14),transparent 70%);
+}
+[data-skin="enamel"] .mode-card:hover{
+  transform:translateY(-5px);
+  border-color:rgba(201,162,39,.48);
+  box-shadow:0 24px 54px -22px rgba(0,0,0,.9),0 0 0 1px rgba(201,162,39,.14);
+}
+[data-skin="enamel"] .mode-card:hover::before{opacity:1;}
+/* 点釉微光：hover 时开光外圈亮起金环 */
+[data-skin="enamel"] .mode-card::after{
+  content:'';
+  position:absolute;
+  left:22px;top:50%;
+  width:46px;height:46px;
+  transform:translateY(-50%) scale(.72);
+  border-radius:50%;
+  border:2px solid rgba(201,162,39,0);
+  opacity:0;
+  transition:all .4s var(--ease);
+  pointer-events:none;
+}
+[data-skin="enamel"] .mode-card:hover::after{
+  opacity:1;
+  transform:translateY(-50%) scale(1);
+  border-color:rgba(201,162,39,.7);
+  box-shadow:0 0 22px -6px rgba(201,162,39,.65),inset 0 0 12px -6px rgba(201,162,39,.5);
+}
+/* 开光徽记：emoji 藏掉，CSS 画三色釉格 */
+[data-skin="enamel"] .mode-ico{
+  grid-column:1;grid-row:1 / span 4;
+  width:46px;height:46px;
+  font-size:0;
+  border-radius:50%;
+  align-self:center;
+  background:
+    radial-gradient(circle at 36% 30%,rgba(232,196,90,.35),transparent 46%),
+    conic-gradient(from 40deg,#2F7A6E 0 40%,#B84A5C 40% 72%,#C9A227 72% 100%);
+  border:2px solid #C9A227;
+  box-shadow:0 8px 20px -6px rgba(0,0,0,.85),inset 0 0 0 1px rgba(14,31,51,.55),inset 0 2px 4px rgba(255,255,255,.25);
+}
+[data-skin="enamel"] .mode-card[data-i="1"] .mode-ico{
+  background:
+    radial-gradient(circle at 36% 30%,rgba(242,237,227,.4),transparent 46%),
+    conic-gradient(from 200deg,#B84A5C 0 45%,#C9A227 45% 70%,#2F7A6E 70% 100%);
+}
+[data-skin="enamel"] .mode-card[data-i="2"] .mode-ico{
+  background:
+    radial-gradient(circle at 36% 30%,rgba(232,196,90,.4),transparent 46%),
+    conic-gradient(from 120deg,#C9A227 0 38%,#2F7A6E 38% 78%,#B84A5C 78% 100%);
+}
+[data-skin="enamel"] .mode-name{
+  grid-column:2;grid-row:1;
+  font-size:17px;
+  letter-spacing:.08em;
+  color:var(--ink);
+}
+[data-skin="enamel"] .mode-desc{grid-column:2;grid-row:2;color:var(--ink-2);}
+[data-skin="enamel"] .mode-desc b{color:var(--gold);}
+[data-skin="enamel"] .mode-meta{grid-column:2;grid-row:3;}
+[data-skin="enamel"] .mode-meta span{
+  border-color:rgba(242,237,227,.2);
+  color:var(--ink-3);
+  background:rgba(242,237,227,.05);
+}
+[data-skin="enamel"] .quickdays{grid-column:2;grid-row:4;}
+[data-skin="enamel"] .qdbtn{
+  border-color:rgba(242,237,227,.2);
+  color:var(--ink-2);
+}
+[data-skin="enamel"] .qdbtn:hover{border-color:rgba(201,162,39,.5);color:var(--gold);}
+[data-skin="enamel"] .mode-go{
+  grid-column:3;grid-row:1 / span 4;
+  margin-top:0;
+  width:auto;
+  justify-content:flex-end;
+  color:var(--gold);
+  letter-spacing:.14em;
+}
+[data-skin="enamel"] .mode-card:hover .mode-go{gap:12px;}
+[data-skin="enamel"] .mode-card.featured{
+  border-color:rgba(201,162,39,.45);
+  box-shadow:0 0 0 1px rgba(201,162,39,.18),0 22px 52px -22px rgba(201,162,39,.45);
+}
+[data-skin="enamel"] .mode-card.featured::after{
+  background:linear-gradient(120deg,#E8C45A,#C9A227);
+  box-shadow:0 4px 16px rgba(201,162,39,.4);
+}
+
+/* ── 选项 = 釉面胶囊 ── */
+[data-skin="enamel"] .home-opts{
+  grid-column:1;grid-row:4;
+  background:rgba(14,30,50,.92);
+  border-color:rgba(242,237,227,.15);
+  border-radius:12px;
+}
+[data-skin="enamel"] .opt-lb{color:var(--ink-3);letter-spacing:.2em;}
+[data-skin="enamel"] .diffbtn,
+[data-skin="enamel"] .soloPick{
+  position:relative;
+  overflow:hidden;
+  border-radius:999px;
+  border-color:rgba(242,237,227,.2);
+  color:var(--ink-2);
+  background:rgba(242,237,227,.04);
+}
+[data-skin="enamel"] .diffbtn:hover,
+[data-skin="enamel"] .soloPick:hover{
+  color:var(--ink);
+  border-color:rgba(242,237,227,.42);
+}
+/* 选中 = 点釉：松绿釉填入 */
+[data-skin="enamel"] .diffbtn.on{
+  background:linear-gradient(140deg,#2F7A6E,#1F5A52);
+  color:var(--ink);
+  border-color:rgba(201,162,39,.55);
+  box-shadow:0 6px 16px -6px rgba(0,0,0,.85),inset 0 1px 2px rgba(255,255,255,.22);
+}
+[data-skin="enamel"] .soloPick.on{
+  background:linear-gradient(140deg,rgba(201,162,39,.4),rgba(201,162,39,.14));
+  color:var(--gold);
+  border-color:rgba(201,162,39,.65);
+}
+/* 点釉涟漪 */
+[data-skin="enamel"] .diffbtn::after,
+[data-skin="enamel"] .soloPick::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:radial-gradient(circle,rgba(232,196,90,.55),transparent 66%);
+  opacity:0;
+  transform:scale(.3);
+  pointer-events:none;
+}
+[data-skin="enamel"] .diffbtn:active::after,
+[data-skin="enamel"] .soloPick:active::after{
+  animation:enRipple .46s ease-out;
+}
+@keyframes enRipple{
+  0%{opacity:.75;transform:scale(.3);}
+  100%{opacity:0;transform:scale(2.6);}
+}
+[data-skin="enamel"] .diffbtn:active,
+[data-skin="enamel"] .soloPick:active{transform:scale(.95);}
+
+/* 页脚 / 折叠区 */
+[data-skin="enamel"] .home-foot{
+  grid-column:1 / -1;grid-row:5;
+  justify-content:flex-start;
+  gap:12px 20px;
+  color:var(--ink-3);
+}
+[data-skin="enamel"] .fold{
+  grid-column:1 / -1;grid-row:6;
+  background:rgba(14,30,50,.9);
+  border-color:rgba(242,237,227,.13);
+}
+[data-skin="enamel"] .save-box{
+  grid-column:1 / -1;grid-row:7;
+  background:rgba(14,30,50,.9);
+  border-color:rgba(242,237,227,.13);
+}
+[data-skin="enamel"] .seed-box{
+  background:rgba(18,38,60,.92);
+  border-color:rgba(242,237,227,.16);
+}
+[data-skin="enamel"] .seed-box input{color:var(--ink);}
+[data-skin="enamel"] .sk-open-btn{
+  background:rgba(18,38,60,.92);
+  border-color:rgba(201,162,39,.45);
+  color:var(--gold);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   5. 游戏内舞台 #enamelBg
+   ══════════════════════════════════════════════════════════════════ */
+#enamelBg{display:none;}
+[data-skin="enamel"] #enamelBg{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+[data-skin="enamel"] #enamelBg .en-bg-plate{
+  position:absolute;
+  inset:-2%;
+  background-position:center;
+  background-size:cover;
+  animation:enHallBreath 32s ease-in-out infinite;
+}
+[data-skin="enamel"] #enamelBg .en-bg-grade{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(180deg,rgba(7,16,28,.9) 0%,rgba(7,16,28,.64) 30%,rgba(7,16,28,.6) 70%,rgba(7,16,28,.92) 100%),
+    radial-gradient(70% 56% at 50% 46%,rgba(7,16,28,.32),rgba(7,16,28,.76) 100%);
+}
+[data-skin="enamel"] #enamelBg .en-bg-mtn{
+  position:absolute;
+  left:-6%;right:-6%;bottom:0;
+  height:48%;
+  background-position:center bottom;
+  background-size:cover;
+  opacity:.42;
+  animation:enFarDrift 46s ease-in-out infinite alternate;
+}
+[data-skin="enamel"] #enamelBg .en-bg-forest{
+  position:absolute;
+  left:0;right:0;bottom:-2%;
+  height:32%;
+  background-position:center;
+  background-size:cover;
+  opacity:.3;
+  -webkit-mask-image:linear-gradient(0deg,#000 14%,transparent 88%);
+  mask-image:linear-gradient(0deg,#000 14%,transparent 88%);
+}
+[data-skin="enamel"] #enamelBg .en-bg-medal{
+  position:absolute;
+  right:-3%;
+  bottom:3%;
+  width:min(42vw,540px);
+  aspect-ratio:1;
+  background-position:center bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.82;
+  animation:enMedalFloat 12s ease-in-out infinite;
+  filter:drop-shadow(0 34px 54px rgba(0,0,0,.5));
+}
+[data-skin="enamel"] #enamelBg .en-bg-deco{
+  position:absolute;
+  left:-6%;
+  bottom:-10%;
+  width:min(38vw,520px);
+  height:44%;
+  background-position:left bottom;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.7;
+}
+[data-skin="enamel"] #enamelBg .en-bg-glow{
+  position:absolute;
+  right:4%;
+  top:6%;
+  width:min(30vw,380px);
+  aspect-ratio:1;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.42;
+  animation:enGlowBreath 7.4s ease-in-out infinite;
+}
+[data-skin="enamel"] #enamelBg .en-bg-sweep{
+  position:absolute;
+  top:-20%;
+  left:-30%;
+  width:14%;
+  height:140%;
+  transform:rotate(15deg);
+  background:linear-gradient(90deg,transparent,rgba(232,196,90,.08) 44%,rgba(242,237,227,.16) 50%,rgba(232,196,90,.08) 56%,transparent);
+  animation:enSweep 5.8s cubic-bezier(.4,0,.3,1) infinite;
+  animation-delay:-2.2s;
+}
+[data-skin="enamel"] #enamelBg .en-bg-crest{
+  position:absolute;
+  left:clamp(14px,2.4vw,36px);
+  bottom:clamp(14px,3vh,34px);
+  width:clamp(46px,5vw,72px);
+  aspect-ratio:1;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  opacity:.45;
+  animation:enCrestGlow 9s ease-in-out infinite;
+  animation-delay:-3s;
+}
+[data-skin="enamel"] #enamelBg .en-bg-vignette{
+  position:absolute;
+  inset:0;
+  background:radial-gradient(124% 96% at 50% 44%,transparent 54%,rgba(4,10,18,.72) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   6. 游戏内 UI
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="enamel"] .topbar{
+  background:rgba(10,22,38,.88);
+  border-bottom-color:rgba(242,237,227,.13);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+[data-skin="enamel"] .brand b{
+  background:linear-gradient(100deg,#F2EDE3,#E8C45A 66%);
+  -webkit-background-clip:text;background-clip:text;
+}
+[data-skin="enamel"] .day-dial{
+  background:rgba(18,38,60,.94);
+  border-color:rgba(242,237,227,.16);
+}
+[data-skin="enamel"] .dial-ring .fill{stroke:#C9A227;}
+[data-skin="enamel"] .dial-ring .track{stroke:rgba(242,237,227,.16);}
+[data-skin="enamel"] .day-txt b,
+[data-skin="enamel"] .hstat-box b,
+[data-skin="enamel"] .dial-num{
+  font-family:var(--mono);
+  letter-spacing:.06em;
+}
+[data-skin="enamel"] .hstat-box{
+  background:rgba(18,38,60,.94);
+  border-color:rgba(242,237,227,.16);
+  border-radius:999px;
+  color:var(--ink-2);
+}
+[data-skin="enamel"] .hstat-box .ico{
+  font-size:0;
+  width:20px;height:20px;
+  flex:none;
+  border-radius:50%;
+  background:conic-gradient(from 40deg,#2F7A6E 0 40%,#B84A5C 40% 72%,#C9A227 72% 100%);
+  box-shadow:inset 0 0 0 1px rgba(14,31,51,.6),0 2px 6px -2px rgba(0,0,0,.7);
+}
+[data-skin="enamel"] .hstat-box.debt .ico{
+  background:radial-gradient(circle at 34% 30%,rgba(196,90,106,.75),rgba(90,36,48,.55) 70%);
+}
+[data-skin="enamel"] .icon-btn,
+[data-skin="enamel"] .tool-btn{
+  background:rgba(18,38,60,.94);
+  border-color:rgba(242,237,227,.16);
+}
+
+/* ── 档期格 = 开光格 ──
+   空格是素胎暗格；已排档点釉填入；选中排档鎏金点火。 */
+[data-skin="enamel"] .board{
+  background:rgba(12,26,44,.74);
+  border-color:rgba(242,237,227,.13);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+[data-skin="enamel"] .slot{
+  background:rgba(20,42,68,.88);
+  border-color:rgba(242,237,227,.14);
+  border-radius:10px;
+}
+[data-skin="enamel"] .slot.empty{
+  border-style:solid;
+  border-color:rgba(242,237,227,.12);
+  background:
+    repeating-linear-gradient(90deg,rgba(201,162,39,.04) 0 1px,transparent 1px 44px),
+    repeating-linear-gradient(0deg,rgba(201,162,39,.04) 0 1px,transparent 1px 44px),
+    rgba(242,237,227,.025);
+}
+[data-skin="enamel"] .slot.empty:hover{
+  border-color:rgba(242,237,227,.3);
+  background:
+    repeating-linear-gradient(90deg,rgba(201,162,39,.07) 0 1px,transparent 1px 44px),
+    repeating-linear-gradient(0deg,rgba(201,162,39,.07) 0 1px,transparent 1px 44px),
+    rgba(242,237,227,.05);
+}
+[data-skin="enamel"] .slot.empty.active{
+  border-color:rgba(201,162,39,.7);
+  background:rgba(201,162,39,.1);
+  box-shadow:0 0 0 1px rgba(201,162,39,.3),0 0 26px -8px rgba(201,162,39,.65);
+}
+/* 已排档 = 已点之釉 */
+[data-skin="enamel"] .slot:not(.empty){
+  border-color:rgba(201,162,39,.35);
+  background:
+    linear-gradient(140deg,rgba(47,122,110,.35),rgba(14,31,51,.9) 70%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 26px -16px rgba(0,0,0,.9);
+}
+[data-skin="enamel"] .slot-num{
+  width:22px;height:22px;
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:rgba(242,237,227,.1);
+  color:var(--ink-3);
+  font-family:var(--mono);
+  font-size:10px;
+}
+[data-skin="enamel"] .slot:not(.empty) .slot-num{
+  background:linear-gradient(140deg,#E8C45A,#C9A227);
+  color:#0E1F33;
+  font-weight:700;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.45);
+}
+[data-skin="enamel"] .slot:not(.empty).filled-flash .slot-num,
+[data-skin="enamel"] .slot:not(.empty) .slot-num{
+  animation:enGlazeSettle .5s var(--ease-back);
+}
+@keyframes enGlazeSettle{
+  0%{transform:scale(1.5);box-shadow:0 0 0 0 rgba(201,162,39,.65);}
+  60%{transform:scale(.94);}
+  100%{transform:scale(1);box-shadow:0 0 0 12px rgba(201,162,39,0);}
+}
+
+/* 面板：釉面片 */
+[data-skin="enamel"] .panel{
+  background:rgba(14,30,50,.91);
+  border-color:rgba(242,237,227,.14);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+[data-skin="enamel"] .p-title{color:var(--ink);}
+[data-skin="enamel"] .p-idx{color:var(--gold);}
+
+/* 按钮 */
+[data-skin="enamel"] .btn.primary{
+  background:linear-gradient(120deg,#E8C45A,#C9A227 55%,#A88A20);
+  color:#0E1F33;
+  border-color:transparent;
+  box-shadow:0 12px 30px -14px rgba(201,162,39,.8);
+}
+[data-skin="enamel"] .btn.ghost{
+  border-color:rgba(242,237,227,.24);
+  color:var(--ink-2);
+  background:rgba(242,237,227,.04);
+}
+[data-skin="enamel"] .btn.ghost:hover{
+  border-color:rgba(201,162,39,.55);
+  color:var(--gold);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   7. 卡池（横幅 + 演出 + 商店角标）
+   演出配色跟池走：#zlPullStage[data-pool="enamel"]
+   ══════════════════════════════════════════════════════════════════ */
+#zlGachaSheet:has(.gp-tab[data-pool="enamel"].on) .zl-banner{
+  background:linear-gradient(168deg,#1A334F,#12253C 62%,#0E1F33);
+  border-color:rgba(232,196,90,.28);
+  box-shadow:inset 0 0 70px rgba(0,0,0,.5);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="enamel"].on) .zl-banner-glow{
+  background:
+    radial-gradient(30% 46% at 82% 22%,rgba(201,162,39,.28),transparent 72%),
+    radial-gradient(40% 60% at 14% 88%,rgba(47,122,110,.28),transparent 74%),
+    linear-gradient(96deg,rgba(8,18,32,.92) 2%,rgba(8,18,32,.56) 36%,rgba(8,18,32,.08) 66%,transparent 84%);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="enamel"].on) .zl-banner-tag{
+  color:#E8C45A;
+  text-shadow:0 2px 12px rgba(0,0,0,.85);
+}
+#zlGachaSheet:has(.gp-tab[data-pool="enamel"].on) .zl-banner-name{
+  background:linear-gradient(100deg,#F2EDE3 6%,#E8C45A 48%,#C9A227 78%,#F2EDE3 96%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 18px rgba(0,0,0,.75));
+}
+#zlGachaSheet:has(.gp-tab[data-pool="enamel"].on) .zl-rate-num{
+  color:#E8C45A;
+  text-shadow:0 2px 14px rgba(0,0,0,.8);
+}
+
+/* 演出：釉蓝底 + 开光慢旋 + 金丝描边揭晓 */
+#zlPullStage[data-pool="enamel"]{
+  background:#0A1626;
+}
+#zlPullStage[data-pool="enamel"] .zl-pull-bg{
+  filter:brightness(.82) contrast(1.06) saturate(1.08);
+  animation:enPullSpin 100s linear infinite;
+}
+@keyframes enPullSpin{
+  0%{transform:scale(1.55) rotate(0deg);}
+  100%{transform:scale(1.55) rotate(360deg);}
+}
+#zlPullStage[data-pool="enamel"]::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 46%,transparent 28%,rgba(6,14,24,.7) 96%),
+    linear-gradient(180deg,rgba(6,14,24,.5),transparent 30%,transparent 70%,rgba(6,14,24,.6));
+}
+#zlPullStage[data-pool="enamel"]::after{
+  content:'';
+  position:absolute;
+  inset:min(2.6vw,26px);
+  z-index:2;
+  pointer-events:none;
+  border:1px solid rgba(232,196,90,.32);
+  box-shadow:inset 0 0 0 1px rgba(47,122,110,.2);
+  border-radius:8px;
+}
+#zlPullStage[data-pool="enamel"] .zl-pull-ink{
+  opacity:.55;
+  filter:none;
+  mix-blend-mode:screen;
+}
+/* 命中光柱 = 鎏金流光柱 */
+#zlPullStage[data-pool="enamel"] .zl-rare-beam{
+  background:linear-gradient(180deg,rgba(232,196,90,0),rgba(255,240,200,.95),rgba(201,162,39,.92),rgba(47,122,110,0));
+  filter:blur(2px);
+}
+#zlPullStage[data-pool="enamel"] .zl-pr-title{
+  color:rgba(242,237,227,.82);
+  text-shadow:0 2px 16px rgba(0,0,0,.85);
+}
+#zlPullStage[data-pool="enamel"] .zl-pr-title b{color:#E8C45A;}
+#zlPullStage[data-pool="enamel"] .zl-pr-inner{perspective:1200px;}
+#zlPullStage[data-pool="enamel"] .zl-pri-card{
+  background:
+    repeating-linear-gradient(90deg,rgba(232,196,90,.05) 0 1px,transparent 1px 26px),
+    repeating-linear-gradient(0deg,rgba(232,196,90,.05) 0 1px,transparent 1px 26px),
+    linear-gradient(168deg,rgba(26,52,82,.97),rgba(14,31,51,.96));
+  border:1px solid rgba(232,196,90,.4);
+  border-radius:10px;
+  color:var(--ink);
+  box-shadow:0 18px 44px rgba(0,0,0,.65);
+  animation:enCardFlip .72s cubic-bezier(.24,.9,.3,1) both;
+}
+@keyframes enCardFlip{
+  0%{opacity:0;transform:rotateY(-96deg) scale(.94);}
+  58%{opacity:1;}
+  100%{opacity:1;transform:rotateY(0) scale(1);}
+}
+#zlPullStage[data-pool="enamel"] .zl-pri-card.hit{
+  background:
+    repeating-linear-gradient(90deg,rgba(232,196,90,.1) 0 1px,transparent 1px 26px),
+    repeating-linear-gradient(0deg,rgba(47,122,110,.12) 0 1px,transparent 1px 26px),
+    linear-gradient(168deg,#1E3A28,#0E1F33);
+  border-color:rgba(232,196,90,.9);
+  box-shadow:0 20px 54px rgba(0,0,0,.7),0 0 34px -8px rgba(201,162,39,.6);
+}
+#zlPullStage[data-pool="enamel"] .zl-pri-card.hit::before{
+  background:conic-gradient(from 0deg,transparent,rgba(232,196,90,.35),transparent 42%);
+}
+#zlPullStage[data-pool="enamel"] .zl-pri-card.hit .zl-pri-nm{color:#F7F0E0;}
+#zlPullStage[data-pool="enamel"] .zl-pri-card.hit .zl-pri-tag{color:#E8C45A;}
+#zlPullStage[data-pool="enamel"] .zl-pri-ico{filter:grayscale(.1);}
+
+/* 皮肤商店角标 */
+.sk-card[data-skin-card="enamel"] .sk-pv::after{
+  content:'珐 琅';
+  position:absolute;
+  right:8px;
+  bottom:7px;
+  font-size:9.5px;
+  letter-spacing:.22em;
+  color:#E8C45A;
+  padding:2px 6px;
+  border:1px solid rgba(232,196,90,.75);
+  border-radius:3px;
+  background:rgba(14,31,51,.88);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   8. 响应式
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width:1180px){
+  [data-skin="enamel"] .home-inner{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto auto auto auto;
+    padding-left:clamp(20px,4vw,40px);
+    padding-right:clamp(20px,4vw,40px);
+  }
+  [data-skin="enamel"] .htitle-wrap,
+  [data-skin="enamel"] .idol-strip,
+  [data-skin="enamel"] .mode-grid,
+  [data-skin="enamel"] .mode-grid.mode-grid-3,
+  [data-skin="enamel"] .home-opts{grid-column:1;}
+  [data-skin="enamel"] .htitle-wrap{grid-row:1;}
+  [data-skin="enamel"] .idol-strip{grid-row:2;}
+  [data-skin="enamel"] .mode-grid,
+  [data-skin="enamel"] .mode-grid.mode-grid-3{grid-row:3;}
+  [data-skin="enamel"] .home-opts{grid-row:4;}
+  [data-skin="enamel"] .home-foot{grid-row:5;}
+  [data-skin="enamel"] .fold{grid-row:6;}
+  [data-skin="enamel"] #enamelHero .en-h-medal{
+    width:min(64vw,560px);
+    right:-12%;
+    opacity:.6;
+  }
+  [data-skin="enamel"] #enamelHero .en-h-deco{opacity:.55;}
+  [data-skin="enamel"] #enamelHero .en-h-title{font-size:clamp(30px,6vw,54px);}
+}
+@media (max-width:640px){
+  [data-skin="enamel"] .home-inner{gap:16px;padding-top:18px;}
+  [data-skin="enamel"] .mode-card{padding:13px 15px;gap:4px 13px;}
+  [data-skin="enamel"] .mode-ico{width:38px;height:38px;}
+  [data-skin="enamel"] .mode-card::after{left:16px;width:38px;height:38px;}
+  [data-skin="enamel"] #enamelHero .en-h-medal{opacity:.4;bottom:-6%;right:-16%;}
+  [data-skin="enamel"] #enamelHero .en-h-title{
+    writing-mode:horizontal-tb;
+    font-size:clamp(26px,8vw,40px);
+    right:auto;left:22px;bottom:96px;
+  }
+  [data-skin="enamel"] #enamelHero .en-h-english{right:auto;left:24px;bottom:74px;}
+  [data-skin="enamel"] #enamelHero .en-h-season{left:22px;right:auto;}
+  [data-skin="enamel"] #enamelHero .en-h-crest{display:none;}
+  [data-skin="enamel"] #enamelBg .en-bg-medal{width:70vw;opacity:.5;right:-18%;}
+  [data-skin="enamel"] #enamelBg .en-bg-deco{opacity:.5;}
+  [data-skin="enamel"] .hstat-box{padding:5px 10px;}
+}
+@media (prefers-reduced-motion:reduce){
+  [data-skin="enamel"] #enamelHero .en-hall,
+  [data-skin="enamel"] #enamelHero .en-h-mtn,
+  [data-skin="enamel"] #enamelHero .en-h-forest,
+  [data-skin="enamel"] #enamelHero .en-h-medal,
+  [data-skin="enamel"] #enamelHero .en-h-glow,
+  [data-skin="enamel"] #enamelHero .en-h-sweep,
+  [data-skin="enamel"] #enamelHero .en-h-crest,
+  [data-skin="enamel"] #enamelBg .en-bg-plate,
+  [data-skin="enamel"] #enamelBg .en-bg-mtn,
+  [data-skin="enamel"] #enamelBg .en-bg-medal,
+  [data-skin="enamel"] #enamelBg .en-bg-glow,
+  [data-skin="enamel"] #enamelBg .en-bg-sweep,
+  [data-skin="enamel"] #enamelBg .en-bg-crest,
+  [data-skin="enamel"] .home-inner{
+    animation:none!important;
+  }
+}

@@ -32,6 +32,9 @@ const GATE_BY_SKIN = {
   poster:    { id: 'posterGate',   seconds: 2.55 },
   /* 镜中残局 · 开局：1.12s 起黑场径向揭开 0.84s，网格/子 2.2s 淡尽，2.6s 全透。 */
   mirror:    { id: 'mirrorGate',   seconds: 2.60 },
+  /* 珐琅万象 · 掐丝点釉：金丝描边 0.2s → 釉色晕填 0.7s → 缠枝蔓延 1.3s →
+     流光斜扫 1.8s → UI 升起 2.0s；2.45s 整层兜底 display:none。 */
+  enamel:    { id: 'enamelGate',   seconds: 2.45 },
 };
 
 const armed = new WeakMap();

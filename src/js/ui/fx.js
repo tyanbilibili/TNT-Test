@@ -15,6 +15,7 @@ import { createSummerSparks } from './spark-shengxia.js';
 import { createQfSparks } from './spark-qiufen.js';
 import { createPosterSparks } from './spark-poster.js';
 import { createMirrorSparks } from './spark-mirror.js';
+import { createEnamelSparks } from './spark-enamel.js';
 import { getParticleBudget, isSuperSkin } from './particle-budget.js';
 
 /* ================= 动画工具 ================= */
@@ -241,7 +242,7 @@ export function showRuin(title, sub, txt){
     <div class="settle-actions">
       <button class="btn primary" id="ruinHome">🔄 重新开始</button>
     </div>
-    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.12.0</div>`;
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.14.0</div>`;
   $('game').style.display = 'none';
   $('home').style.display = 'none';
   $('settle').classList.add('show');
@@ -349,6 +350,7 @@ export function initSparks(){
   let qf = null;
   let poster = null;
   let mirror = null;
+  let enamel = null;
   const TAU = Math.PI*2;
   const rnd = (a,b)=>a+Math.random()*(b-a);
 
@@ -366,6 +368,7 @@ export function initSparks(){
     if(qf) qf.reset();
     if(poster) poster.reset();
     if(mirror) mirror.reset();
+    if(enamel) enamel.reset();
   }
 
   /* ── 霓虹原逻辑 ── */
@@ -783,6 +786,11 @@ export function initSparks(){
          反光斜掠、倒影涟漪偶起——棋局的克制，没有大开大合。 */
       if(!mirror) mirror = createMirrorSparks(ctx, () => ({ W, H }));
       mirror.frame();
+    } else if(skin === 'enamel'){
+      /* 珐琅万象的运动语法是「工序」：金屑缓沉底噪、釉光斑飘出、
+         偶发描金线划过、珠光气泡上升——掐丝 → 点釉 → 流光。 */
+      if(!enamel) enamel = createEnamelSparks(ctx, () => ({ W, H }));
+      enamel.frame();
     } else {
       /* ── 原霓虹粒子（行为完全不变） ── */
       /* 竹林幽语有独立的水墨分支，走不到这里；但 tone=ink 不属于 dark，
