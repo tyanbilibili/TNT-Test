@@ -6,26 +6,29 @@
   position: fixed;
   right: 14px;
   bottom: 14px;
-  z-index: 9200;
+  z-index: 10050; /* 高于皮肤舞台/弹窗 */
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
   font-family: inherit;
-  pointer-events: none;
+  /* 整坞可点：避免 pointer-events:none 吞掉 range 拖动 */
+  pointer-events: auto;
+  isolation: isolate;
 }
 
 #adToggle,
-#adPanel {
+#adPanel,
+#adPanel * {
   pointer-events: auto;
 }
 
 #adToggle {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--ink, #fff) 18%, transparent);
-  background: color-mix(in srgb, var(--bg, #111) 78%, transparent);
+  background: color-mix(in srgb, var(--bg, #111) 82%, #000);
   color: var(--ink, #f5f5f5);
   font-size: 18px;
   line-height: 1;
@@ -34,6 +37,8 @@
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   transition: transform 0.15s ease, background 0.15s ease;
+  position: relative;
+  z-index: 2;
 }
 
 #adToggle:hover,
@@ -44,18 +49,20 @@
 }
 
 #adPanel {
-  width: 200px;
-  padding: 12px 14px;
+  width: 220px;
+  padding: 14px 16px;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--ink, #fff) 14%, transparent);
-  background: color-mix(in srgb, var(--bg, #111) 88%, transparent);
+  background: color-mix(in srgb, var(--bg, #111) 92%, #000);
   color: var(--ink, #f0f0f0);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  position: relative;
+  z-index: 3;
 }
 
 #adPanel[hidden] {
@@ -64,35 +71,120 @@
 
 .ad-row {
   display: grid;
-  grid-template-columns: 36px 1fr;
+  grid-template-columns: 40px 1fr 36px;
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  opacity: 0.92;
+  opacity: 1;
+  pointer-events: auto;
+  min-height: 32px;
 }
 
+.ad-row > span:first-child {
+  pointer-events: none;
+  user-select: none;
+}
+
+.ad-val {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 11px;
+  color: var(--accent-2, #6cf);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* range：明确尺寸 + 自定义轨道，保证可拖 */
 .ad-row input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  accent-color: var(--accent, #6cf);
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 4;
+  position: relative;
+}
+
+.ad-row input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink, #fff) 18%, transparent);
+}
+
+.ad-row input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--accent, #6cf);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.ad-row input[type='range']::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.08);
+}
+
+.ad-row input[type='range']::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink, #fff) 18%, transparent);
+}
+
+.ad-row input[type='range']::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent, #6cf);
+}
+
+.ad-row input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent, #6cf);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.ad-row input[type='range']:focus-visible {
+  outline: 2px solid var(--accent, #7cf);
+  outline-offset: 4px;
+  border-radius: 999px;
 }
 
 .ad-now {
   font-size: 11px;
   line-height: 1.4;
-  opacity: 0.7;
+  opacity: 0.75;
   min-height: 1.4em;
+  pointer-events: none;
+  user-select: none;
 }
 
 .ad-check {
-  grid-template-columns: 36px 1fr;
+  grid-template-columns: 40px 1fr;
   align-items: center;
 }
 
 .ad-check input[type='checkbox'] {
   justify-self: start;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   accent-color: var(--accent, #6cf);
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 /* 窄屏：贴边不挡主按钮 */
@@ -102,7 +194,7 @@
     bottom: 8px;
   }
   #adPanel {
-    width: 168px;
+    width: 200px;
   }
 }
 

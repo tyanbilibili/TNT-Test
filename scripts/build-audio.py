@@ -347,43 +347,63 @@ def render_pizz(freq: float, dur: float, amp: float = 0.4) -> list[float]:
 # ───────────────────────── 简易混响 ─────────────────────────
 
 
-def schroeder_reverb(bus: Bus, wet: float = 0.22):
-    """轻量 comb + allpass，给整轨一点空间感。"""
+def schroeder_reverb(bus: Bus, wet: float = 0.14):
+    """并联混响：干湿分离，整轨均匀（修复：原先只处理前 12s → 开头发脏）。
+       实现用较短反馈 comb，纯 Python 下约 8s/轨。"""
+    dry_l = bus.l[:]
+    dry_r = bus.r[:]
+
     def process(ch: list[float]) -> list[float]:
+        # 两路 comb + 一路 allpass，反馈较低
         out = ch[:]
-        # comb filters
-        for delay_ms, fb in ((29.7, 0.78), (37.1, 0.74), (41.1, 0.7), (43.7, 0.68)):
+        for delay_ms, fb in ((31.1, 0.38), (41.7, 0.32)):
             d = int(SR * delay_ms / 1000)
             buf = [0.0] * d
             bi = 0
-            for i in range(len(out)):
+            n = len(out)
+            for i in range(n):
                 y = out[i] + fb * buf[bi]
                 buf[bi] = y
-                bi = (bi + 1) % d
-                out[i] = y
-        # allpass
-        for delay_ms, g in ((5.0, 0.7), (1.7, 0.7)):
-            d = int(SR * delay_ms / 1000)
-            buf = [0.0] * d
-            bi = 0
-            yl = []
-            for i in range(len(out)):
-                bufout = buf[bi]
-                inp = out[i]
-                y = -g * inp + bufout
-                buf[bi] = inp + g * y
-                bi = (bi + 1) % d
-                yl.append(y)
-            out = yl
+                bi += 1
+                if bi >= d:
+                    bi = 0
+                out[i] = y * 0.5
+        # 简易 allpass
+        d = int(SR * 0.005)
+        buf = [0.0] * d
+        bi = 0
+        g = 0.45
+        for i in range(len(out)):
+            bufout = buf[bi]
+            inp = out[i]
+            y = -g * inp + bufout
+            buf[bi] = inp + g * y
+            bi += 1
+            if bi >= d:
+                bi = 0
+            out[i] = y
         return out
 
-    # 只对前 12 秒处理，避免太慢
-    lim = min(bus.n, int(SR * 12))
-    bus.l[:lim] = process(bus.l[:lim])
-    bus.r[:lim] = process(bus.r[:lim])
+    wet_l = process(dry_l[:])
+    wet_r = process(dry_r[:])
+    w = wet
+    dw = 1.0 - wet
     for i in range(bus.n):
-        bus.l[i] = (1 - wet) * bus.l[i] + wet * bus.l[i] * 1.15
-        bus.r[i] = (1 - wet) * bus.r[i] + wet * bus.r[i] * 1.15
+        bus.l[i] = dry_l[i] * dw + wet_l[i] * w
+        bus.r[i] = dry_r[i] * dw + wet_r[i] * w
+
+
+def gentle_limit(bus: Bus, ceiling: float = 0.92):
+    """软限幅：只削超 ceiling 的峰，保留中低电平细节（比全局 tanh 干净）。"""
+    for i in range(bus.n):
+        for ch in (bus.l, bus.r):
+            x = ch[i]
+            ax = abs(x)
+            if ax > ceiling:
+                # 超出部分压向 ceiling
+                over = ax - ceiling
+                ax = ceiling + (1.0 - ceiling) * math.tanh(over / (1.0 - ceiling))
+                ch[i] = math.copysign(ax, x)
 
 
 def stereo_widen(bus: Bus, ms: float = 12.0):
@@ -580,479 +600,259 @@ def place_perc(bus: Bus, t0: float, beat: float, bars: int, style: str):
 # ── 具体曲目 ──
 
 
+# ───────────────────────── 电子编曲引擎（v1.16.1：≥140 BPM · ≥2min） ─────────────────────────
+# 结构：intro8 + A16 + B16 + A16 + B16 + A16 + outro8 = 96 bars
+# 140 BPM → 96 * 4 * 60/140 ≈ 164s；156 BPM → ≈148s（均 > 120s）
+
+ELECTRO = {
+    # id: (bpm, prog_roots_midi, quality_cycle, lead_style, bass_octave_shift)
+    "neon":      (148, [n("A2"), n("F2"), n("C3"), n("G2")], ["min","maj","maj","maj"], "saw", -12),
+    "cream":     (142, [n("C3"), n("A2"), n("F2"), n("G2")], ["maj","min","maj","maj"], "pluck", -12),
+    "zhulin":    (144, [n("D3"), n("C3"), n("F2"), n("G2")], ["min","maj","maj","maj"], "pluck", -12),
+    "weilu":     (140, [n("A2"), n("F2"), n("C3"), n("G2")], ["min","maj","maj","maj"], "bell", -12),
+    "skyland":   (152, [n("C3"), n("G2"), n("A2"), n("F2")], ["maj","maj","min","maj"], "bell", -12),
+    "chunsheng": (146, [n("A2"), n("F2"), n("C3"), n("G2")], ["min","maj","maj","maj"], "pluck", -12),
+    "paperstage":(150, [n("F2"), n("C3"), n("D2"), n("C3")], ["maj","maj","min","maj"], "pizz", -12),
+    "shengxia":  (156, [n("F2"), n("C3"), n("D2"), n("Bb1")], ["maj","maj","min","maj"], "bell", -12),
+    "qiufen":    (144, [n("C3"), n("A2"), n("F2"), n("G2")], ["maj","min","maj","maj"], "pluck", -12),
+    "poster":    (154, [n("A2"), n("G2"), n("F2"), n("E2")], ["min","maj","maj","maj"], "brass", -12),
+    "enamel":    (148, [n("D3"), n("B2"), n("G2"), n("A2")], ["maj","min","maj","maj"], "pluck", -12),
+    "mirror":    (142, [n("D3"), n("Bb2"), n("F2"), n("C3")], ["min","maj","maj","maj"], "glass", -12),
+}
+
+
+def render_saw(freq: float, dur: float, amp: float = 0.28, cutoff: float = 2200) -> list[float]:
+    """锯齿波主音：电子 lead（少谐波 + 更低截止，去掉前段毛刺）。"""
+    n_samples = int(dur * SR)
+    out = [0.0] * n_samples
+    w = 2 * math.pi * freq / SR
+    for i in range(n_samples):
+        ph = (w * i) % (2 * math.pi)
+        v = 0.0
+        for h in range(1, 6):
+            if freq * h > SR * 0.4:
+                break
+            v += math.sin(ph * h) / (h * 1.35)
+        out[i] = v * 0.5
+    env = adsr(n_samples, 0.006, 0.05, 0.72, max(0.06, dur * 0.28))
+    out = [out[i] * env[i] * amp for i in range(n_samples)]
+    return one_pole_lp(out, cutoff)
+
+
+def render_sub_bass(freq: float, dur: float, amp: float = 0.42) -> list[float]:
+    """干净电子 sub：正弦 + 极轻二次谐波（去掉方波感，避免前段发毛）。"""
+    n_samples = int(dur * SR)
+    out = [0.0] * n_samples
+    w = 2 * math.pi * freq / SR
+    for i in range(n_samples):
+        ph = (w * i) % (2 * math.pi)
+        out[i] = math.sin(ph) + 0.12 * math.sin(2 * ph)
+    env = adsr(n_samples, 0.006, 0.06, 0.78, max(0.05, dur * 0.22))
+    out = [out[i] * env[i] * amp for i in range(n_samples)]
+    return one_pole_lp(out, 380)
+
+
+def render_clap(dur: float = 0.14, amp: float = 0.34) -> list[float]:
+    """拍手：噪声簇，略降高频刺耳。"""
+    n_samples = int(dur * SR)
+    out = [0.0] * n_samples
+    state = 99
+    for i in range(n_samples):
+        state = (state * 1103515245 + 12345) % 2147483648
+        noise = (state / 2147483648.0) * 2 - 1
+        t = i / SR
+        env = math.exp(-t * 32)
+        if t < 0.025:
+            env = max(env, 0.75 * math.exp(-t * 110))
+        out[i] = noise * env * amp
+    hp = [out[i] - (out[i - 1] if i else 0) for i in range(n_samples)]
+    return one_pole_lp(hp, 4200)
+
+
+def render_arp_note(freq: float, dur: float, amp: float = 0.24, style: str = "pluck") -> list[float]:
+    if style == "saw":
+        return render_saw(freq, dur, amp=amp, cutoff=2400)
+    if style == "bell":
+        return render_bell(freq, dur, amp=amp * 0.85)
+    if style == "pizz":
+        return render_pizz(freq, dur, amp=amp)
+    if style == "brass":
+        return render_brass_stab(freq, dur, amp=amp * 0.85)
+    if style == "glass":
+        return render_glass(freq, dur, amp=amp * 0.9)
+    return render_pluck(freq, dur, amp=amp, bright=0.55)
+
+
+def place_electro_groove(bus: Bus, t0: float, beat: float, bars: int, drop: bool = False):
+    """四踩 + 拍手 + 16 分踩镲 + 反拍 open-hat。"""
+    total = bars * 4
+    for b in range(total):
+        t = t0 + b * beat
+        bib = b % 4
+        bus.add(t, render_kick(0.15, 0.50 if drop else 0.44))
+        if bib in (1, 3):
+            bus.add(t, render_clap(0.13, 0.34 if drop else 0.28))
+        for s in range(4):
+            ts = t + s * beat * 0.25
+            amp = 0.075 if s % 2 == 0 else 0.045
+            if drop and s == 2:
+                amp = 0.09
+            bus.add(ts, render_hat(0.028, amp))
+        if bib % 2 == 1:
+            bus.add(t + beat * 0.5, render_shaker(0.06, 0.055 if drop else 0.035))
+
+
+def place_offbeat_bassline(bus: Bus, t0: float, beat: float, bars: int, root: int, oct_shift: int = -12):
+    """电子 offbeat bass：每拍后半。"""
+    for b in range(bars * 4):
+        t = t0 + b * beat + beat * 0.5
+        midi = root + oct_shift + (7 if (b % 8) == 7 else 0)
+        bus.add(t, render_sub_bass(midi_hz(midi), beat * 0.4, amp=0.40))
+        if b % 2 == 0:
+            bus.add(t0 + b * beat, render_sub_bass(midi_hz(root + oct_shift), beat * 0.26, amp=0.24))
+
+
+def place_pad_chord(bus: Bus, t0: float, beat: float, bars: int, root: int, qual: str, amp: float = 0.16):
+    dur = bars * 4 * beat
+    for midi in chord_notes(root, qual):
+        samples = render_pad(midi_hz(midi), dur, amp=amp, detune=0.006)
+        bus.add(t0, samples)
+
+
+def place_lead_arp(bus: Bus, t0: float, beat: float, bars: int, root: int, qual: str, style: str, amp: float = 0.3):
+    """16 分上行/下行琶音。"""
+    ch = chord_notes(root, qual)
+    # 扩展到八度内音级
+    pool = ch + [c + 12 for c in ch] + [c - 12 for c in ch[:1]]
+    steps = bars * 16  # 16分
+    for i in range(steps):
+        # 跳过部分空拍，留呼吸
+        if i % 16 in (7, 15) and style != "brass":
+            continue
+        direction = (i // 16) % 2
+        idx = i % len(pool) if direction == 0 else (len(pool) - 1 - (i % len(pool)))
+        midi = pool[idx % len(pool)]
+        # 高八度 lead
+        if style in ("saw", "bell"):
+            midi += 12
+        t = t0 + i * beat * 0.25
+        bus.add(t, render_arp_note(midi_hz(midi), beat * 0.28, amp=amp, style=style))
+
+
+def place_melody_hook(bus: Bus, t0: float, beat: float, root: int, qual: str, style: str, bars: int = 4, amp: float = 0.34):
+    """4 小节钩子旋律（每 8 小节 A 段重复用）。"""
+    ch = chord_notes(root, qual)
+    # 相对音级索引
+    degrees = [0, 2, 4, 5, 4, 2, 0, 2, 4, 7, 5, 4, 2, 0, 2, 4]
+    pattern_beats = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5]
+    # 两小节动机 ×2（bars 至少 2）
+    for rep in range(max(1, bars // 2)):
+        base = rep * 8 * beat
+        for i, deg in enumerate(degrees):
+            if i >= 16:
+                break
+            midi = ch[deg % len(ch)] + 12 * (deg // len(ch))
+            if style in ("saw", "bell"):
+                midi += 12
+            t = t0 + base + pattern_beats[i] * beat
+            bus.add(t, render_arp_note(midi_hz(midi), beat * 0.55, amp=amp, style=style))
+
+
+def sidechain_pads_on_kick(bus: Bus, beat: float, bars: int):
+    """轻量侧链泵感：浅 duck，避免整轨听感被压毛。"""
+    steps = bars * 4
+    for b in range(steps):
+        t0 = int((b * beat) * SR)
+        duck_n = int(beat * 0.28 * SR)
+        for i in range(duck_n):
+            j = t0 + i
+            if 0 <= j < bus.n:
+                # 0.78 → 1.0，比原先 0.55 温和
+                g = 0.78 + 0.22 * (i / max(1, duck_n))
+                bus.l[j] *= g
+                bus.r[j] *= g
+
+
+def build_electro(track_id: str) -> Bus:
+    bpm, roots, quals, style, oct_shift = ELECTRO[track_id]
+    beat = 60.0 / bpm
+    # 96 bars structure
+    plan = [
+        ("intro", 8, False),
+        ("A", 16, True),
+        ("B", 16, True),
+        ("A", 16, True),
+        ("B", 16, True),
+        ("A", 16, True),
+        ("outro", 8, False),
+    ]
+    total_bars = sum(p[1] for p in plan)
+    # 尾部加 2s 混响余量
+    bus = Bus(total_bars * 4 * beat + 2.5)
+
+    bar_cursor = 0
+    for section, bars, drop in plan:
+        t0 = bar_cursor * 4 * beat
+        # 和声：每 4 小节轮换
+        for bi in range(bars):
+            bt = t0 + bi * 4 * beat
+            ci = ((bar_cursor + bi) // 4) % len(roots)
+            root, qual = roots[ci], quals[ci]
+            # pad 每 4 小节
+            if bi % 4 == 0:
+                pad_amp = 0.08 if section == "intro" else (0.14 if drop else 0.10)
+                place_pad_chord(bus, bt, beat, 4, root, qual, amp=pad_amp)
+            # bass
+            if section != "intro" or bi >= 4:
+                place_offbeat_bassline(bus, bt, beat, 4, root, oct_shift)
+            # 鼓
+            if section == "intro":
+                if bi >= 4:
+                    place_electro_groove(bus, bt, beat, 4, drop=False)
+                elif bi >= 2:
+                    for s in range(16):
+                        bus.add(bt + s * beat * 0.25, render_hat(0.028, 0.04))
+            elif section == "outro":
+                if bi < bars - 2:
+                    place_electro_groove(bus, bt, beat, 4, drop=False)
+                if bi == bars - 2:
+                    root0, qual0 = roots[0], quals[0]
+                    place_lead_arp(bus, bt, beat, 2, root0, qual0, style, amp=0.18)
+            else:
+                place_electro_groove(bus, bt, beat, 4, drop=drop)
+                if section == "A":
+                    if bi % 4 == 0:
+                        place_melody_hook(bus, bt, beat, root, qual, style, bars=4, amp=0.26 if drop else 0.22)
+                    elif bi % 2 == 1:
+                        place_lead_arp(bus, bt, beat, 2, root, qual, style, amp=0.16)
+                else:  # B
+                    if bi % 4 == 0:
+                        place_lead_arp(bus, bt, beat, 4, root, qual, style, amp=0.22)
+                    if bi % 8 == 0:
+                        place_melody_hook(bus, bt, beat, root, qual, style, bars=2, amp=0.24)
+        bar_cursor += bars
+
+    # 后期链：轻侧链 → 并联混响（整轨）→ 加宽 → 限幅 → 归一
+    sidechain_pads_on_kick(bus, beat, total_bars)
+    schroeder_reverb(bus, 0.12 if style in ("saw", "brass") else 0.14)
+    stereo_widen(bus, 10)
+    gentle_limit(bus, 0.90)
+    bus.normalize(0.88)
+    # 保证 ≥120s
+    min_n = int(122 * SR)
+    if bus.n < min_n:
+        # 不够就静音延长（一般不会）
+        pad_n = min_n - bus.n
+        bus.l.extend([0.0] * pad_n)
+        bus.r.extend([0.0] * pad_n)
+        bus.n = min_n
+    return bus
+
+
 def build_track(track_id: str) -> Bus:
-    if track_id == "zhulin":
-        return _zhulin()
-    if track_id == "weilu":
-        return _weilu()
-    if track_id == "skyland":
-        return _skyland()
-    if track_id == "chunsheng":
-        return _chunsheng()
-    if track_id == "paperstage":
-        return _paperstage()
-    if track_id == "shengxia":
-        return _shengxia()
-    if track_id == "qiufen":
-        return _qiufen()
-    if track_id == "poster":
-        return _poster()
-    if track_id == "enamel":
-        return _enamel()
-    if track_id == "mirror":
-        return _mirror()
-    if track_id == "neon":
-        return _neon()
-    if track_id == "cream":
-        return _cream()
-    raise KeyError(track_id)
-
-
-def _zhulin() -> Bus:
-    """竹林幽语：五声羽调 · 快板点水 · 武侠轻功感（提至 ~112）。"""
-    bpm = 112
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 2.0)
-    # 更亮的五声：D-F-G-A-C，和声偏「行进」
-    prog = [(n("D3"), "min"), (n("C3"), "maj"), (n("F2"), "maj"), (n("G2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.18)
-        place_bass(bus, t0, beat, root, "1-5-1-5", amp=0.4)
-    # 旋律：更密的十六分点缀 + 上行
-    mel = [
-        (0, 0.5, n("D5"), "pluck"), (0.5, 0.5, n("F5"), "pluck"),
-        (1, 0.5, n("A5"), "pluck"), (1.5, 0.5, n("G5"), "pluck"),
-        (2, 1, n("F5"), "pluck"), (3, 1, n("A5"), "flute"),
-        (4, 0.5, n("C6"), "pluck"), (4.5, 0.5, n("A5"), "pluck"),
-        (5, 1, n("G5"), "pluck"), (6, 2, n("D5"), "flute"),
-        (8, 0.5, n("C5"), "pluck"), (8.5, 0.5, n("D5"), "pluck"),
-        (9, 0.5, n("F5"), "pluck"), (9.5, 0.5, n("A5"), "pluck"),
-        (10, 1, n("C6"), "pluck"), (11, 1, n("A5"), "pluck"),
-        (12, 0.5, n("G5"), "pluck"), (12.5, 0.5, n("F5"), "pluck"),
-        (13, 1, n("D5"), "flute"), (14, 2, n("F5"), "bell"),
-        (16, 0.5, n("G5"), "pluck"), (16.5, 0.5, n("A5"), "pluck"),
-        (17, 0.5, n("C6"), "pluck"), (17.5, 0.5, n("D6"), "pluck"),
-        (18, 1, n("C6"), "pluck"), (19, 1, n("A5"), "pluck"),
-        (20, 0.5, n("G5"), "pluck"), (20.5, 0.5, n("F5"), "pluck"),
-        (21, 1, n("E5"), "pluck"), (22, 2, n("G5"), "flute"),
-        (24, 0.5, n("F5"), "pluck"), (24.5, 0.5, n("D5"), "pluck"),
-        (25, 0.5, n("C5"), "pluck"), (25.5, 0.5, n("A4"), "pluck"),
-        (26, 1, n("C5"), "pluck"), (27, 1, n("D5"), "pluck"),
-        (28, 1, n("F5"), "pluck"), (29, 1, n("A5"), "pluck"),
-        (30, 2, n("D5"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.42, instrument="pluck", pan=0.52)
-    place_perc(bus, 0, beat, bars, "drive")
-    schroeder_reverb(bus, 0.22)
-    stereo_widen(bus, 12)
-    bus.normalize(0.9)
-    bus.soft_clip()
-    return bus
-
-
-def _weilu() -> Bus:
-    """围炉听雪：雪夜小暖 · 八音盒快板 + 炉火（提至 ~100，去阴间感）。"""
-    bpm = 100
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 2.2)
-    # 偏暖：Am→F→C→G 循环，少用长衰减阴间钟
-    prog = [(n("A2"), "min"), (n("F2"), "maj"), (n("C3"), "maj"), (n("G2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.2)
-        place_bass(bus, t0, beat, root, "1-1-5-1", amp=0.38)
-    bus.add(0, render_noise_texture(bars * 4 * beat, amp=0.028, cutoff=900, crackle=True))
-    mel = [
-        (0, 0.5, n("A4"), "bell"), (0.5, 0.5, n("C5"), "bell"), (1, 1, n("E5"), "bell"),
-        (2, 0.5, n("D5"), "bell"), (2.5, 0.5, n("C5"), "bell"), (3, 1, n("A4"), "bell"),
-        (4, 0.5, n("F4"), "bell"), (4.5, 0.5, n("A4"), "bell"), (5, 1, n("C5"), "bell"),
-        (6, 1, n("E5"), "bell"), (7, 1, n("D5"), "bell"),
-        (8, 0.5, n("C5"), "bell"), (8.5, 0.5, n("E5"), "bell"), (9, 1, n("G5"), "bell"),
-        (10, 0.5, n("F5"), "bell"), (10.5, 0.5, n("E5"), "bell"), (11, 1, n("C5"), "bell"),
-        (12, 0.5, n("A4"), "bell"), (12.5, 0.5, n("C5"), "bell"), (13, 1, n("D5"), "bell"),
-        (14, 2, n("E5"), "bell"),
-        (16, 0.5, n("G4"), "bell"), (16.5, 0.5, n("A4"), "bell"), (17, 1, n("C5"), "bell"),
-        (18, 0.5, n("B4"), "bell"), (18.5, 0.5, n("C5"), "bell"), (19, 1, n("E5"), "bell"),
-        (20, 0.5, n("A5"), "bell"), (20.5, 0.5, n("G5"), "bell"), (21, 1, n("E5"), "bell"),
-        (22, 1, n("C5"), "bell"), (23, 1, n("D5"), "bell"),
-        (24, 0.5, n("E5"), "bell"), (24.5, 0.5, n("G5"), "bell"), (25, 1, n("A5"), "bell"),
-        (26, 0.5, n("G5"), "bell"), (26.5, 0.5, n("E5"), "bell"), (27, 1, n("C5"), "bell"),
-        (28, 1, n("D5"), "bell"), (29, 1, n("C5"), "bell"), (30, 2, n("A4"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.4, instrument="bell", pan=0.5)
-    place_perc(bus, 0, beat, bars, "cozy")
-    schroeder_reverb(bus, 0.2)
-    stereo_widen(bus, 12)
-    bus.normalize(0.88)
-    bus.soft_clip()
-    return bus
-
-
-def _skyland() -> Bus:
-    """行于天穹：明亮大调 · 钟琴上升 · 金辉开阔（提至 ~120）。"""
-    bpm = 120
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 2.0)
-    prog = [(n("C3"), "maj"), (n("G2"), "maj"), (n("A2"), "min"), (n("F2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.26)
-        place_bass(bus, t0, beat, root, "1-5-1-5", amp=0.42)
-    mel = [
-        (0, 0.5, n("E5"), "bell"), (0.5, 0.5, n("G5"), "bell"), (1, 1, n("C6"), "bell"),
-        (2, 0.5, n("B5"), "bell"), (2.5, 0.5, n("A5"), "bell"), (3, 1, n("G5"), "bell"),
-        (4, 1, n("A5"), "bell"), (5, 1, n("C6"), "bell"), (6, 2, n("G5"), "bell"),
-        (8, 0.5, n("D5"), "bell"), (8.5, 0.5, n("G5"), "bell"), (9, 1, n("B5"), "bell"),
-        (10, 0.5, n("A5"), "bell"), (10.5, 0.5, n("G5"), "bell"), (11, 1, n("E5"), "bell"),
-        (12, 0.5, n("F5"), "flute"), (12.5, 0.5, n("G5"), "flute"), (13, 1, n("A5"), "flute"),
-        (14, 2, n("C6"), "bell"),
-        (16, 0.5, n("C5"), "bell"), (16.5, 0.5, n("E5"), "bell"), (17, 1, n("G5"), "bell"),
-        (18, 0.5, n("A5"), "bell"), (18.5, 0.5, n("B5"), "bell"), (19, 1, n("C6"), "bell"),
-        (20, 0.5, n("D6"), "bell"), (20.5, 0.5, n("C6"), "bell"), (21, 1, n("A5"), "bell"),
-        (22, 1, n("G5"), "bell"), (23, 1, n("F5"), "bell"),
-        (24, 0.5, n("E5"), "bell"), (24.5, 0.5, n("D5"), "bell"), (25, 1, n("C5"), "bell"),
-        (26, 0.5, n("D5"), "bell"), (26.5, 0.5, n("E5"), "bell"), (27, 1, n("G5"), "bell"),
-        (28, 1, n("A5"), "bell"), (29, 1, n("B5"), "bell"), (30, 2, n("C6"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.42, instrument="bell", pan=0.5)
-    place_perc(bus, 0, beat, bars, "drive")
-    schroeder_reverb(bus, 0.2)
-    stereo_widen(bus, 12)
-    bus.normalize(0.9)
-    bus.soft_clip()
-    return bus
-
-
-def _chunsheng() -> Bus:
-    """春声先至：晨雾试音 · 暖合成快板（提至 ~112）。"""
-    bpm = 112
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 2.0)
-    prog = [(n("A2"), "min"), (n("F2"), "maj"), (n("C3"), "maj"), (n("G2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.24)
-        place_bass(bus, t0, beat, root, "1-1-5-1", amp=0.38)
-    bus.add(0, render_noise_texture(bars * 4 * beat, amp=0.02, cutoff=2200, crackle=False))
-    mel = [
-        (0, 0.5, n("A4"), "pluck"), (0.5, 0.5, n("C5"), "pluck"), (1, 1, n("E5"), "pluck"),
-        (2, 0.5, n("D5"), "flute"), (2.5, 0.5, n("C5"), "flute"), (3, 1, n("A4"), "flute"),
-        (4, 0.5, n("F4"), "pluck"), (4.5, 0.5, n("A4"), "pluck"), (5, 1, n("C5"), "pluck"),
-        (6, 1, n("E5"), "flute"), (7, 1, n("D5"), "flute"),
-        (8, 0.5, n("C5"), "pluck"), (8.5, 0.5, n("E5"), "pluck"), (9, 1, n("G5"), "pluck"),
-        (10, 0.5, n("A5"), "flute"), (10.5, 0.5, n("G5"), "flute"), (11, 1, n("E5"), "flute"),
-        (12, 0.5, n("D5"), "pluck"), (12.5, 0.5, n("C5"), "pluck"), (13, 1, n("B4"), "pluck"),
-        (14, 2, n("A4"), "bell"),
-        (16, 0.5, n("G4"), "pluck"), (16.5, 0.5, n("C5"), "pluck"), (17, 1, n("E5"), "pluck"),
-        (18, 0.5, n("G5"), "flute"), (18.5, 0.5, n("E5"), "flute"), (19, 1, n("C5"), "flute"),
-        (20, 0.5, n("A4"), "pluck"), (20.5, 0.5, n("C5"), "pluck"), (21, 1, n("E5"), "pluck"),
-        (22, 1, n("G5"), "bell"), (23, 1, n("A5"), "bell"),
-        (24, 0.5, n("E5"), "pluck"), (24.5, 0.5, n("D5"), "pluck"), (25, 1, n("C5"), "pluck"),
-        (26, 0.5, n("B4"), "pluck"), (26.5, 0.5, n("A4"), "pluck"), (27, 1, n("G4"), "pluck"),
-        (28, 1, n("A4"), "flute"), (29, 1, n("C5"), "flute"), (30, 2, n("A4"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.42, pan=0.48)
-    place_perc(bus, 0, beat, bars, "soft")
-    schroeder_reverb(bus, 0.18)
-    stereo_widen(bus, 10)
-    bus.normalize(0.9)
-    bus.soft_clip()
-    return bus
-
-
-def _paperstage() -> Bus:
-    """纸上剧场：3/4 快圆舞 · 拨奏俏皮（提至 ~120）。"""
-    bpm = 120
-    beat = 60.0 / bpm  # 四分音符；小节 3 拍
-    bars = 12
-    bus = Bus(bars * 3 * beat + 2.0)
-    prog = [(n("F2"), "maj"), (n("C3"), "maj"), (n("D2"), "min"), (n("C3"), "maj")]
-    for b in range(bars):
-        t0 = b * 3 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.16)
-        s = render_bass(midi_hz(root - 12), beat * 0.8, amp=0.4)
-        bus.add(t0, s)
-        for i in range(1, 3):
-            s2 = render_pizz(midi_hz(root + 7), beat * 0.65, amp=0.24)
-            bus.add(t0 + i * beat, s2)
-    mel = [
-        (0, 1, n("F5"), "pizz"), (1, 1, n("A5"), "pizz"), (2, 1, n("C6"), "pizz"),
-        (3, 1, n("Bb5"), "pizz"), (4, 1, n("A5"), "pizz"), (5, 1, n("G5"), "pizz"),
-        (6, 1, n("F5"), "bell"), (7, 1, n("E5"), "bell"), (8, 2, n("F5"), "bell"),
-        (9, 1, n("C5"), "pizz"), (10, 1, n("E5"), "pizz"), (11, 1, n("G5"), "pizz"),
-        (12, 1, n("A5"), "pizz"), (13, 1, n("G5"), "pizz"), (14, 1, n("F5"), "pizz"),
-        (15, 1, n("E5"), "bell"), (16, 1, n("F5"), "bell"), (17, 2, n("A5"), "bell"),
-        (18, 1, n("G5"), "pizz"), (19, 1, n("E5"), "pizz"), (20, 1, n("C5"), "pizz"),
-        (21, 1, n("D5"), "pizz"), (22, 2, n("F5"), "bell"),
-        (24, 1, n("A5"), "pizz"), (25, 1, n("G5"), "pizz"), (26, 1, n("F5"), "pizz"),
-        (27, 1, n("E5"), "pizz"), (28, 2, n("F5"), "bell"), (30, 2, n("C5"), "bell"),
-        (32, 1, n("F5"), "pizz"), (33, 1, n("A5"), "pizz"), (34, 2, n("C6"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.42, pan=0.5)
-    place_perc(bus, 0, beat, bars, "waltz")
-    schroeder_reverb(bus, 0.16)
-    stereo_widen(bus, 8)
-    bus.normalize(0.9)
-    bus.soft_clip()
-    return bus
-
-
-def _shengxia() -> Bus:
-    """盛夏环游：日光游乐园 · 最欢的一首（提至 ~132）。"""
-    bpm = 132
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 1.8)
-    prog = [(n("F2"), "maj"), (n("C3"), "maj"), (n("D2"), "min"), (n("Bb1"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.22)
-        place_bass(bus, t0, beat, root, "1-1-5-1", amp=0.44)
-    mel = [
-        (0, 0.5, n("F5"), "bell"), (0.5, 0.5, n("A5"), "bell"), (1, 1, n("C6"), "bell"),
-        (2, 0.5, n("A5"), "bell"), (2.5, 0.5, n("G5"), "bell"), (3, 1, n("F5"), "bell"),
-        (4, 0.5, n("G5"), "bell"), (4.5, 0.5, n("A5"), "bell"), (5, 1, n("C6"), "bell"),
-        (6, 1, n("A5"), "bell"), (7, 1, n("G5"), "bell"),
-        (8, 0.5, n("D6"), "bell"), (8.5, 0.5, n("C6"), "bell"), (9, 1, n("A5"), "bell"),
-        (10, 0.5, n("F5"), "bell"), (10.5, 0.5, n("G5"), "bell"), (11, 1, n("A5"), "bell"),
-        (12, 0.5, n("G5"), "bell"), (12.5, 0.5, n("F5"), "bell"), (13, 1, n("E5"), "bell"),
-        (14, 2, n("F5"), "bell"),
-        (16, 0.5, n("C5"), "pizz"), (16.5, 0.5, n("F5"), "pizz"), (17, 1, n("A5"), "pizz"),
-        (18, 0.5, n("C6"), "pizz"), (18.5, 0.5, n("Bb5"), "pizz"), (19, 1, n("A5"), "pizz"),
-        (20, 0.5, n("G5"), "bell"), (20.5, 0.5, n("A5"), "bell"), (21, 1, n("C6"), "bell"),
-        (22, 1, n("A5"), "bell"), (23, 1, n("F5"), "bell"),
-        (24, 0.5, n("A5"), "bell"), (24.5, 0.5, n("C6"), "bell"), (25, 1, n("D6"), "bell"),
-        (26, 0.5, n("C6"), "bell"), (26.5, 0.5, n("A5"), "bell"), (27, 1, n("G5"), "bell"),
-        (28, 1, n("F5"), "bell"), (29, 1, n("A5"), "bell"), (30, 2, n("F5"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.44, pan=0.5)
-    place_perc(bus, 0, beat, bars, "park")
-    schroeder_reverb(bus, 0.16)
-    stereo_widen(bus, 8)
-    bus.normalize(0.92)
-    bus.soft_clip()
-    return bus
-
-
-def _qiufen() -> Bus:
-    """钟鸣秋分：钟表铺 · 滴答对时 · 斜阳钢琴（提至 ~116）。"""
-    bpm = 116
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 2.0)
-    prog = [(n("C3"), "maj"), (n("A2"), "min"), (n("F2"), "maj"), (n("G2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.2)
-        place_bass(bus, t0, beat, root, "1-1-5-1", amp=0.38)
-    mel = [
-        (0, 0.5, n("C5"), "pluck"), (0.5, 0.5, n("E5"), "pluck"), (1, 1, n("G5"), "pluck"),
-        (2, 0.5, n("E5"), "pluck"), (2.5, 0.5, n("C5"), "pluck"), (3, 1, n("G4"), "pluck"),
-        (4, 1, n("A5"), "bell"), (5, 0.5, n("G5"), "bell"), (5.5, 0.5, n("E5"), "bell"), (6, 2, n("G5"), "pluck"),
-        (8, 0.5, n("E5"), "pluck"), (8.5, 0.5, n("C5"), "pluck"), (9, 1, n("A4"), "pluck"),
-        (10, 0.5, n("C5"), "pluck"), (10.5, 0.5, n("E5"), "pluck"), (11, 1, n("A4"), "pluck"),
-        (12, 1, n("F5"), "bell"), (13, 0.5, n("E5"), "bell"), (13.5, 0.5, n("D5"), "bell"), (14, 2, n("C5"), "bell"),
-        (16, 0.5, n("C5"), "pluck"), (16.5, 0.5, n("D5"), "pluck"), (17, 1, n("E5"), "pluck"),
-        (18, 0.5, n("G5"), "pluck"), (18.5, 0.5, n("E5"), "pluck"), (19, 1, n("C5"), "pluck"),
-        (20, 1, n("C6"), "bell"), (21, 0.5, n("B5"), "bell"), (21.5, 0.5, n("A5"), "bell"), (22, 2, n("G5"), "bell"),
-        (24, 0.5, n("A5"), "pluck"), (24.5, 0.5, n("G5"), "pluck"), (25, 1, n("E5"), "pluck"),
-        (26, 0.5, n("D5"), "pluck"), (26.5, 0.5, n("C5"), "pluck"), (27, 1, n("E5"), "pluck"),
-        (28, 1, n("C5"), "bell"), (29, 0.5, n("D5"), "bell"), (29.5, 0.5, n("E5"), "bell"), (30, 2, n("C5"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.42, pan=0.5)
-    place_perc(bus, 0, beat, bars, "clock")
-    schroeder_reverb(bus, 0.18)
-    stereo_widen(bus, 10)
-    bus.normalize(0.9)
-    bus.soft_clip()
-    return bus
-
-
-def _poster() -> Bus:
-    """构成宣言：三原色纪律 · 断奏动势（提至 ~128）。"""
-    bpm = 128
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 1.8)
-    prog = [(n("A2"), "min"), (n("G2"), "maj"), (n("F2"), "maj"), (n("E2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.14)
-        place_bass(bus, t0, beat, root, "1-1-1-5", amp=0.5)
-    mel = [
-        (0, 0.5, n("A4"), "brass"), (0.5, 0.5, n("A4"), "brass"), (1, 0.5, n("C5"), "brass"), (1.5, 0.5, n("E5"), "brass"),
-        (2, 0.5, n("D5"), "brass"), (2.5, 0.5, n("C5"), "brass"), (3, 1, n("B4"), "brass"),
-        (4, 0.5, n("A4"), "brass"), (4.5, 0.5, n("C5"), "brass"), (5, 1, n("E5"), "brass"),
-        (6, 0.5, n("D5"), "brass"), (6.5, 0.5, n("C5"), "brass"), (7, 1, n("A4"), "brass"),
-        (8, 0.5, n("G4"), "brass"), (8.5, 0.5, n("B4"), "brass"), (9, 1, n("D5"), "brass"),
-        (10, 0.5, n("C5"), "brass"), (10.5, 0.5, n("B4"), "brass"), (11, 1, n("G4"), "brass"),
-        (12, 0.5, n("F4"), "brass"), (12.5, 0.5, n("A4"), "brass"), (13, 1, n("C5"), "brass"),
-        (14, 2, n("E5"), "brass"),
-        (16, 0.5, n("A4"), "brass"), (16.5, 0.5, n("A4"), "brass"), (17, 1, n("E5"), "brass"),
-        (18, 0.5, n("D5"), "brass"), (18.5, 0.5, n("C5"), "brass"), (19, 1, n("B4"), "brass"),
-        (20, 0.5, n("A4"), "brass"), (20.5, 0.5, n("C5"), "brass"), (21, 1, n("E5"), "brass"),
-        (22, 1, n("A4"), "brass"), (23, 1, n("G4"), "brass"),
-        (24, 0.5, n("F4"), "brass"), (24.5, 0.5, n("A4"), "brass"), (25, 1, n("C5"), "brass"),
-        (26, 0.5, n("B4"), "brass"), (26.5, 0.5, n("A4"), "brass"), (27, 1, n("G4"), "brass"),
-        (28, 1, n("A4"), "brass"), (29, 1, n("C5"), "brass"), (30, 2, n("A4"), "brass"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.38, pan=0.5)
-    place_perc(bus, 0, beat, bars, "bold")
-    schroeder_reverb(bus, 0.14)
-    stereo_widen(bus, 6)
-    bus.normalize(0.92)
-    bus.soft_clip()
-    return bus
-
-
-def _enamel() -> Bus:
-    """珐琅万象：掐丝点釉 · 琵琶装饰 · 金丝流转（提至 ~112）。"""
-    bpm = 112
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 2.0)
-    prog = [(n("D3"), "maj"), (n("B2"), "min"), (n("G2"), "maj"), (n("A2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.22)
-        place_bass(bus, t0, beat, root, "1-1-5-1", amp=0.4)
-    mel = [
-        (0, 0.5, n("D5"), "pluck"), (0.5, 0.5, n("E5"), "pluck"), (1, 0.5, n("F#5"), "pluck"), (1.5, 0.5, n("A5"), "pluck"),
-        (2, 1, n("F#5"), "pluck"), (3, 1, n("E5"), "pluck"),
-        (4, 0.5, n("D5"), "bell"), (4.5, 0.5, n("E5"), "pluck"), (5, 0.5, n("F#5"), "pluck"), (5.5, 0.5, n("A5"), "pluck"),
-        (6, 1, n("B5"), "pluck"), (7, 1, n("A5"), "pluck"),
-        (8, 0.5, n("B4"), "pluck"), (8.5, 0.5, n("C#5"), "pluck"), (9, 1, n("D5"), "pluck"),
-        (10, 0.5, n("F#5"), "pluck"), (10.5, 0.5, n("E5"), "pluck"), (11, 1, n("D5"), "pluck"),
-        (12, 1, n("D5"), "bell"), (13, 0.5, n("B4"), "bell"), (13.5, 0.5, n("A4"), "bell"), (14, 2, n("A4"), "bell"),
-        (16, 0.5, n("G4"), "pluck"), (16.5, 0.5, n("A4"), "pluck"), (17, 1, n("B4"), "pluck"),
-        (18, 0.5, n("D5"), "pluck"), (18.5, 0.5, n("B4"), "pluck"), (19, 1, n("G4"), "pluck"),
-        (20, 1, n("A4"), "bell"), (21, 0.5, n("B4"), "bell"), (21.5, 0.5, n("D5"), "bell"), (22, 2, n("D5"), "bell"),
-        (24, 0.5, n("E5"), "pluck"), (24.5, 0.5, n("F#5"), "pluck"), (25, 1, n("A5"), "pluck"),
-        (26, 0.5, n("G5"), "pluck"), (26.5, 0.5, n("F#5"), "pluck"), (27, 1, n("E5"), "pluck"),
-        (28, 1, n("E5"), "bell"), (29, 0.5, n("F#5"), "bell"), (29.5, 0.5, n("E5"), "bell"), (30, 2, n("D5"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.42, pan=0.5)
-    place_perc(bus, 0, beat, bars, "ornate")
-    schroeder_reverb(bus, 0.18)
-    stereo_widen(bus, 10)
-    bus.normalize(0.9)
-    bus.soft_clip()
-    return bus
-
-
-def _mirror() -> Bus:
-    """镜中残局：玻璃残金 · 轻盈回旋（提至 ~100，去空拍阴间感）。"""
-    bpm = 100
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 2.0)
-    prog = [(n("D3"), "min"), (n("Bb2"), "maj"), (n("F2"), "maj"), (n("C3"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.2)
-        place_bass(bus, t0, beat, root, "1-1-5-1", amp=0.36)
-    mel = [
-        (0, 1, n("D5"), "glass"), (1, 1, n("F5"), "glass"), (2, 1, n("A5"), "glass"), (3, 1, n("G5"), "glass"),
-        (4, 1, n("F5"), "glass"), (5, 1, n("D5"), "glass"), (6, 1, n("C5"), "glass"), (7, 1, n("A4"), "glass"),
-        (8, 1, n("Bb4"), "glass"), (9, 1, n("D5"), "glass"), (10, 1, n("F5"), "glass"), (11, 1, n("E5"), "glass"),
-        (12, 1, n("D5"), "glass"), (13, 1, n("C5"), "glass"), (14, 2, n("D5"), "glass"),
-        (16, 0.5, n("A5"), "glass"), (16.5, 0.5, n("G5"), "glass"), (17, 1, n("F5"), "glass"),
-        (18, 0.5, n("E5"), "glass"), (18.5, 0.5, n("D5"), "glass"), (19, 1, n("C5"), "glass"),
-        (20, 1, n("D5"), "glass"), (21, 1, n("F5"), "glass"), (22, 1, n("A5"), "glass"), (23, 1, n("G5"), "glass"),
-        (24, 1, n("F5"), "glass"), (25, 1, n("E5"), "glass"), (26, 1, n("D5"), "glass"), (27, 1, n("C5"), "glass"),
-        (28, 2, n("D5"), "glass"), (30, 2, n("A4"), "glass"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.4, instrument="glass", pan=0.5)
-    place_perc(bus, 0, beat, bars, "minimal")
-    schroeder_reverb(bus, 0.24)
-    stereo_widen(bus, 12)
-    bus.normalize(0.88)
-    bus.soft_clip()
-    return bus
-
-
-def _neon() -> Bus:
-    """舞台霓虹（默认）：合成器脉冲 · 粉紫夜航（提至 ~120）。"""
-    bpm = 120
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 1.8)
-    prog = [(n("A2"), "min"), (n("F2"), "maj"), (n("C3"), "maj"), (n("G2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.24)
-        place_bass(bus, t0, beat, root, "1-1-5-1", amp=0.44)
-    mel = [
-        (0, 0.5, n("A4"), "bell"), (0.5, 0.5, n("C5"), "bell"), (1, 1, n("E5"), "bell"),
-        (2, 0.5, n("D5"), "bell"), (2.5, 0.5, n("C5"), "bell"), (3, 1, n("B4"), "bell"),
-        (4, 1, n("A4"), "pluck"), (5, 0.5, n("C5"), "pluck"), (5.5, 0.5, n("E5"), "pluck"), (6, 2, n("G5"), "bell"),
-        (8, 0.5, n("A4"), "bell"), (8.5, 0.5, n("C5"), "bell"), (9, 1, n("E5"), "bell"),
-        (10, 0.5, n("G5"), "bell"), (10.5, 0.5, n("E5"), "bell"), (11, 1, n("D5"), "bell"),
-        (12, 1, n("C5"), "bell"), (13, 0.5, n("E5"), "bell"), (13.5, 0.5, n("G5"), "bell"), (14, 2, n("A5"), "bell"),
-        (16, 0.5, n("G5"), "bell"), (16.5, 0.5, n("E5"), "bell"), (17, 1, n("C5"), "bell"),
-        (18, 0.5, n("A4"), "bell"), (18.5, 0.5, n("C5"), "bell"), (19, 1, n("E5"), "bell"),
-        (20, 1, n("A5"), "bell"), (21, 0.5, n("G5"), "bell"), (21.5, 0.5, n("E5"), "bell"), (22, 2, n("C5"), "bell"),
-        (24, 0.5, n("D5"), "pluck"), (24.5, 0.5, n("C5"), "pluck"), (25, 1, n("B4"), "pluck"),
-        (26, 0.5, n("A4"), "pluck"), (26.5, 0.5, n("C5"), "pluck"), (27, 1, n("E5"), "pluck"),
-        (28, 1, n("A4"), "bell"), (29, 1, n("C5"), "bell"), (30, 2, n("E5"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.42, pan=0.5)
-    place_perc(bus, 0, beat, bars, "drive")
-    schroeder_reverb(bus, 0.18)
-    stereo_widen(bus, 10)
-    bus.normalize(0.9)
-    bus.soft_clip()
-    return bus
-
-
-def _cream() -> Bus:
-    """温柔奶油（默认）：轻快小品 · 不催眠（提至 ~100）。"""
-    bpm = 100
-    beat = 60.0 / bpm
-    bars = 8
-    bus = Bus(bars * 4 * beat + 2.0)
-    prog = [(n("C3"), "maj"), (n("A2"), "min"), (n("F2"), "maj"), (n("G2"), "maj")]
-    for b in range(bars):
-        t0 = b * 4 * beat
-        root, q = prog[b % 4]
-        place_pad(bus, t0, beat, root, q, bars=1, amp=0.22)
-        place_bass(bus, t0, beat, root, "1-1-5-1", amp=0.36)
-    mel = [
-        (0, 1, n("E5"), "bell"), (1, 1, n("G5"), "bell"), (2, 1, n("C6"), "bell"), (3, 1, n("G5"), "bell"),
-        (4, 1, n("A5"), "bell"), (5, 1, n("G5"), "bell"), (6, 1, n("E5"), "bell"), (7, 1, n("D5"), "bell"),
-        (8, 1, n("C5"), "bell"), (9, 1, n("E5"), "bell"), (10, 1, n("G5"), "bell"), (11, 1, n("A5"), "bell"),
-        (12, 1, n("G5"), "bell"), (13, 1, n("E5"), "bell"), (14, 2, n("C5"), "bell"),
-        (16, 1, n("E5"), "bell"), (17, 1, n("G5"), "bell"), (18, 1, n("A5"), "bell"), (19, 1, n("C6"), "bell"),
-        (20, 1, n("B5"), "bell"), (21, 1, n("A5"), "bell"), (22, 1, n("G5"), "bell"), (23, 1, n("E5"), "bell"),
-        (24, 1, n("D5"), "bell"), (25, 1, n("E5"), "bell"), (26, 1, n("G5"), "bell"), (27, 1, n("E5"), "bell"),
-        (28, 2, n("C5"), "bell"), (30, 2, n("C5"), "bell"),
-    ]
-    place_melody(bus, 0, beat, mel, amp=0.38, pan=0.5)
-    place_perc(bus, 0, beat, bars, "soft")
-    schroeder_reverb(bus, 0.18)
-    stereo_widen(bus, 10)
-    bus.normalize(0.88)
-    bus.soft_clip()
-    return bus
-
-
-# ───────────────────────── SFX ─────────────────────────
+    if track_id not in ELECTRO:
+        raise KeyError(track_id)
+    return build_electro(track_id)
 
 
 def build_sfx(sfx_id: str) -> list[float]:

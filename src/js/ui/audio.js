@@ -51,6 +51,13 @@ function persist(){
   try{ saveGame(); }catch(e){ /* 音量不必阻塞 */ }
 }
 
+/* 滑杆拖动时防抖落盘，避免每次 input 都写 localStorage 卡顿 */
+let persistTimer = null;
+function persistDebounced(){
+  if(persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => { persistTimer = null; persist(); }, 250);
+}
+
 function pickSource(src){
   /* 优先 ogg；若浏览器不支持再靠 audio 元素 error 回退 mp3 —— 简化：同时建 source 链 */
   return src;
@@ -196,14 +203,14 @@ export function setBgmEnabled(on){
 
 export function setBgmVolume(v){
   audio.bgmVol = Math.max(0, Math.min(1, v));
-  persist();
+  persistDebounced();
   applyBgmVolume();
   refreshDock();
 }
 
 export function setSfxVolume(v){
   audio.sfxVol = Math.max(0, Math.min(1, v));
-  persist();
+  persistDebounced();
   refreshDock();
 }
 
@@ -288,15 +295,17 @@ export function initAudioDock(){
     document.body.appendChild(dock);
   }
   dock.innerHTML = `
-    <button type="button" class="ad-toggle" id="adToggle" aria-pressed="true" title="音乐开关">🎵</button>
+    <button type="button" class="ad-toggle" id="adToggle" aria-pressed="true" aria-expanded="false" title="音乐开关">🎵</button>
     <div class="ad-panel" id="adPanel" hidden>
-      <label class="ad-row"><span>BGM</span>
-        <input type="range" id="adBgm" min="0" max="100" value="70" aria-label="背景音乐音量">
+      <label class="ad-row" for="adBgm"><span>BGM</span>
+        <input type="range" id="adBgm" min="0" max="100" step="1" value="70" aria-label="背景音乐音量">
+        <span class="ad-val" id="adBgmVal">70</span>
       </label>
-      <label class="ad-row"><span>SFX</span>
-        <input type="range" id="adSfx" min="0" max="100" value="80" aria-label="音效音量">
+      <label class="ad-row" for="adSfx"><span>SFX</span>
+        <input type="range" id="adSfx" min="0" max="100" step="1" value="80" aria-label="音效音量">
+        <span class="ad-val" id="adSfxVal">80</span>
       </label>
-      <label class="ad-row ad-check"><span>节能</span>
+      <label class="ad-row ad-check" for="adEnergy"><span>节能</span>
         <input type="checkbox" id="adEnergy" aria-label="节能模式（降低背景动画）">
       </label>
       <div class="ad-now" id="adNow"></div>
@@ -309,6 +318,8 @@ export function initAudioDock(){
   const sfx = dock.querySelector('#adSfx');
   const energy = dock.querySelector('#adEnergy');
   const now = dock.querySelector('#adNow');
+  const bgmVal = dock.querySelector('#adBgmVal');
+  const sfxVal = dock.querySelector('#adSfxVal');
 
   toggle.onclick = () => {
     unlockAudio();
@@ -317,8 +328,29 @@ export function initAudioDock(){
     else { panel.setAttribute('hidden', ''); toggle.setAttribute('aria-expanded', 'false'); }
     refreshDock();
   };
-  bgm.oninput = () => { unlockAudio(); setBgmVolume(+bgm.value / 100); };
-  sfx.oninput = () => { unlockAudio(); setSfxVolume(+sfx.value / 100); };
+
+  function bindRange(el, valEl, apply){
+    if(!el) return;
+    const sync = () => {
+      const v = Math.max(0, Math.min(100, Number(el.value) || 0));
+      if(valEl) valEl.textContent = String(v);
+      apply(v / 100);
+    };
+    /* input 覆盖拖动/键盘；pointerdown 先解锁音频 */
+    el.addEventListener('pointerdown', () => { unlockAudio(); }, { passive:true });
+    el.addEventListener('input', sync, { passive:true });
+    el.addEventListener('change', sync, { passive:true });
+    el.addEventListener('keydown', (e) => {
+      if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key)){
+        unlockAudio();
+        /* 让原生先改 value，再同步 */
+        setTimeout(sync, 0);
+      }
+    });
+  }
+  bindRange(bgm, bgmVal, setBgmVolume);
+  bindRange(sfx, sfxVal, setSfxVolume);
+
   if(energy){
     energy.checked = !!(mut.saveData?.settings?.energySaver);
     energy.onchange = () => setEnergySaver(energy.checked);
@@ -360,13 +392,20 @@ export function refreshDock(){
   const sfx = document.getElementById('adSfx');
   const energy = document.getElementById('adEnergy');
   const now = document.getElementById('adNow');
+  const bgmVal = document.getElementById('adBgmVal');
+  const sfxVal = document.getElementById('adSfxVal');
+  const bgmN = Math.round(audio.bgmVol * 100);
+  const sfxN = Math.round(audio.sfxVol * 100);
   if(toggle){
     toggle.textContent = audio.enabled ? '🎵' : '🔇';
     toggle.setAttribute('aria-pressed', String(audio.enabled));
     toggle.title = audio.enabled ? '音频开（右键静音）' : '音频关';
   }
-  if(bgm) bgm.value = String(Math.round(audio.bgmVol * 100));
-  if(sfx) sfx.value = String(Math.round(audio.sfxVol * 100));
+  /* 只在用户未拖动时回写，避免和 input 事件打架 */
+  if(bgm && document.activeElement !== bgm) bgm.value = String(bgmN);
+  if(sfx && document.activeElement !== sfx) sfx.value = String(sfxN);
+  if(bgmVal) bgmVal.textContent = String(bgmN);
+  if(sfxVal) sfxVal.textContent = String(sfxN);
   if(energy) energy.checked = !!(mut.saveData?.settings?.energySaver);
   if(now){
     const t = BGM_TRACKS[audio.currentSkin];
