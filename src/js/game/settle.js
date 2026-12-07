@@ -11,6 +11,9 @@ import { TRAIT_BY_ID } from '../data/members.js';
 import { ACCIDENTS, CRIT_POPUPS, CRIT_TEXTS, DAILY } from '../data/progress.js';
 import { albumTailIncome } from './asset.js';
 import { openChoiceEvent } from './event.js';
+import { bondListHtml, memberBondMult, bumpBonds } from './bonds.js';
+import { journalHtml, adviceList, journalPush } from './journal.js';
+import { closeSeason, careerSummaryHtml, logSeasonClose } from './career.js';
 import { actCostNow, addBuff, applyAction, finalizeDay, grantStatus, refreshStats, renderAll, renderHeader, renderMembers, renderPredict, rollStatus, weekCountSlot, weekProgress } from './play.js';
 import { awardGems, isDefaultDiff, recordSettle, renderSaveBox, saveGame } from '../persist/save.js';
 import { addLog, animateNum, burstConfetti, curtainProgress, downloadPNG, drawRadar, floatText, hideCurtain, hideExecToast, prepareCapture, renderPanelCanvas, showCritPopup, showRuin, toast } from '../ui/fx.js';
@@ -26,9 +29,11 @@ export function settleWeek(){
     /* v1.3.0：周目标不再修正最终总分（原 state.player +4 / -3 机制移除） */
     addBuff('income', 1.2, 2, '演出赚钱×1.2', '🏅 周目标达成', false);
     addLog(`🏅 周目标达成！「${p.goal.label}」${p.cur}/${p.target} → 2 天内演出赚钱×1.2`,'good');
+    journalPush({ kind:'week-win', icon:'🏅', text:`周目标达成「${p.goal.label}」${p.cur}/${p.target}`, delta:1, ok:true });
   } else {
     actives().forEach(m=>m.mood = clamp(m.mood - 5));
     addLog(`📉 周目标未达成：「${p.goal.label}」仅 ${p.cur}/${p.target} → 全员心情 -5`,'bad');
+    journalPush({ kind:'week-miss', icon:'📉', text:`周目标未达成「${p.goal.label}」${p.cur}/${p.target}`, delta:-5, ok:false });
   }
   return p.done;
 }
@@ -51,7 +56,11 @@ export function settleMemberSlot(m, act, n, opts){
   const traitDrain = act.type==='group' ? traitOf(m,'drain') : 1;
   const drainMult = drainMultOf(act, count) * (act.type==='group' ? syn.drainPenalty : 1) * traitDrain;
   const focus = syn.focusBonus;
-  const incM = state.difficulty!=='标准' ? state.diff.incomeMult : 1;
+  /* v1.16.0：同档共演羁绊（最多 +8% 收益类） */
+  const mi = (typeof opts.mi === 'number') ? opts.mi : MEMBERS.indexOf(m);
+  const coIdxs = opts.coIdxs || (mi >= 0 ? [mi] : []);
+  const bondM = coIdxs.length > 1 ? memberBondMult(mi, coIdxs) : 1;
+  const incM = (state.difficulty!=='标准' ? state.diff.incomeMult : 1) * bondM;
   const exp = (stable && act.risky) ? 1.075 : 1;        // 预估：巡演按 25%×1.5+25%×0.8+50%×1 的期望
   const exhausted = !isRest && m.stamina<=0;
   let income=0, fansGain=0, msg='', cls='normal', stamRec=0, moodRec=0, skillRec=0;
@@ -153,15 +162,21 @@ export function settleSlot(slot, si, add, counts){
   state.coins -= cost;
   weekCountSlot(act);   // v1.2.0：统计本周演出/休息场次（供周目标计分）
   if(act.type==='personal') state.album.progress = Math.min(ALBUM_NEED, state.album.progress + n);   // v1.2.0：训练累计专辑进度
+  if(act.content){
+    state.track.content = (state.track.content || 0) + 1;
+    journalPush({ kind:'content', icon:act.emoji, text:`接下内容档期「${act.name}」`, delta:act.money, ok:true });
+  }
   add(()=>addLog(`${act.emoji} 档期${si+1} · ${act.name}（${n}人参演 · 支出 ${fmtM(cost)}）`,'normal'),360);
 
   slot.members.forEach(mi=>{
     const m = MEMBERS[mi];
     counts[mi]++;
     /* v1.1.2：数值结算统一走 settleMemberSlot（与预估面板共用同一套公式），这里只负责副作用排队
-       v1.2.0：传入当天档期连携（赶场体力惩罚 / 专注训练休息加成） */
+       v1.2.0：传入当天档期连携（赶场体力惩罚 / 专注训练休息加成）
+       v1.16.0：传入同档名单做羁绊加成，并累积羁绊点 */
     const syn = synergyOf(mi);
-    const r = settleMemberSlot(m, act, n, {count: counts[mi], synergy: syn});
+    if(slot.members.length > 1 && act.type !== 'rest') bumpBonds(slot.members, act.type === 'group' ? 2 : 1);
+    const r = settleMemberSlot(m, act, n, {count: counts[mi], synergy: syn, mi, coIdxs: slot.members.slice()});
     state.coins += r.income;
     if(r.statusPair>=0){ const st = rollStatus(r.statusPair); if(st) grantStatus(st); }   // 一体两面状态（原内联于各分支）
     if(r.critKind){ const p = CRIT_POPUPS[r.critKind]; if(p) add(()=>showCritPopup(p[0],p[1],p[2]),250); }
@@ -418,6 +433,19 @@ export function showSettle(){
   const { rows, total, rank, totalFans, net, avgFame, dur, bonus } = r;
   const dims = {fameS:rows[0][1], skillS:rows[1][1], stateS:rows[2][1], fanS:rows[3][1], wealthS:rows[4][1]};
   const newly = recordSettle(total, dims, dur) || [];
+  /* v1.16.0：生涯收官 + 复盘数据 */
+  try{ closeSeason(total); logSeasonClose(total); }catch(e){}
+  const hist = (mut.saveData.history || []).filter(h => typeof h.score === 'number');
+  const histBest = hist.reduce((b, h) => Math.max(b, h.score), 0);
+  const histAvg = hist.length ? hist.reduce((s, h) => s + h.score, 0) / hist.length : null;
+  const advice = adviceList();
+  const adviceHtml = advice.map(a =>
+    `<div class="adv-row tone-${a.tone || 'info'}"><span class="adv-ico">${a.icon}</span><span>${a.text}</span></div>`
+  ).join('');
+  const cmpHtml = histBest
+    ? `<div class="cmp-row"><span>历史最佳</span><b>${histBest.toFixed(1)}</b><i>${total >= histBest ? '新纪录 🎉' : `差 ${(histBest - total).toFixed(1)}`}</i></div>
+       <div class="cmp-row"><span>历史均分</span><b>${histAvg != null ? histAvg.toFixed(1) : '—'}</b><i>共 ${hist.length} 局</i></div>`
+    : `<div class="cmp-row"><span>首局完成</span><b>${total.toFixed(1)}</b><i>已写入历史</i></div>`;
   const achLine = newly.length
     ? `<div class="ach-line">🏅 新解锁：${newly.map(a=>`<span class="ach-chip">${a.icon} ${a.name}</span>`).join('')}</div>`
     : '';
@@ -467,6 +495,7 @@ export function showSettle(){
           评分构成：<b>名气 30</b> + <b>实力 20</b> + <b>状态 10</b> + <b>粉丝 20</b> + <b>财富 20</b> = 100 分，
           再叠加经纪人评分修正。<br>60 分及格 · 75 分金牌 · 90 分传奇。
         </div>
+        <div class="settle-cmp">${cmpHtml}</div>
       </section>
       <section class="panel">
         <div class="p-head"><span class="p-idx">02</span><span class="p-title">成员终局档案</span><span class="p-meta">${actives().length} 人</span></div>
@@ -485,6 +514,22 @@ export function showSettle(){
             </div>`).join('')}
         </div>
       </section>
+      <section class="panel settle-wide">
+        <div class="p-head"><span class="p-idx">03</span><span class="p-title">决策复盘</span><span class="p-meta">关键路径</span></div>
+        ${journalHtml(20)}
+      </section>
+      <section class="panel settle-wide">
+        <div class="p-head"><span class="p-idx">04</span><span class="p-title">改进建议</span></div>
+        <div class="adv-list">${adviceHtml}</div>
+      </section>
+      <section class="panel settle-wide">
+        <div class="p-head"><span class="p-idx">05</span><span class="p-title">羁绊一览</span></div>
+        ${bondListHtml()}
+      </section>
+      <section class="panel settle-wide">
+        <div class="p-head"><span class="p-idx">06</span><span class="p-title">生涯档案</span></div>
+        ${careerSummaryHtml()}
+      </section>
     </div>
 
     <div class="settle-actions">
@@ -492,7 +537,7 @@ export function showSettle(){
       <button class="btn" id="stSave">📸 保存我的战绩</button>
       <button class="btn primary" id="stAgain">🔄 再运营一季</button>
     </div>
-    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.15.0</div>`;
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.16.0</div>`;
 
   $('game').style.display = 'none';
   $('home').style.display = 'none';

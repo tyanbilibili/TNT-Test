@@ -10,8 +10,10 @@ import {
   EXPOSURE_LIST, STANCE_LIST, STYLE_STANCE_HINT,
 } from '../data/battle.js';
 import { traitHas } from '../data/members.js';
-import { addBuff, renderAll } from './play.js';
+import { addBuff, renderAll, journalPush } from './play.js';
 import { addLog, burstConfetti, toast } from '../ui/fx.js';
+import { battleAudio } from '../ui/audio.js';
+import { saveGame } from '../persist/save.js';
 
 /* ══════════════════════════════════════════════════════════════
    ① 手牌点数 / 技能 / 指令可用性
@@ -63,8 +65,10 @@ export function stanceAvailable(bt, stanceId){
 
 export function battleOppCards(weekIdx, difficulty, team){
   const diffMod = difficulty === '困难' ? 1 : (difficulty === '随心所欲' ? -1 : 0);
-  /* v1.15.0：沿用平滑成长基准；操作权重上升后，对手不再靠骰子翻盘 */
-  const base = 6.2 + weekIdx * 0.25 + diffMod;
+  /* v1.15.0：沿用平滑成长基准；v1.16.0 对手「赛季形态」——连胜队伍更稳、连败队伍更凶 */
+  const rank = mut.saveData?.battleRank || { streak: 0 };
+  const form = rank.streak >= 2 ? 0.45 : rank.streak <= -2 ? -0.2 : 0;
+  const base = 6.2 + weekIdx * 0.25 + diffMod + form;
   const spread = { balanced:0.5, rush:2, comeback:1.5, steady:0.5, wild:3 }[team.style] || 1;
   const cards = [];
   for(let i = 0; i < 3; i++){
@@ -72,6 +76,8 @@ export function battleOppCards(weekIdx, difficulty, team){
     if(team.style === 'comeback') p += (i === 2 ? 2.5 : -0.8);
     if(team.style === 'steady') p = Math.min(p, base + 0.4);
     if(team.style === 'rush' && i === 0) p += 1.2;
+    /* 赛季后期微强化：第 4 周起 +0.3 */
+    if(weekIdx >= 3) p += 0.3;
     cards.push(Math.max(1, Math.round(p)));
   }
   return cards;
@@ -555,6 +561,7 @@ export function openBattle(){
     const el = $('battle');
     if(!el){ resolve(false); return; }
     el.classList.add('show');
+    battleAudio.open();
     renderBattle();
   });
 }
@@ -564,6 +571,7 @@ export function closeBattleShell(){
   if(el) el.classList.remove('show');
   const wrap = $('battleWrap');
   if(wrap) wrap.innerHTML = '';
+  battleAudio.close();
 }
 
 function pips(n, max){
@@ -801,6 +809,7 @@ export function renderBattle(){
       const i = +btn.dataset.card;
       if(bt.hand[i].used) return;
       bt.picked = i;
+      battleAudio.pickCard();
       renderBattle();
     };
   });
@@ -815,12 +824,14 @@ export function renderBattle(){
       if(id === 'scout'){
         if(battleUseExposure(bt, 'scout')){
           bt.pickedStance = null;   /* 识破后必须另选作战指令 */
+          battleAudio.scout();
           toast('🔍 读破站位：对手意图已揭开');
           renderBattle();
         }
         return;
       }
       bt.pickedStance = id;
+      battleAudio.pickStance(id);
       renderBattle();
     };
   });
@@ -871,6 +882,7 @@ export async function playRound(){
   const res = battleResolveRound(pickIdx, stanceId);
   if(!res){ bt.phase = 'pick'; renderBattle(); return; }
 
+  battleAudio.round(stanceId, res.winner, res.adv);
   if(res.exposureUsed.scout) toast('🔍 读破成功：按情报反制');
   if(res.exposureUsed.adjust) toast('🎲 改判拉满：微随机 = 2');
   if(res.winner === 'me' && res.adv >= 3){
@@ -909,6 +921,15 @@ export function showBattleResult(){
   const won = !!bt.won;
   const reward = battleApplyReward(won);
   const weekNo = bt.weekIdx + 1;
+  battleAudio.over(won);
+  try{
+    journalPush({
+      kind:'battle', icon: won ? '⚔️' : '🛡️',
+      text: `${won ? '周榜胜' : '周榜负'} vs「${bt.team.name}」${bt.myWins}:${bt.oppWins}`,
+      delta: won ? reward.money : -reward.money,
+      ok: won,
+    });
+  }catch(e){}
 
   const chips = won
     ? `<span class="bt-reward-chip up" style="animation-delay:.05s">💰 资金 +${fmtM(reward.money)}</span>
@@ -973,23 +994,33 @@ export function finishBattle(won){
   if(resolve) resolve(won);
 }
 
-/* ⑧ 胜负奖励（量级与 v1.5.0 一致，不主导总评） */
+/* ⑧ 胜负奖励（量级与 v1.5.0 一致，不主导总评）+ v1.16.0 赛季积分 */
 export function battleApplyReward(won){
   const bt = state.battle;
+  const rank = mut.saveData.battleRank || (mut.saveData.battleRank = {wins:0, losses:0, points:0, bestStreak:0, streak:0});
   if(won){
     const money = Math.round(15000 * (1 + bt.weekIdx * 0.15));
     state.coins += money;
     addBuff('fans', 1.3, 3, '涨粉×1.3', '🏆 周榜夺冠', false);
     actives().forEach(m => { m.fame = clamp(m.fame + 2); });
     state.player = clamp(state.player + 2, 0, 100);
-    addLog(`🏆 周榜对战胜利！击败「${bt.team.name}」${bt.myWins}:${bt.oppWins} → 资金 +${fmtM(money)}、全员名气 +2、涨粉×1.3（3 天）、经纪人评分 +2`, 'good');
+    rank.wins++;
+    rank.points += 3;
+    rank.streak = Math.max(0, rank.streak) + 1;
+    rank.bestStreak = Math.max(rank.bestStreak || 0, rank.streak);
+    addLog(`🏆 周榜对战胜利！击败「${bt.team.name}」${bt.myWins}:${bt.oppWins} → 资金 +${fmtM(money)}、全员名气 +2、涨粉×1.3（3 天）、经纪人评分 +2 · 赛季积分 +3（当前 ${rank.points}）`, 'good');
+    try{ saveGame(); }catch(e){}
     return { won: true, money };
   } else {
     const money = Math.min(8000, Math.round(state.coins * 0.2));
     state.coins -= money;
     actives().forEach(m => { m.mood = clamp(m.mood - 3); });
     state.player = clamp(state.player - 1, 0, 100);
-    addLog(`📉 周榜对战落败… 不敌「${bt.team.name}」${bt.myWins}:${bt.oppWins} → 资金 -${fmtM(money)}、全员心情 -3、经纪人评分 -1`, 'bad');
+    rank.losses++;
+    rank.points = Math.max(0, rank.points - 1);
+    rank.streak = Math.min(0, rank.streak) - 1;
+    addLog(`📉 周榜对战落败… 不敌「${bt.team.name}」${bt.myWins}:${bt.oppWins} → 资金 -${fmtM(money)}、全员心情 -3、经纪人评分 -1 · 赛季积分 -1（当前 ${rank.points}）`, 'bad');
+    try{ saveGame(); }catch(e){}
     return { won: false, money };
   }
 }

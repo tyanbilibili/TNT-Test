@@ -1,0 +1,396 @@
+/* ui/audio.js
+   音频管理器：皮肤主题 BGM + 系统/对战 SFX
+   —— 自动播放策略：首次用户手势后解锁
+   —— 切肤：交叉淡入淡出到对应曲目
+   —— 对战：BGM 闪避（duck），按指令/胜负播 SFX
+   —— 音量与开关写入 saveData.audio（局外持久化）
+
+   契约：
+   - 不改共享 DOM 结构；音量控件由本模块注入 #audioDock
+   - 粒子/皮肤系统零耦合；仅通过 onSkinApplied 与战斗调用点接入
+*/
+import { mut } from '../core/store.js';
+import { saveGame } from '../persist/save.js';
+import { bgmSources, sfxSources, BGM_TRACKS, STANCE_SFX } from '../data/audio.js';
+
+/* ── 状态 ── */
+const audio = {
+  unlocked: false,
+  enabled: true,       // 总开关
+  bgmVol: 0.7,         // 0..1
+  sfxVol: 0.8,
+  ducked: false,
+  currentSkin: null,
+  bgmA: null,          // 当前 BGM 元素
+  bgmB: null,          // 交叉淡出用
+  fadeTimer: null,
+  sfxCache: new Map(),
+  pendingUnlock: null,
+};
+
+function ensureSaveAudio(){
+  if(!mut.saveData) return;
+  if(!mut.saveData.audio) mut.saveData.audio = {};
+  const a = mut.saveData.audio;
+  if(typeof a.enabled !== 'boolean') a.enabled = true;
+  if(typeof a.bgmVol !== 'number') a.bgmVol = 0.7;
+  if(typeof a.sfxVol !== 'number') a.sfxVol = 0.8;
+  audio.enabled = a.enabled;
+  audio.bgmVol = a.bgmVol;
+  audio.sfxVol = a.sfxVol;
+}
+
+function persist(){
+  ensureSaveAudio();
+  if(!mut.saveData) return;
+  mut.saveData.audio = {
+    enabled: audio.enabled,
+    bgmVol: audio.bgmVol,
+    sfxVol: audio.sfxVol,
+  };
+  try{ saveGame(); }catch(e){ /* 音量不必阻塞 */ }
+}
+
+function pickSource(src){
+  /* 优先 ogg；若浏览器不支持再靠 audio 元素 error 回退 mp3 —— 简化：同时建 source 链 */
+  return src;
+}
+
+function makeAudio(srcObj, { loop = false, volume = 1 } = {}){
+  const el = new Audio();
+  el.loop = loop;
+  el.preload = 'auto';
+  el.crossOrigin = 'anonymous';
+  /* ogg 为主，mp3 兜底 */
+  if(srcObj.ogg){
+    const s1 = document.createElement('source');
+    s1.src = srcObj.ogg; s1.type = 'audio/ogg';
+    el.appendChild(s1);
+  }
+  if(srcObj.mp3){
+    const s2 = document.createElement('source');
+    s2.src = srcObj.mp3; s2.type = 'audio/mpeg';
+    el.appendChild(s2);
+  }
+  if(srcObj.ogg || srcObj.mp3){
+    /* source 子元素需要挂在 audio 上；部分浏览器对 file 组合需直接 src */
+    el.src = srcObj.ogg || srcObj.mp3;
+  }
+  el.volume = volume;
+  return el;
+}
+
+function effectiveBgmVolume(){
+  const base = audio.bgmVol * (BGM_TRACKS[audio.currentSkin]?.vol ?? 0.55);
+  return audio.ducked ? base * 0.28 : base;
+}
+
+function applyBgmVolume(){
+  if(audio.bgmA) audio.bgmA.volume = Math.min(1, effectiveBgmVolume());
+  if(audio.bgmB) audio.bgmB.volume = Math.min(1, effectiveBgmVolume() * 0.5);
+}
+
+/* ── 解锁（自动播放策略） ── */
+export function unlockAudio(){
+  if(audio.unlocked) return true;
+  audio.unlocked = true;
+  /* 用静音短播触发手势后播放权限 */
+  try{
+    const g = new Audio();
+    g.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+    g.volume = 0;
+    const p = g.play();
+    if(p && p.catch) p.catch(()=>{});
+  }catch(e){}
+  if(audio.pendingUnlock){
+    const fn = audio.pendingUnlock;
+    audio.pendingUnlock = null;
+    fn();
+  } else if(audio.currentSkin){
+    playBgm(audio.currentSkin, { immediate:true });
+  }
+  return true;
+}
+
+function whenUnlocked(fn){
+  if(audio.unlocked){ fn(); return; }
+  audio.pendingUnlock = fn;
+}
+
+/* ── BGM ── */
+export function playBgm(skinId, { immediate = false, fadeMs = 700 } = {}){
+  const id = BGM_TRACKS[skinId] ? skinId : 'neon';
+  if(!audio.enabled){
+    stopBgm();
+    audio.currentSkin = id;
+    return;
+  }
+  if(audio.currentSkin === id && audio.bgmA && !audio.bgmA.paused && !immediate){
+    applyBgmVolume();
+    return;
+  }
+  whenUnlocked(() => {
+    const src = bgmSources(id);
+    const next = makeAudio(src, { loop:true, volume: immediate ? effectiveBgmVolume() : 0 });
+    const prev = audio.bgmA;
+    audio.currentSkin = id;
+
+    const startNext = () => {
+      next.play().then(() => {
+        if(audio.fadeTimer) clearInterval(audio.fadeTimer);
+        if(prev && !immediate){
+          /* 交叉淡出 */
+          const t0 = performance.now();
+          const from = prev.volume;
+          audio.fadeTimer = setInterval(() => {
+            const k = Math.min(1, (performance.now() - t0) / fadeMs);
+            try{
+              prev.volume = from * (1 - k);
+              next.volume = effectiveBgmVolume() * k;
+            }catch(e){}
+            if(k >= 1){
+              clearInterval(audio.fadeTimer);
+              audio.fadeTimer = null;
+              try{ prev.pause(); prev.src = ''; }catch(e){}
+            }
+          }, 30);
+          audio.bgmB = prev;
+        } else if(prev && prev !== next){
+          try{ prev.pause(); prev.src = ''; }catch(e){}
+        }
+        audio.bgmA = next;
+        applyBgmVolume();
+      }).catch(() => {
+        /* 手势未解锁等：挂起 */
+        audio.unlocked = false;
+        audio.pendingUnlock = () => playBgm(id, { immediate:true });
+      });
+    };
+
+    next.addEventListener('canplaythrough', startNext, { once:true });
+    /* 兜底：部分浏览器 canplaythrough 不触发 */
+    setTimeout(() => {
+      if(audio.bgmA !== next && next.readyState >= 2) startNext();
+    }, 400);
+    try{ next.load(); }catch(e){}
+  });
+}
+
+export function stopBgm(){
+  if(audio.fadeTimer){ clearInterval(audio.fadeTimer); audio.fadeTimer = null; }
+  [audio.bgmA, audio.bgmB].forEach(el => {
+    if(!el) return;
+    try{ el.pause(); el.src = ''; }catch(e){}
+  });
+  audio.bgmA = null;
+  audio.bgmB = null;
+}
+
+export function setBgmEnabled(on){
+  audio.enabled = !!on;
+  persist();
+  if(!on) stopBgm();
+  else if(audio.currentSkin) playBgm(audio.currentSkin, { immediate:true });
+  refreshDock();
+}
+
+export function setBgmVolume(v){
+  audio.bgmVol = Math.max(0, Math.min(1, v));
+  persist();
+  applyBgmVolume();
+  refreshDock();
+}
+
+export function setSfxVolume(v){
+  audio.sfxVol = Math.max(0, Math.min(1, v));
+  persist();
+  refreshDock();
+}
+
+export function getAudioState(){
+  return {
+    enabled: audio.enabled,
+    bgmVol: audio.bgmVol,
+    sfxVol: audio.sfxVol,
+    unlocked: audio.unlocked,
+    skin: audio.currentSkin,
+  };
+}
+
+/* ── SFX ── */
+export function playSfx(clipId, { volumeScale = 1 } = {}){
+  if(!audio.enabled || !audio.unlocked) return;
+  if(audio.sfxVol <= 0) return;
+  try{
+    const src = sfxSources(clipId);
+    const key = clipId;
+    let pool = audio.sfxCache.get(key);
+    if(!pool){
+      pool = [];
+      audio.sfxCache.set(key, pool);
+    }
+    /* 简单池：最多同时 3 个同名片段 */
+    let el = pool.find(a => a.paused || a.ended);
+    if(!el || pool.length >= 3){
+      if(pool.length >= 3){
+        el = pool.shift();
+        try{ el.pause(); }catch(e){}
+      } else {
+        el = makeAudio(src, { loop:false });
+        pool.push(el);
+      }
+    }
+    /* 换源（池复用时） */
+    const want = src.ogg || src.mp3;
+    if(el.src !== want && !el.querySelector('source')){
+      el.src = want;
+    } else if(el.getAttribute('src') !== want){
+      el.setAttribute('src', want);
+    }
+    el.volume = Math.min(1, audio.sfxVol * volumeScale);
+    el.currentTime = 0;
+    el.play().catch(()=>{});
+  }catch(e){}
+}
+
+export function playStanceSfx(stanceId){
+  const clip = STANCE_SFX[stanceId] || 'battle_select';
+  playSfx(clip);
+}
+
+/* ── 对战闪避 ── */
+export function duckBgm(on){
+  if(audio.ducked === !!on) return;
+  audio.ducked = !!on;
+  applyBgmVolume();
+}
+
+/* ── 皮肤钩子 ── */
+export function onSkinForAudio(skinId){
+  audio.currentSkin = skinId;
+  if(!audio.enabled){ stopBgm(); return; }
+  playBgm(skinId);
+}
+
+/* ── 音量浮层 ── */
+let dockBound = false;
+
+export function initAudioDock(){
+  ensureSaveAudio();
+  applyEnergySaver();
+  if(dockBound) { refreshDock(); return; }
+  let dock = document.getElementById('audioDock');
+  if(!dock){
+    dock = document.createElement('div');
+    dock.id = 'audioDock';
+    dock.setAttribute('role', 'group');
+    dock.setAttribute('aria-label', '音频与显示设置');
+    document.body.appendChild(dock);
+  }
+  dock.innerHTML = `
+    <button type="button" class="ad-toggle" id="adToggle" aria-pressed="true" title="音乐开关">🎵</button>
+    <div class="ad-panel" id="adPanel" hidden>
+      <label class="ad-row"><span>BGM</span>
+        <input type="range" id="adBgm" min="0" max="100" value="70" aria-label="背景音乐音量">
+      </label>
+      <label class="ad-row"><span>SFX</span>
+        <input type="range" id="adSfx" min="0" max="100" value="80" aria-label="音效音量">
+      </label>
+      <label class="ad-row ad-check"><span>节能</span>
+        <input type="checkbox" id="adEnergy" aria-label="节能模式（降低背景动画）">
+      </label>
+      <div class="ad-now" id="adNow"></div>
+    </div>`;
+  dockBound = true;
+
+  const toggle = dock.querySelector('#adToggle');
+  const panel = dock.querySelector('#adPanel');
+  const bgm = dock.querySelector('#adBgm');
+  const sfx = dock.querySelector('#adSfx');
+  const energy = dock.querySelector('#adEnergy');
+  const now = dock.querySelector('#adNow');
+
+  toggle.onclick = () => {
+    unlockAudio();
+    const open = panel.hasAttribute('hidden');
+    if(open){ panel.removeAttribute('hidden'); toggle.setAttribute('aria-expanded', 'true'); }
+    else { panel.setAttribute('hidden', ''); toggle.setAttribute('aria-expanded', 'false'); }
+    refreshDock();
+  };
+  bgm.oninput = () => { unlockAudio(); setBgmVolume(+bgm.value / 100); };
+  sfx.oninput = () => { unlockAudio(); setSfxVolume(+sfx.value / 100); };
+  if(energy){
+    energy.checked = !!(mut.saveData?.settings?.energySaver);
+    energy.onchange = () => setEnergySaver(energy.checked);
+  }
+  toggle.oncontextmenu = (e) => {
+    e.preventDefault();
+    setBgmEnabled(!audio.enabled);
+  };
+
+  /* 首次手势解锁 */
+  const unlockOnce = () => {
+    unlockAudio();
+    window.removeEventListener('pointerdown', unlockOnce);
+    window.removeEventListener('keydown', unlockOnce);
+  };
+  window.addEventListener('pointerdown', unlockOnce, { once:false });
+  window.addEventListener('keydown', unlockOnce, { once:false });
+
+  refreshDock();
+}
+
+export function setEnergySaver(on){
+  ensureSaveAudio();
+  if(!mut.saveData.settings) mut.saveData.settings = {};
+  mut.saveData.settings.energySaver = !!on;
+  try{ saveGame(); }catch(e){}
+  applyEnergySaver();
+}
+
+function applyEnergySaver(){
+  const on = !!(mut.saveData?.settings?.energySaver)
+    || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  document.body.classList.toggle('energy-saver', on);
+}
+
+export function refreshDock(){
+  const toggle = document.getElementById('adToggle');
+  const bgm = document.getElementById('adBgm');
+  const sfx = document.getElementById('adSfx');
+  const energy = document.getElementById('adEnergy');
+  const now = document.getElementById('adNow');
+  if(toggle){
+    toggle.textContent = audio.enabled ? '🎵' : '🔇';
+    toggle.setAttribute('aria-pressed', String(audio.enabled));
+    toggle.title = audio.enabled ? '音频开（右键静音）' : '音频关';
+  }
+  if(bgm) bgm.value = String(Math.round(audio.bgmVol * 100));
+  if(sfx) sfx.value = String(Math.round(audio.sfxVol * 100));
+  if(energy) energy.checked = !!(mut.saveData?.settings?.energySaver);
+  if(now){
+    const t = BGM_TRACKS[audio.currentSkin];
+    now.textContent = t ? `♪ ${t.title} — ${t.mood}` : '';
+  }
+}
+
+/* ── 对战便捷封装 ── */
+export const battleAudio = {
+  open(){ duckBgm(true); playSfx('battle_select'); },
+  close(){ duckBgm(false); },
+  pickCard(){ playSfx('battle_select', { volumeScale:0.7 }); },
+  pickStance(id){ playStanceSfx(id); },
+  scout(){ playSfx('battle_scout'); },
+  round(stanceId, winner, adv){
+    playStanceSfx(stanceId);
+    setTimeout(() => {
+      if(winner === 'me') playSfx((adv || 0) >= 3 ? 'battle_momentum' : 'battle_win', { volumeScale:0.85 });
+      else if(winner === 'opp') playSfx('battle_lose', { volumeScale:0.7 });
+      else playSfx('battle_draw', { volumeScale:0.7 });
+    }, 220);
+  },
+  over(won){
+    duckBgm(false);
+    playSfx(won ? 'battle_win' : 'battle_lose');
+  },
+};

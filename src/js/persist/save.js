@@ -39,14 +39,54 @@ export function awardGems(total, days, difficulty){
 }
 
 
-/* 每日登录奖励：+10 💎，每个自然日一次 */
+/* 每日登录奖励：+10 💎，每个自然日一次；并推进连签轨 */
 export function claimDailyGems(){
   const today = new Date().toLocaleDateString('zh-CN');
   if(mut.saveData.lastDaily === today) return 0;
+  /* 连签：昨天登录 +1，否则重置为 1 */
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  const y = d.toLocaleDateString('zh-CN');
+  mut.saveData.streak = (mut.saveData.lastDaily === y) ? ((mut.saveData.streak || 0) + 1) : 1;
   mut.saveData.lastDaily = today;
   mut.saveData.gems = (mut.saveData.gems || 0) + 10;
+  /* 里程碑额外钻石 */
+  const track = [
+    { day:3, gems:15 }, { day:7, gems:40 }, { day:14, gems:70 }, { day:30, gems:150 },
+  ];
+  const claimed = mut.saveData.streakClaimed || (mut.saveData.streakClaimed = []);
+  for(const t of track){
+    if(mut.saveData.streak >= t.day && claimed.indexOf(t.day) < 0){
+      claimed.push(t.day);
+      mut.saveData.gems += t.gems;
+    }
+  }
   saveGame();
   return 10;
+}
+
+/* v1.16.0：领取每日挑战通关奖励（一钻石 + 成绩入档） */
+export function claimChallengeReward(score, code){
+  const { todayKey } = { todayKey: null };
+  const key = (typeof code === 'string' && code.includes('-') && /^D\d{8}-/.test(code))
+    ? `D${code.slice(1, 9)}`
+    : new Date().toISOString().slice(0, 10);
+  /* 用本地日更键 */
+  const dk = localDateKey();
+  if(mut.saveData.challengeDone[dk]) return 0;
+  if(typeof score !== 'number' || score < 0) return 0;
+  mut.saveData.challengeDone[dk] = true;
+  const bonus = 15 + Math.max(0, Math.round((score - 40) * 0.3));
+  mut.saveData.gems = (mut.saveData.gems || 0) + bonus;
+  mut.saveData.challengeClaimed[dk] = score;
+  saveGame();
+  return bonus;
+}
+
+function localDateKey(d = new Date()){
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 
@@ -62,7 +102,16 @@ export function defaultSave(){
            zlPulls:0,               // 旧字段，仅迁移用
            zlPity:0,                // 旧字段，仅迁移用
            lastDaily:'',            // 上次领取每日奖励的日期
-           gags:true };             // 谐音彩蛋开关（对战用，预留）
+           gags:true,               // 谐音彩蛋开关（对战对手库）
+           /* v1.16.0 */
+           audio:{enabled:true, bgmVol:0.7, sfxVol:0.8},
+           battleRank:{wins:0, losses:0, points:0, bestStreak:0, streak:0},
+           challengeDone:{},        // { 'YYYY-MM-DD': true }
+           challengeClaimed:{},     // { 'YYYY-MM-DD': true }
+           streak:0,                // 连续登录天数
+           streakClaimed:[],        // 已领里程碑 day 列表
+           career:null,             // game/career.js 生成
+           settings:{ energySaver:false, reducedFx:false } };
 }
 
 /* v1.1.2：事件图鉴键迁移——旧版以事件标题为键，统一为索引键 'e0'..'eN'（改标题不再丢进度） */
@@ -101,6 +150,18 @@ export function loadGame(){
       }
       d.lastDaily = d.lastDaily || '';
       if(typeof d.gags !== 'boolean') d.gags = true;
+      /* v1.16.0 补齐新字段 */
+      if(!d.audio || typeof d.audio !== 'object') d.audio = {enabled:true, bgmVol:0.7, sfxVol:0.8};
+      if(typeof d.audio.enabled !== 'boolean') d.audio.enabled = true;
+      if(typeof d.audio.bgmVol !== 'number') d.audio.bgmVol = 0.7;
+      if(typeof d.audio.sfxVol !== 'number') d.audio.sfxVol = 0.8;
+      if(!d.battleRank || typeof d.battleRank !== 'object') d.battleRank = {wins:0, losses:0, points:0, bestStreak:0, streak:0};
+      if(!d.challengeDone || typeof d.challengeDone !== 'object') d.challengeDone = {};
+      if(!d.challengeClaimed || typeof d.challengeClaimed !== 'object') d.challengeClaimed = {};
+      if(typeof d.streak !== 'number' || d.streak < 0) d.streak = 0;
+      if(!Array.isArray(d.streakClaimed)) d.streakClaimed = [];
+      if(d.career === undefined) d.career = null;
+      if(!d.settings || typeof d.settings !== 'object') d.settings = {energySaver:false, reducedFx:false};
 
       /* v1.6.2：卡池进度从扁平字段迁到 pools.<poolId>
          老存档的 zlPulls / zlPity 就是竹林幽语的进度，必须继承，否则老玩家的保底清零。 */

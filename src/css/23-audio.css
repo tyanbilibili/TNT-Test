@@ -1,0 +1,113 @@
+/* 23-audio.css — 音频坞（音量/开关浮层）
+   仅新增 #audioDock，不改任何共享布局结构。
+   全程使用局部 id/class，无 [data-skin] 越界风险。 */
+
+#audioDock {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 9200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font-family: inherit;
+  pointer-events: none;
+}
+
+#adToggle,
+#adPanel {
+  pointer-events: auto;
+}
+
+#adToggle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ink, #fff) 18%, transparent);
+  background: color-mix(in srgb, var(--bg, #111) 78%, transparent);
+  color: var(--ink, #f5f5f5);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+#adToggle:hover,
+#adToggle:focus-visible {
+  transform: scale(1.06);
+  outline: 2px solid var(--accent, #7cf);
+  outline-offset: 2px;
+}
+
+#adPanel {
+  width: 200px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--ink, #fff) 14%, transparent);
+  background: color-mix(in srgb, var(--bg, #111) 88%, transparent);
+  color: var(--ink, #f0f0f0);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#adPanel[hidden] {
+  display: none !important;
+}
+
+.ad-row {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+.ad-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent, #6cf);
+}
+
+.ad-now {
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: 0.7;
+  min-height: 1.4em;
+}
+
+.ad-check {
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+}
+
+.ad-check input[type='checkbox'] {
+  justify-self: start;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent, #6cf);
+}
+
+/* 窄屏：贴边不挡主按钮 */
+@media (max-width: 480px) {
+  #audioDock {
+    right: 8px;
+    bottom: 8px;
+  }
+  #adPanel {
+    width: 168px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #adToggle {
+    transition: none;
+  }
+}

@@ -18,6 +18,13 @@ import { backHome, startGame } from '../ui/home.js';
 import { openSkinShop } from '../ui/skin.js';
 import { tutProbe } from '../ui/tutorial.js';
 import { fmtN } from '../core/util.js';
+import { journalPush as _journalPush, journalReset as _journalReset } from './journal.js';
+import { bumpBonds, memberBondMult, resetBonds, seedBondsFlat, dayBondSummary } from './bonds.js';
+
+/* v1.16.0：对外转出日志/羁绊，避免 battle/settle 循环 import journal 直连 */
+export const journalPush = _journalPush;
+export const journalReset = _journalReset;
+function requireBonds(){ return { dayBondSummary }; }
 
 export function resetMembers(){
   MEMBERS.forEach((m,i)=>{
@@ -244,6 +251,12 @@ export function renderMembers(){
         ${traitsHtml(m)}
         ${grpCnt>=2?`<div class="m-syn rush">🏃 演出连排 ${grpCnt} 档 · 消耗 +${fatiguePct}%</div>`:''}
         ${sy.tag?`<div class="m-syn ${sy.tag}">${sy.tag==='rush'?'🏃':'🎯'} ${sy.note}</div>`:''}
+        ${(()=>{ try{
+          const { dayBondSummary } = requireBonds();
+          const bs = dayBondSummary(i);
+          if(!bs) return '';
+          return `<div class="m-syn bond">💞 ${bs.partner.name} · ${bs.tier.label}（${bs.value}）</div>`;
+        }catch(e){ return ''; } })()}
         ${m.mood<30?`<div class="m-syn" style="color:var(--gold)">${m.mood<=0?'心情归零：吸金/吸粉固定 50%':'低谷期：实力/名气表现 ×0.5'}</div>`:''}
       </div>
     </div>`;
@@ -330,7 +343,7 @@ export function renderPredict(){
     s.members.forEach(mi=>{
       counts[mi]++;
       coins -= actCostNow(act);
-      const r = settleMemberSlot(sim[mi], act, s.members.length, {stable:true, count:counts[mi], synergy:synergyOf(mi)});
+      const r = settleMemberSlot(sim[mi], act, s.members.length, {stable:true, count:counts[mi], synergy:synergyOf(mi), mi, coIdxs:s.members.slice()});
       coins += r.income;
     });
   });

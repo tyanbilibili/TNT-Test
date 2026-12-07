@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="./src/css/20-poster.css">
   <link rel="stylesheet" href="./src/css/21-mirror.css">
   <link rel="stylesheet" href="./src/css/22-enamel.css">
+  <link rel="stylesheet" href="./src/css/23-audio.css">
+  <link rel="stylesheet" href="./src/css/24-v116.css">
 </head>
 <body>
 
@@ -554,6 +556,7 @@
     </div>
 
     <div class="home-foot fade-up" style="animation-delay:.52s">
+      <div id="dailyChallenge" class="daily-challenge" role="region" aria-label="每日挑战"></div>
       <button class="sk-open-btn" id="btnSkinHome" title="打开皮肤商店">
         <span class="skb-ico">💎</span>
         <span class="skb-cur" id="skbCur">舞台霓虹</span>
@@ -571,8 +574,17 @@
     </div>
 
 <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.15.0</summary>
+      <summary>更新公告 · v1.16.0</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.16.0 更新 · 全面进化</b><br>
+        · <b>主题 BGM</b>：12 套皮肤各有耐听配乐（含 9 套卡池超皮），切肤即换曲；右下角🎵可调音量/静音；<br>
+        · <b>指令战音效</b>：选牌/指令/识破/气势/胜负均有独立反馈；<br>
+        · <b>结算复盘</b>：决策日志 + 改进建议 + 历史对比 + 羁绊一览 + 生涯档案；<br>
+        · <b>成员羁绊</b>：同档共演自动升温，高默契小幅加成收益；<br>
+        · <b>内容矩阵</b>：新增剧集客串 / 团综季播 / 直播季；<br>
+        · <b>每日挑战</b>：日更固定种子 + 分享码；连签里程碑钻石；<br>
+        · <b>对战赛季积分</b>：胜负计入局外排名，对手随赛季形态微调；<br>
+        · <b>工程加固</b>：玩法单测 + 种子冒烟（`node tests/game-logic.test.cjs`）。<br>
         <b>v1.15.0 更新 · 舞台指令战</b><br>
         · <b>周榜对战重做</b>：告别「手牌 + 骰子拼点」——骰子方差曾大于选牌差距，操作几乎白给。新系统 <b>舞台指令战</b> 把胜负主轴换成 <b>读风格 → 花曝光识破 → 选指令反制 → 气势滚雪球</b>；<br>
         · <b>六条舞台指令</b>：稳住 / 全力 / 镜头 / 读破 / 轮换 / 逆袭——手牌管数值底盘，指令管这回合怎么打，每条都有明确赢面与代价；<br>

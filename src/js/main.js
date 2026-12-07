@@ -37,6 +37,7 @@ import { settleFinal } from './game/settle.js';
 import {
   closeCodeModal, confirmCodeImport, copyCode, saveHistoryImg, openSaveMgr,
 } from './persist/save.js';
+import { initAudioDock, onSkinForAudio, unlockAudio } from './ui/audio.js';
 
 /* ══════════ 1. 引导循环依赖的可变状态 ══════════ */
 mut.gameRng = makeRng((Math.random() * 0xFFFFFFFF) >>> 0);   // 默认真随机开局
@@ -74,6 +75,8 @@ onSkinApplied((id) => paintSkinAssets(id));
    皮肤切换时重新计时，播完即由 CSS 依据 data-intro-done 彻底 display:none。
    不依赖动画终态 —— 春声的电平条曾因 fill-mode:both 停在亮态而残留在首页。 */
 onSkinApplied((id) => markIntroDone(id));
+/* v1.16.0：皮肤主题 BGM —— 切肤即换曲（首次手势后才真正出声） */
+onSkinApplied((id) => onSkinForAudio(id));
 /* 超级皮肤首页舞台：换肤到某套且正停在首页时挂上，换走或进游戏时摘掉。
    v1.8.0：竹林 / 晴空 / 春季共用同一套判定。 */
 const HERO_BY_SKIN = {
@@ -168,8 +171,13 @@ bindShell();
   if (got > 0) setTimeout(() => toast(`💎 每日登录 +${got} 钻石`, 'good'), 1200);
 })();
 
+/* v1.16.0：音频坞（音量/开关）+ 首帧尝试挂当前皮肤 BGM */
+initAudioDock();
+onSkinForAudio(mut.saveData?.skin || document.documentElement.dataset.skin || 'neon');
+window.addEventListener('pointerdown', () => unlockAudio(), { once:true });
+
 /* 存档游戏次数为 0（从未完成过一局）时，自动弹出新手教程 */
 if (mut.saveData.count === 0) showTutorial();
 
 /* ══════════ 5. 调试入口（仅开发用，不影响逻辑） ══════════ */
-window.__TNT = { mut, applySkin, renderHome };
+window.__TNT = { mut, applySkin, renderHome, audio: { unlockAudio, onSkinForAudio } };

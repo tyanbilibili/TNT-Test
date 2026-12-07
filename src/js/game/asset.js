@@ -11,6 +11,7 @@ import { addBuff, finalizeDay, renderAll, weekProgress } from './play.js';
 import { addLog, burstConfetti } from '../ui/fx.js';
 import { ALBUM_COST, ALBUM_TAIL_DAYS } from '../core/store.js';
 import { fmtN } from '../core/util.js';
+import { journalPush } from './journal.js';
 
 export function infraCost(id){ return INFRA_COST[state.infra[id]||0]; }
 
@@ -25,6 +26,7 @@ export function upgradeInfra(id){
   state.track.maxInfra = Math.max(state.track.maxInfra, state.infra[id]);
   const it = INFRA.find(i=>i.id===id);
   addLog(`🏗️ ${it.emoji}${it.name} 升至 ${state.infra[id]} 级！`,'good');
+  try{ journalPush({ kind:'infra', icon:'🏗️', text:`${it.name} 升至 Lv.${state.infra[id]}`, delta:-cost }); }catch(e){}
   renderAll();
 }
 
@@ -35,6 +37,7 @@ export function buyPromo(id){
   state.coins -= t.cost;
   addBuff('fans', t.mult, t.days, `涨粉×${t.mult}`, `${t.emoji} ${t.name}宣发`, true);
   addLog(`📣 宣发投放「${t.name}」：花费 ${fmtM(t.cost)}，${t.days} 天内涨粉×${t.mult}`,'good');
+  try{ journalPush({ kind:'promo', icon:'📣', text:`宣发「${t.name}」`, delta:-t.cost }); }catch(e){}
   renderAll();
 }
 
@@ -51,6 +54,7 @@ export function releaseAlbum(){
   state.track.albums++;
   list.forEach(m=>{ m.fans = Math.min(9999999, m.fans + Math.round(avgSkill*40)); });
   addLog(`🎵 专辑发行！质量 ${avgSkill}（按当前平均实力）· 制作费 ${fmtM(ALBUM_COST)} · 立即涨粉 ${fmtN(Math.round(avgSkill*40*list.length))}，${ALBUM_TAIL_DAYS} 天内持续产出长尾收益`,'good');
+  try{ journalPush({ kind:'album', icon:'🎵', text:`发行专辑（质量 ${avgSkill}）`, delta:-ALBUM_COST, ok:true }); }catch(e){}
   burstConfetti(30);
   renderAll();
 }
@@ -299,6 +303,7 @@ export function borrow(amt){
   state.track.loans++;
   state.loanDue = state.day + 5;
   addLog(`🏦 借款 ${fmtM(amt)}，日息 5% · 必须还清后才能再借，第 ${state.loanDue} 天结算前未还清直接破产！`,'warn');
+  try{ journalPush({ kind:'loan', icon:'🏦', text:`借款 ${fmtM(amt)}（D${state.loanDue} 到期）`, delta:amt, day:state.day }); }catch(e){}
   renderAll();
 }
 

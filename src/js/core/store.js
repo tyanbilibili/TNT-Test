@@ -66,5 +66,13 @@ export const state = {
   album:{progress:0, releasedDay:null, quality:0},  // v1.2.0 作品发行进度（训练累计 → 制作费发行 → 长尾收入）
   staff:{assistant:false, doctor:false, pr:false},  // v1.2.0 雇佣团队
   seed:0,               // v1.2.0 本局随机种子（同种子 + 同操作 = 同结果）
-  track:{loans:0, hospital:0, weeksWon:0, weeksTotal:0, albums:0, maxInfra:0}   // v1.2.0 成就判定用的本局轨迹
+  track:{loans:0, hospital:0, weeksWon:0, weeksTotal:0, albums:0, maxInfra:0},   // v1.2.0 成就判定用的本局轨迹
+  /* v1.16.0 决策日志：结算复盘用（只追加，不参与玩法数值） */
+  journal:[],
+  /* v1.16.0 本局羁绊：pairKey 'i-j' → 熟练度 0..100（同档共演累积） */
+  bonds:{},
+  /* v1.16.0 每日挑战：若本局由挑战码开局则记录 */
+  challenge:null,       // {code, date, seed}
+  /* v1.16.0 生涯续档：跨赛季传承开关由开局选项写入 */
+  careerCarry:null,     // {coins, fans, infra, staff, albums} | null
 };

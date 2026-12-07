@@ -9,11 +9,14 @@ import { MEMBER_DEFS } from '../data/members.js';
 import { DIFF_LABEL, DIFF_RANGES } from '../data/progress.js';
 import { SKINS, SKIN_BY_ID } from '../data/skins.js';
 import { openEncyc } from '../game/event.js';
-import { assignTraits, beginWeek, closeModal, renderAll, resetMarket, resetMembers, rollWeather } from '../game/play.js';
+import { assignTraits, beginWeek, closeModal, journalReset, renderAll, resetMarket, resetMembers, rollWeather } from '../game/play.js';
+import { seedBondsFlat } from '../game/bonds.js';
 import { openSaveMgr, renderSaveBox } from '../persist/save.js';
-import { addLog } from './fx.js';
+import { addLog, toast } from './fx.js';
 import { closeSkinShop, openSkinShop } from './skin.js';
 import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
+import { dailyChallengeOf, encodeChallenge } from '../data/challenge.js';
+import { applyCarryToState, takeCarry } from '../game/career.js';
 
 /* 超级皮肤首页舞台的开/关。
    它们是 position:fixed 的整屏插画，若游戏内不关掉会穿透面板，
@@ -142,6 +145,7 @@ export function renderHome(){
   renderSoloPicks();
   renderDiffRow();
   renderSaveBox();
+  renderDailyChallengeBar();
 
   /* v1.4.0：首页主题条已替换为「皮肤商店」入口按钮 */
   const btnSkinHome = $('btnSkinHome');
@@ -157,6 +161,52 @@ export function renderHome(){
   if(saveMgr) saveMgr.onclick = ()=>openSaveMgr();
   const tutBtn = $('btnTut');
   if(tutBtn) tutBtn.onclick = ()=>showTutorial(true);
+}
+
+/* v1.16.0：若有生涯传承包则并入本局开局 */
+function applyCarryIfAny(){
+  try{
+    const pack = takeCarry();
+    if(pack) applyCarryToState(pack);
+  }catch(e){}
+}
+
+/* v1.16.0：每日挑战条（独立节点，不改 mode-grid 共享结构） */
+export function renderDailyChallengeBar(){
+  const box = $('dailyChallenge');
+  if(!box) return;
+  let ch = null;
+  try{ ch = dailyChallengeOf(); }catch(e){ return; }
+  const done = !!(mut.saveData.challengeDone && mut.saveData.challengeDone[ch.date]);
+  box.innerHTML = `
+    <div class="dc-inner">
+      <span class="dc-ico" aria-hidden="true">🗓️</span>
+      <div class="dc-txt">
+        <b>${ch.title}</b>
+        <small>${ch.desc}</small>
+      </div>
+      <button type="button" class="dc-go" id="dcGo">${done ? '再打一局' : '接受挑战 →'}</button>
+      <button type="button" class="dc-copy" id="dcCopy" title="复制分享码">复制码</button>
+    </div>`;
+  const go = $('dcGo');
+  if(go) go.onclick = ()=>{
+    const seedInput = $('seedInput');
+    if(seedInput) seedInput.value = seedToText(ch.seed);
+    startGame(ch.days, ch.mode === '困难' ? 60000 : 80000, ch.mode === '随心所欲' ? '随心所欲' : ch.mode, ch.seed);
+    state.challenge = { code: ch.code, date: ch.date, seed: ch.seed };
+    import('../game/journal.js').then(j => j.journalPush({
+      kind:'challenge', icon:'🗓️', text:`接受每日挑战 ${ch.code}`, ok:true
+    })).catch(()=>{});
+  };
+  const cp = $('dcCopy');
+  if(cp) cp.onclick = ()=>{
+    const code = encodeChallenge(ch.seed, ch.days, ch.mode);
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(code).then(()=>toast('📋 分享码已复制：'+code));
+      } else toast('分享码：'+code);
+    }catch(e){ toast('分享码：'+code); }
+  };
 }
 
 export function renderSoloPicks(){
@@ -253,10 +303,16 @@ export function startGame(days, coins, mode, seed){
   state.week = null;   // v1.2.0：周目标由 beginWeek() 在开局生成
   state.album = {progress:0, releasedDay:null, quality:0};   // v1.2.0：作品发行状态重置
   state.staff = {assistant:false, doctor:false, pr:false};   // v1.2.0：雇佣团队重置
-  state.track = {loans:0, hospital:0, weeksWon:0, weeksTotal:0, albums:0, maxInfra:0};   // v1.2.0：成就轨迹重置
+  state.track = {loans:0, hospital:0, weeksWon:0, weeksTotal:0, albums:0, maxInfra:0, content:0};   // v1.2.0 + v1.16.0
   /* v1.5.0：对战状态重置（必须重置，否则上一局用过的对手会残留 → 破坏种子可复现） */
   state.battle = null;
   state.battleUsedTeams = [];
+  /* v1.16.0：决策日志 / 羁绊 / 挑战 / 生涯传承 */
+  state.journal = [];
+  state.bonds = {};
+  state.challenge = null;
+  state.careerCarry = null;
+  try{ journalReset(); seedBondsFlat(); }catch(e){}
   resetMarket(); resetMembers();   // v1.1.2：运行时状态统一重置（原为两处内联逐字段重置）
   assignTraits();                  // v1.2.1：每局随机 1~2 个特性（走 gameRng，种子可复现）
   MEMBERS.forEach(m=>{
@@ -265,6 +321,9 @@ export function startGame(days, coins, mode, seed){
     m.fame  = clamp(m.baseFame  + (gRnd(11)-5));            // 名气 -5 ~ +5
     m.fans  = Math.max(1000, Math.round(m.baseFans * (0.85 + mut.gameRng()*0.30))); // 粉丝 85%~115%
   });
+  /* v1.16.0：生涯传承包在属性重置之后注入，避免被覆盖 */
+  applyCarryIfAny();
+  try{ import('../game/career.js').then(c => c.applyCarryFans && c.applyCarryFans()).catch(()=>{}); }catch(e){}
   /* v1.2.2：外壳改为 #home / #game 双容器（视觉层），玩法数值不变 */
   const homeEl = $('home'); if(homeEl) homeEl.style.display = 'none';
   const gameEl = $('game'); if(gameEl) gameEl.style.display = 'block';
