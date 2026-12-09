@@ -14,6 +14,7 @@ import { closeModal } from '../game/play.js';
 import { saveRecord } from '../game/settle.js';
 import { downloadPNG, drawRadar, prepareCapture, renderPanelCanvas, toast } from '../ui/fx.js';
 import { backToHome } from '../ui/home.js';
+import { getUserId, isLoggedIn, loadCloudSave, login, logout, register, saveCloudSave } from './cloudSave.js';
 
 /* ═══════════ v1.4.0 钻石系统 ═══════════ */
 
@@ -185,6 +186,52 @@ export function loadGame(){
 
 export function saveGame(){
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(mut.saveData)); }catch(e){}
+  scheduleCloudSync();
+}
+
+/* ═══════════ 云存档同步（本地优先 + 异步节流） ═══════════
+   saveGame 先写 localStorage（离线照常可玩），云端同步异步执行：
+   断网时静默跳过、下次联网补传；乐观锁用 lockRev/expectRev 双字段，
+   旧设备提交会被服务端拒绝，防止静默覆盖新存档。 */
+let cloudLockRev = null;    // 上次读到的云端版本号
+let cloudTimer = null;      // 60 秒节流定时器
+let cloudDirty = false;     // 是否有待同步的本地变更
+
+/* 登录成功或游戏启动时调用：拉取云端版本号并检测冲突 */
+export async function initCloudSync(){
+  if(!isLoggedIn()){ cloudLockRev = null; return null; }
+  try{
+    const remote = await loadCloudSave('main');
+    cloudLockRev = remote ? remote.lockRev : null;
+    return remote;
+  }catch(e){ return null; }
+}
+
+/* 立即同步（结算、玩家主动保存时调用）。
+   返回 {status:'saved', lockRev} / {status:'conflict'} / null */
+export async function syncCloudNow(){
+  if(!isLoggedIn()) return null;
+  cloudDirty = false;
+  try{
+    const res = await saveCloudSave('main', mut.saveData, 1, cloudLockRev);
+    if(res.status === 'saved'){ cloudLockRev = res.lockRev; return res; }
+    if(res.status === 'conflict') return res;   // 交给上层弹冲突选择框
+  }catch(e){
+    cloudDirty = true;   // 网络失败 → 保持待同步，下个节流周期重试
+  }
+  return null;
+}
+
+/* 节流：60 秒内最多发一次网络请求（方案 Task 10 Step 3） */
+function scheduleCloudSync(){
+  if(!isLoggedIn()) return;
+  cloudDirty = true;
+  if(cloudTimer) return;
+  cloudTimer = setTimeout(async () => {
+    cloudTimer = null;
+    if(!cloudDirty) return;
+    await syncCloudNow();
+  }, 60000);
 }
 
 export function isDefaultDiff(){
@@ -262,6 +309,87 @@ export function endingWallHtml(){
   return `<div class="wall-title">🏁 结局图鉴（${Object.keys(got).length}/${ENDINGS.length}）</div><div class="end-wall">${items}</div>`;
 }
 
+/* ═══════════ 云存档登录界面 ═══════════ */
+function cloudUserLabel(){
+  const id = getUserId();
+  return id ? ('账号 ' + id.slice(0, 8) + '…') : '已登录';
+}
+
+export function openCloudLogin(){
+  const root = $('modalRoot'); if(!root) return;
+  const logged = isLoggedIn();
+  const inp = 'padding:9px 10px;border-radius:9px;border:1px solid #8886;background:transparent;color:inherit;font-size:14px;outline:none';
+  root.innerHTML = logged ? `
+    <div class="overlay"><div class="modal">
+      <button class="cancel" id="cloudClose">✕</button>
+      <h2>☁️ 云存档</h2>
+      <div class="sub">已登录 · 存档会自动同步到云端</div>
+      <div style="margin-top:14px;text-align:center;font-size:14px;opacity:.85">${esc(cloudUserLabel())}</div>
+      <div class="btnrow" style="margin-top:16px;display:flex;gap:10px;justify-content:center">
+        <button class="ok" id="cloudSyncNow">立即同步</button>
+        <button class="cancel" id="cloudLogout">退出登录</button>
+      </div>
+    </div></div>` : `
+    <div class="overlay"><div class="modal">
+      <button class="cancel" id="cloudClose">✕</button>
+      <h2>☁️ 登录云存档</h2>
+      <div class="sub">登录后存档同步到云端，换设备也能继续玩</div>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
+        <input id="cloudEmail" type="email" placeholder="邮箱" autocomplete="email" style="${inp}">
+        <input id="cloudPass" type="password" placeholder="密码（至少 10 位）" autocomplete="current-password" style="${inp}">
+        <div id="cloudErr" style="color:#ff6b6b;font-size:13px;min-height:16px;text-align:center"></div>
+        <div class="btnrow" style="display:flex;gap:10px;justify-content:center">
+          <button class="ok" id="cloudLogin">登录</button>
+          <button class="cancel" id="cloudReg">注册新账号</button>
+        </div>
+      </div>
+    </div></div>`;
+
+  const close = () => { root.innerHTML = ''; };
+  const el = id => $(id);
+  el('cloudClose')?.addEventListener('click', close);
+
+  if(logged){
+    el('cloudSyncNow')?.addEventListener('click', async () => {
+      const res = await syncCloudNow();
+      if(res && res.status === 'saved'){ toast('✅ 已同步到云端'); close(); }
+      else if(res && res.status === 'conflict'){ toast('⚠️ 云端版本较新，请刷新页面后选择'); }
+      else toast('☁️ 当前无需同步');
+    });
+    el('cloudLogout')?.addEventListener('click', () => {
+      logout();
+      cloudLockRev = null;
+      toast('已退出云存档');
+      close();
+      renderSaveBox();
+    });
+    return;
+  }
+
+  const doAuth = async (mode) => {
+    const email = (el('cloudEmail')?.value || '').trim();
+    const pass = el('cloudPass')?.value || '';
+    const errEl = el('cloudErr');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errEl.textContent = '请输入有效邮箱'; return; }
+    if(pass.length < 10){ errEl.textContent = '密码至少 10 位'; return; }
+    errEl.textContent = mode === 'reg' ? '注册中…' : '登录中…';
+    try{
+      if(mode === 'reg') await register(email, pass);
+      else await login(email, pass);
+      await initCloudSync();
+      toast(mode === 'reg' ? '✅ 注册成功，云存档已开启' : '✅ 登录成功，云存档已开启');
+      close();
+      renderSaveBox();
+    }catch(e){
+      const dup = e && e.status === 400 && e.payload && e.payload.data && e.payload.data.email;
+      errEl.textContent = dup ? '该邮箱已被注册'
+        : ((e && e.payload && e.payload.message) || (e && e.message) || '网络错误，请稍后再试');
+    }
+  };
+  el('cloudLogin')?.addEventListener('click', () => doAuth('login'));
+  el('cloudReg')?.addEventListener('click', () => doAuth('reg'));
+}
+
 export function renderSaveBox(){
   const box = $('saveBox');
   if(!box) return;
@@ -282,7 +410,12 @@ export function renderSaveBox(){
       <span>🏅 成就 <b class="num">${Object.keys(mut.saveData.achievements||{}).length}/${ACHIEVEMENTS.length}</b></span>
       <span>🏁 结局图鉴 <b class="num">${Object.keys(mut.saveData.endings||{}).length}/${ENDINGS.length}</b></span>
       <span>💾 数据保存在本浏览器</span>
+      <span>☁️ 云存档 <b>${isLoggedIn() ? '已开启' : '未开启'}</b>
+        <button id="cloudOpenBtn" class="${isLoggedIn() ? 'cancel' : 'ok'}" style="padding:3px 10px;margin-left:6px">${isLoggedIn() ? '管理' : '登录'}</button>
+      </span>
     </div>`;
+  const cloudBtn = $('cloudOpenBtn');
+  if(cloudBtn) cloudBtn.addEventListener('click', openCloudLogin);
 }
 
 export function showHistory(i){

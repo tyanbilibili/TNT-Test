@@ -20,7 +20,7 @@
 
 import { mut } from './core/store.js';
 import { makeRng } from './core/util.js';
-import { loadGame, claimDailyGems } from './persist/save.js';
+import { loadGame, claimDailyGems, initCloudSync } from './persist/save.js';
 import { initTheme, applySkin, onSkinApplied, openSkinShop } from './ui/skin.js';
 import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui/home.js';
 import { initSparks, toast } from './ui/fx.js';
@@ -42,6 +42,8 @@ import { initAudioDock, onSkinForAudio, unlockAudio } from './ui/audio.js';
 /* ══════════ 1. 引导循环依赖的可变状态 ══════════ */
 mut.gameRng = makeRng((Math.random() * 0xFFFFFFFF) >>> 0);   // 默认真随机开局
 mut.saveData = loadGame();
+/* v1.17.0 云存档：启动时拉取云端版本号，为后续同步与冲突检测做准备（异步，不阻塞首屏） */
+initCloudSync().catch(()=>{});
 
 /* ══════════ 2. 内联事件需要的全局函数 ══════════
    HTML 里 onclick="backHome()" 这类写法要求函数在全局作用域可见，
