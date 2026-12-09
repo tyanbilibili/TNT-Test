@@ -198,7 +198,54 @@ node scripts/verify-super-skins.cjs
 
 ---
 
-## 代码结构
+## 代码结构### 游戏内邮箱（v1.18.0 新增）
+
+管理后台（运维方）可以向玩家发邮件/公告，玩家在游戏里点右下角 **📬** 查看。
+有未读时会显示红色数字角标，刷新间隔 60 秒，切回前台立即刷新。
+
+**涉及文件**
+
+| 文件 | 作用 |
+|---|---|
+| `src/js/persist/gmMail.js` | 邮箱全部逻辑与样式（悬浮按钮、列表、详情、领取），零依赖，样式运行时注入，不污染现有 CSS |
+| `index.html` | 在 `main.js` 之前以普通 `<script>` 引入 `gmMail.js` |
+| `src/js/main.js` | 末尾第 6 节调用 `GMMail.init(...)`，接三件事 |
+
+**接入方式（main.js 末尾）**
+
+```js
+if (window.GMMail) {
+  window.GMMail.init({
+    gameId: 'tnt-manager',   // 服务端按它过滤；空 gameId 的邮件是全服邮件
+    getToken: () => localStorage.getItem('cloud_save_token'),  // 复用云存档登录态
+    onClaim: (items) => {
+      // 领取附件后把道具写进存档
+      // 本作只有钻石是跨局货币，名称匹配「钻石/宝石/gem/diamond」即入账
+      return true;
+    },
+  });
+}
+```
+
+**注意事项**
+
+- **必须先登录云存档**才能看邮箱（复用同一个 token），未登录时面板会提示去登录。
+- `onClaim` 的返回值会体现到提示文案上；返回 `true` 表示已成功入账。
+- 邮箱请求失败（断网 / token 过期）一律**静默**，不影响游戏本身。
+- 调试时可覆盖接口地址，不必改代码：
+  ```js
+  window.__GAME_SAVE_API__ = 'http://127.0.0.1:18090';  // 走 SSH 隧道时
+  ```
+
+**服务端接口**（都在 `save-api.tyan-hnu.cn`，需要玩家 token）
+
+| 接口 | 说明 |
+|---|---|
+| `GET /api/gm/inbox?gameId=xxx` | 收件箱列表，返回 `items` 与未读数 `unread` |
+| `POST /api/gm/inbox/{id}/read` | 标记已读 |
+| `POST /api/gm/inbox/{id}/claim` | 领取附件（每封只能领一次，重复领取返回 409） |
+
+
 
 ```
 index.html                 入口（22 CSS + 1 module）
@@ -208,7 +255,7 @@ src/js/
   core/                    store / util / infra
   data/                    纯数据表（skins / gacha-pools / assets …）
   game/                    play / asset / event / battle / settle / gacha
-  persist/                 save / cloudSave / cloudPanel（☁️ 云存档）
+  persist/                 save / cloudSave / cloudPanel（☁️ 云存档）/ gmMail（📬 游戏内邮箱）
   ui/                      skin / home / fx / spark-* / particle-budget …
 src/assets/skins/<id>/     每套限定皮肤同名 WebP
 scripts/

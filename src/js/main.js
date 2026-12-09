@@ -20,7 +20,7 @@
 
 import { mut } from './core/store.js';
 import { makeRng } from './core/util.js';
-import { loadGame, claimDailyGems } from './persist/save.js';
+import { loadGame, saveGame, claimDailyGems } from './persist/save.js';
 import { initCloudSync } from './persist/cloudPanel.js';
 import { initTheme, applySkin, onSkinApplied, openSkinShop } from './ui/skin.js';
 import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui/home.js';
@@ -184,3 +184,32 @@ if (mut.saveData.count === 0) showTutorial();
 
 /* ══════════ 5. 调试入口（仅开发用，不影响逻辑） ══════════ */
 window.__TNT = { mut, applySkin, renderHome, audio: { unlockAudio, onSkinForAudio } };
+
+/* ══════════ 6. 游戏内邮箱（管理后台发的邮件/通知） ══════════
+   邮箱界面与网络请求都在 persist/gmMail.js，这里只接三件事：
+     - 用哪个游戏的 id（服务端按 gameId 过滤，空 gameId 是全服邮件）
+     - 从哪读登录 token（复用云存档的那一把）
+     - 领取附件后怎么入账（本作只有钻石是跨局货币）
+*/
+if (window.GMMail) {
+  window.GMMail.init({
+    gameId: 'tnt-manager',
+    getToken: () => { try { return localStorage.getItem('cloud_save_token'); } catch (e) { return null; } },
+    onClaim: (items) => {
+      let gems = 0;
+      (items || []).forEach((it) => {
+        const qty = Number(it && it.qty) || 0;
+        const name = String((it && it.name) || '');
+        if (/钻石|宝石|gem|diamond/i.test(name)) gems += qty;
+      });
+      if (gems > 0) {
+        mut.saveData.gems = (mut.saveData.gems || 0) + gems;
+        saveGame();
+        toast('💎 邮箱领取 +' + gems + ' 钻石', 'good');
+        try { renderHome(); } catch (e) {}
+      }
+      // 本作只有钻石可入账；其他道具名会保留在邮箱里显示「已领取」
+      return true;
+    },
+  });
+}
