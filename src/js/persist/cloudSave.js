@@ -12,8 +12,9 @@
 
 // API 地址：默认走正式域名；本地开发可用 window.__GAME_SAVE_API__ 覆盖
 // （本机 MTU 问题导致开发时需走 SSH 隧道，见会话记录）
-const API_BASE = window.__GAME_SAVE_API__ || "https://save-api.tyan-hnu.cn";
-const GAME_ID = window.__GAME_ID__ || "tnt-manager";
+// typeof 守卫：单测在 node 环境加载本模块时没有 window
+const API_BASE = (typeof window !== 'undefined' && window.__GAME_SAVE_API__) || "https://save-api.tyan-hnu.cn";
+const GAME_ID = (typeof window !== 'undefined' && window.__GAME_ID__) || "tnt-manager";
 const TOKEN_KEY = "cloud_save_token";
 
 /* ---------------- 基础请求 ---------------- */
@@ -140,6 +141,7 @@ export async function loadCloudSave(slot = "main") {
       data: item.data,
       schemaVersion: item.schemaVersion || 1,
       lockRev: item.lockRev || 1,
+      updated: item.updated || null,   // 云端最近更新时间（冲突对比里展示）
     };
   } catch (err) {
     // 未登录 / 网络断开时静默降级为"无云端存档"，不影响本地游玩

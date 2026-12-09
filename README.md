@@ -3,7 +3,7 @@
 偶像养成模拟游戏。扮演经纪人，为 7 名成员安排 30 天档期，兼顾赚钱、涨粉、训练与休息，按五维评分结算评级。
 
 > **架构**：v1.6.1 起多文件（ES Modules + 独立 CSS/资源），不再产出单文件 HTML。  
-> **版本**：稳定版 v1.6.2 · 开发版 **v1.16.0**（音频 + 复盘 + 羁绊 + 日更挑战）· 历史单文件在 `单html旧架构版本+历史文件留档/`。
+> **版本**：稳定版 v1.6.2 · 开发版 **v1.17.0**（云存档重做）· 历史单文件在 `单html旧架构版本+历史文件留档/`。
 
 ---
 
@@ -28,12 +28,12 @@
 
 ---
 
-## 当前状态（v1.16.0）
+## 当前状态（v1.17.0）
 
 | 项 | 状态 |
 |---|---|
 | 稳定版 | **v1.6.2**（四季系列 · 冬） |
-| 开发版 | **v1.16.0**（主题 BGM + 复盘 + 羁绊 + 日更挑战） |
+| 开发版 | **v1.17.0**（☁️ 云存档重做：注册/登录 + 立即同步 + 游玩后自动同步 + 冲突对比选择） |
 | 皮肤总数 | **17 套** = 2 免费 + 6 直购付费 + 9 卡池限定 |
 | 卡池 | 9 个并列常驻：竹林 · 围炉 · 天穹 · 初声 · 纸境 · 晴日 · 更点 · 拼版 · **珐琅** |
 | CSS / JS | 24 个 CSS · 40+ ES Module |
@@ -75,7 +75,7 @@ npm run dev          # 或 node scripts/serve.js
 
 - 零依赖、无构建；ES Modules **必须 http**，不能 `file://`。
 - 外部依赖仅 CDN 的 `html2canvas`（截图战绩）。
-- 存档：`localStorage` 键 `tst_save_v1`；清缓存会丢，请用「存档与战绩」导出备份。
+- 存档：`localStorage` 键 `tst_save_v1`；清缓存会丢，请用「存档与战绩」导出备份，或开 **☁️ 云存档**（面板内注册/登录，进度上云、换设备续玩）。
 
 ---
 
@@ -208,7 +208,7 @@ src/js/
   core/                    store / util / infra
   data/                    纯数据表（skins / gacha-pools / assets …）
   game/                    play / asset / event / battle / settle / gacha
-  persist/                 save
+  persist/                 save / cloudSave / cloudPanel（☁️ 云存档）
   ui/                      skin / home / fx / spark-* / particle-budget …
 src/assets/skins/<id>/     每套限定皮肤同名 WebP
 scripts/
@@ -260,6 +260,7 @@ main.js → ui/ game/ persist/ → core/ data/
 | 粒子 | `src/js/ui/spark-<id>.js` + `fx.js` 转发 |
 | 入场秒数 | `ui/skin-gates.js` |
 | 钻石产出 | `persist/save.js` `calcGems` |
+| ☁️ 云存档（注册/登录/同步/冲突对比） | `persist/cloudPanel.js` + `persist/cloudSave.js`（UI 在「存档与战绩」面板 `#cloudSection`） |
 | 对战难度 | `game/battle.js` `battleOppCards` / 指令与曝光 |
 | 游戏内版本号 | `ui/fx.js` 底栏 `vtag` |
 | 首页更新公告 | `index.html` `#updFold` |
@@ -288,6 +289,7 @@ main.js → ui/ game/ persist/ → core/ data/
 | v1.14.0 | 珐琅万象 | 掐丝点釉；`tone:'enamel'`；镜中残局改 200💎 直购 |
 | v1.15.0 | **舞台指令战** | **周榜对战重做：指令/曝光/气势取代拼点；微随机 0~2；六指令全上；识破亮牌+指令；曝光每场重置** |
 | **v1.16.0** | **全面进化** | **12 套主题 BGM + 指令战 SFX；结算复盘/建议/生涯；成员羁绊；内容矩阵；每日挑战与分享码；对战赛季积分；玩法单测+冒烟** |
+| **v1.17.0** | **云存档重做** | **注册/登录 Tab、立即同步、结算后自动同步（可开关）、云端 vs 本地并排对比与取舍；旧的独立登录弹窗并入「存档与战绩」面板** |
 
 > v1.2.3 擅自改过大量玩法数值，**只可作视觉参考，不可作玩法参考**。
 

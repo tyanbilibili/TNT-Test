@@ -242,7 +242,7 @@ export function showRuin(title, sub, txt){
     <div class="settle-actions">
       <button class="btn primary" id="ruinHome">🔄 重新开始</button>
     </div>
-    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.16.0</div>`;
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.17.0</div>`;
   $('game').style.display = 'none';
   $('home').style.display = 'none';
   $('settle').classList.add('show');

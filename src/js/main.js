@@ -20,7 +20,8 @@
 
 import { mut } from './core/store.js';
 import { makeRng } from './core/util.js';
-import { loadGame, claimDailyGems, initCloudSync } from './persist/save.js';
+import { loadGame, claimDailyGems } from './persist/save.js';
+import { initCloudSync } from './persist/cloudPanel.js';
 import { initTheme, applySkin, onSkinApplied, openSkinShop } from './ui/skin.js';
 import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui/home.js';
 import { initSparks, toast } from './ui/fx.js';
