@@ -2,6 +2,7 @@
    每日挑战 / 签到轨 / 分享码（v1.16.0）
    —— 纯数据 + 纯函数，不导入 game/ui
 */
+import { COMMISSIONS, commissionOf } from './commissions.js';
 import { textToSeed, seedToText } from '../core/util.js';
 
 /* 自然日字符串 YYYY-MM-DD（本地） */
@@ -31,6 +32,7 @@ export function dailyChallengeOf(dateKey = todayKey()){
   const days = [30, 30, 21, 30][ (seed >>> 5) % 4 ];
   return {
     date: dateKey,
+    commission: COMMISSIONS[(seed >>> 11) % COMMISSIONS.length].id,
     seed,
     code,
     mode,
@@ -41,23 +43,27 @@ export function dailyChallengeOf(dateKey = todayKey()){
 }
 
 /* 分享码：seed + 天数 + 模式简写 */
-export function encodeChallenge(seed, days = 30, mode = '标准'){
+export function encodeChallenge(seed, days = 30, mode = '标准', commission){
   const m = mode === '困难' ? 'H' : mode === '随心所欲' ? 'F' : 'S';
+  if(commissionOf(commission)) return `TNT2-${m}${days}-${commission.toUpperCase()}-${seedToText(seed)}`;
   return `TNT1-${m}${days}-${seedToText(seed)}`;
 }
 
 export function decodeChallenge(code){
   if(!code || typeof code !== 'string') return null;
   const t = code.trim().toUpperCase();
-  if(!t.startsWith('TNT1-')) return null;
-  const body = t.slice(5);
-  const m = /^([SHF])(\d+)-(.+)$/.exec(body);
-  if(!m) return null;
-  const mode = m[1] === 'H' ? '困难' : m[1] === 'F' ? '随心所欲' : '标准';
-  const days = Math.max(7, Math.min(90, parseInt(m[2], 10) || 30));
-  const seed = textToSeed(m[3]);
-  if(!Number.isFinite(seed)) return null;
-  return { seed, days, mode, code: t };
+  const current = /^TNT2-([SHF])(\d{1,2})-([A-Z]+)-([0-9A-Z]{1,7})$/.exec(t);
+  const legacy = /^TNT1-([SHF])(\d{1,2})-([0-9A-Z]{1,7})$/.exec(t);
+  if(!current && !legacy) return null;
+  const [, difficulty, duration] = current || legacy;
+  const commission = current?.[3].toLowerCase();
+  if(current && !commissionOf(commission)) return null;
+  const mode = difficulty === 'H' ? '困难' : difficulty === 'F' ? '随心所欲' : '标准';
+  const days = Number(duration);
+  const seedText = current ? current[4] : legacy[3];
+  const seed = textToSeed(seedText);
+  if(days < 7 || days > 90 || parseInt(seedText, 36) !== seed) return null;
+  return { seed, days, mode, commission, code:t };
 }
 
 /* 签到轨：连续登录奖励（在每日 +10💎 之外的里程碑） */

@@ -69,14 +69,9 @@ export function claimDailyGems(){
   return 10;
 }
 
-/* v1.16.0：领取每日挑战通关奖励（一钻石 + 成绩入档） */
-export function claimChallengeReward(score, code){
-  const { todayKey } = { todayKey: null };
-  const key = (typeof code === 'string' && code.includes('-') && /^D\d{8}-/.test(code))
-    ? `D${code.slice(1, 9)}`
-    : new Date().toISOString().slice(0, 10);
-  /* 用本地日更键 */
-  const dk = localDateKey();
+/* 每日挑战奖励归入开始挑战的日期。 */
+export function claimChallengeReward(score, dk){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return 0;
   if(mut.saveData.challengeDone[dk]) return 0;
   if(typeof score !== 'number' || score < 0) return 0;
   mut.saveData.challengeDone[dk] = true;

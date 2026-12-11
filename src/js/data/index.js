@@ -6,3 +6,5 @@
 export const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';   // 58 字符，去掉易混淆的 0/O/1/I/l
 
 export const CODE_PREFIX = 'S';
+
+export const GAME_VERSION = '1.18.0';

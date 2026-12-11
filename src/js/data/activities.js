@@ -13,8 +13,11 @@ export const ACTIVITIES = [
   {id:'tour', name:'国际巡演', emoji:'🎫', cost:12000,type:'group', max:3, desc:'高投入·收益随机',effects:{stamina:-30, mood:-12, skill:2, fame:9,  fans:3200}, money:12000, risky:true},
   /* ── v1.16.0 内容矩阵：沉淀型档期（接了会记 track.content，结算复盘可见） ── */
   {id:'drama',  name:'剧集客串', emoji:'🎬', cost:9000, type:'group', max:2, desc:'长线曝光·耗时耗神', effects:{stamina:-22, mood:-6, skill:2, fame:10, fans:2800}, money:9000, content:'drama'},
-  {id:'variety',name:'团综季播', emoji:'🎙️', cost:8000, type:'group', max:3, desc:'人设沉淀·粉丝黏性', effects:{stamina:-18, mood:+2, skill:1, fame:8,  fans:4000}, money:7000, content:'variety'},
+  {id:'variety',name:'团综单集录制', emoji:'🎙️', cost:8000, type:'group', max:3, desc:'人设沉淀·粉丝黏性', effects:{stamina:-18, mood:+2, skill:1, fame:8,  fans:4000}, money:7000, content:'variety'},
   {id:'liveseries', name:'直播季', emoji:'📡', cost:2000, type:'group', max:3, desc:'高频触达·口碑双刃', effects:{stamina:-10, mood:-4, skill:0, fame:4,  fans:3500}, money:4000, content:'live', risky:true},
+  {id:'series-pilot', name:'团综试拍', emoji:'🎞️', cost:1500, type:'group', min:2, max:3, production:'pilot', desc:'试拍后找出最默契的搭档', effects:{stamina:-10, mood:-2, skill:0, fame:0, fans:0}, money:0},
+  {id:'series-shoot', name:'团综正片', emoji:'🎬', cost:3000, type:'group', min:2, max:3, production:'shoot', desc:'成员实力、体力和心情决定成片品质', effects:{stamina:-18, mood:-4, skill:0, fame:0, fans:0}, money:0},
+  {id:'series-promo', name:'团综宣发', emoji:'📣', cost:4000, type:'group', max:1, production:'promo', desc:'为正片播出安排宣发', effects:{stamina:-6, mood:-1, skill:0, fame:0, fans:0}, money:0},
   {id:'vocal',name:'声乐训练', emoji:'🎵', cost:1000, type:'personal', max:7, desc:'提升唱功',effects:{stamina:-15, mood:-5, skill:6, fame:1,  fans:0}, money:0},
   {id:'dance',name:'舞蹈训练', emoji:'💃', cost:1000, type:'personal', max:1, desc:'提升舞技',effects:{stamina:-20, mood:-8, skill:15, fame:1, fans:0}, money:0},
   {id:'rest', name:'休息',    emoji:'😴', cost:0,    type:'rest', max:1, desc:'恢复体力与心情',effects:{stamina:30, mood:15, skill:0, fame:0,  fans:0}, money:0},

@@ -2,6 +2,7 @@
    结算：周结算、终局、评分
    —— v1.6.1 架构重构从单文件拆出，逻辑与 v1.6.0 一致
 */
+import { GAME_VERSION } from '../data/index.js';
 import { mut } from '../core/store.js';
 import { ALBUM_NEED, MEMBERS, state } from '../core/store.js';
 import { $, activeN, actives, buffMult, checkMoodPenalty, clamp, drainMultOf, esc, fanMult, fmtM, hasStaff, isIOSUA, marketValue, perfMult, rnd, seedToText, synergyOf, traitOf } from '../core/util.js';
@@ -11,11 +12,13 @@ import { TRAIT_BY_ID } from '../data/members.js';
 import { ACCIDENTS, CRIT_POPUPS, CRIT_TEXTS, DAILY } from '../data/progress.js';
 import { albumTailIncome } from './asset.js';
 import { openChoiceEvent } from './event.js';
+import { operationsSummary, recordProduction, recordTourStop, settleOperations } from './operations.js';
+import { recordStagePractice } from './stage-plan.js';
 import { bondListHtml, memberBondMult, bumpBonds } from './bonds.js';
 import { journalHtml, adviceList, journalPush } from './journal.js';
 import { closeSeason, careerSummaryHtml, logSeasonClose } from './career.js';
 import { actCostNow, addBuff, applyAction, finalizeDay, grantStatus, refreshStats, renderAll, renderHeader, renderMembers, renderPredict, rollStatus, weekCountSlot, weekProgress } from './play.js';
-import { awardGems, isDefaultDiff, recordSettle, renderSaveBox, saveGame } from '../persist/save.js';
+import { awardGems, claimChallengeReward, isDefaultDiff, recordSettle, renderSaveBox, saveGame } from '../persist/save.js';
 import { addLog, animateNum, burstConfetti, curtainProgress, downloadPNG, drawRadar, floatText, hideCurtain, hideExecToast, prepareCapture, renderPanelCanvas, showCritPopup, showRuin, toast } from '../ui/fx.js';
 import { fmtN } from '../core/util.js';
 
@@ -83,6 +86,9 @@ export function settleMemberSlot(m, act, n, opts){
     msg = crit ? '✨ 深度睡眠！体力暴击恢复' : '✔️ 安稳休息，恢复状态';
     cls = crit ? 'good' : 'normal';
     if(crit){ critKind='rest'; statusPair=0; }
+  } else if(act.production){
+    applyAction(m, act.effects, 1, drainMult);
+    msg = '✔️ 制作档期完成';
   } else if(act.id==='dance' || act.id==='vocal'){
     // 训练类（v1.0.5）：稳定成长不判事故；舞蹈 25% ×1.5 暴击；受训练 buff 与专注加成
     const isDance = act.id==='dance';
@@ -160,6 +166,8 @@ export function settleSlot(slot, si, add, counts){
     add(()=>addLog(`⚠️ 档期${si+1}资金不足，被迫按档位续贷 ${fmtM(loan)}！欠款 ${fmtM(state.debt)}（到期 D${state.loanDue}）`,'bad'),320);
   }
   state.coins -= cost;
+  if(act.production) recordProduction(act.production, slot.members);
+  recordStagePractice(act, slot.members);
   weekCountSlot(act);   // v1.2.0：统计本周演出/休息场次（供周目标计分）
   if(act.type==='personal') state.album.progress = Math.min(ALBUM_NEED, state.album.progress + n);   // v1.2.0：训练累计专辑进度
   if(act.content){
@@ -189,6 +197,8 @@ export function settleSlot(slot, si, add, counts){
       if(isRest){
         addLog(`　${m.emoji} ${m.name}：${msg}${synTxt}${act.id==='mood'?` <span style="color:var(--ok)">(😊+${moodRec})</span>`:` <span style="color:var(--ok)">(⚡+${stamRec} 😊+${moodRec})</span>`}`, cls);
         floatText(act.id==='mood'?`💆 +${moodRec}😊`:`😴 +${stamRec}⚡`, crit?'good':'warn');
+      } else if(act.production){
+        addLog(`　${m.emoji} ${m.name}：${msg}${fatigueTxt}`, cls);
       } else if(act.id==='dance' || act.id==='vocal'){
         // 训练：显示实力提升，不显示收入（v1.0.5-fix2 修复 +0）
         addLog(`　${m.emoji} ${m.name}：${msg}${synTxt}${fatigueTxt} <span style="color:var(--ok)">(🎯+${skillRec})</span>`, cls);
@@ -207,6 +217,10 @@ export function settleSlot(slot, si, add, counts){
     const total = state.slots.filter(Boolean).length || 1;
     curtainProgress(act.emoji, act.name, Math.min(mut.__execDone||0, total), total);
   }, 60);
+  if(act.id === 'tour'){
+    const text = recordTourStop(slot.members);
+    if(text) add(() => addLog(text, 'good'));
+  }
 }
 
 
@@ -226,6 +240,7 @@ export function settleDayEnd(add){
     add(()=>{ addLog(`🏠 今日无活动的成员视为休息（恢复体力 15、心情 8）：${idleInfo}`,'normal'); },340);
   }
 
+  settleOperations(text => add(() => addLog(text, 'warn'), 340));
   albumTailIncome(add);   // v1.2.0：专辑发行后的长尾收益
 
   // 团队随机事件
@@ -516,6 +531,7 @@ export function showSettle(){
       </section>
       <section class="panel settle-wide">
         <div class="p-head"><span class="p-idx">03</span><span class="p-title">决策复盘</span><span class="p-meta">关键路径</span></div>
+        ${operationsSummary().map(text => `<p class="score-note">${esc(text)}</p>`).join('')}
         ${journalHtml(20)}
       </section>
       <section class="panel settle-wide">
@@ -537,7 +553,7 @@ export function showSettle(){
       <button class="btn" id="stSave">📸 保存我的战绩</button>
       <button class="btn primary" id="stAgain">🔄 再运营一季</button>
     </div>
-    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.16.0</div>`;
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v${GAME_VERSION}</div>`;
 
   $('game').style.display = 'none';
   $('home').style.display = 'none';
@@ -548,7 +564,9 @@ export function showSettle(){
 
   animateNum($('scNum'), 0, total, 1500, v=>v.toFixed(1));
   /* v1.4.0：发放本局钻石，并做一段数字滚动 */
-  const _g = awardGems(total, dur, state.difficulty);
+  const challengeGems = state.challenge && state.commission?.result === 'success'
+    ? claimChallengeReward(total, state.challenge.date) : 0;
+  const _g = awardGems(total, dur, state.difficulty) + challengeGems;
   const gemNum = $('gemNum'), gemTotal = $('gemTotal');
   if(gemNum){
     setTimeout(()=>{

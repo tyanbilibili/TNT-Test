@@ -274,3 +274,23 @@ input:focus-visible,
     justify-self: start;
   }
 }
+
+/* 团综制作与周榜备战 */
+.ops-actions { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0; }
+.ops-actions:empty { display:none; }
+.ops-actions .asset-tab[aria-pressed="true"] {
+  border-color:var(--accent);
+  color:var(--accent);
+  background:var(--bg);
+}
+.wtag:has(.ops-actions) details { width:100%; }
+.wtag:has(.ops-actions) summary { cursor:pointer; }
+.commission-chooser { margin-top:8px; display:grid; gap:8px; }
+.commission-choice { display:grid; gap:4px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+.commission-choice .ops-actions { margin:0; }
+.commission-code { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.commission-code input { min-width:0; max-width:100%; padding:5px 8px; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+.ops-fieldset { margin:0; padding:0; border:0; min-inline-size:0; }
+.ops-fieldset .wtag > button { align-self:flex-start; }
+.commission-chooser > summary { cursor:pointer; padding:6px 0; }
+.commission-chooser > :not(summary) { margin-top:6px; }

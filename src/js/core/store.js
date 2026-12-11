@@ -72,6 +72,9 @@ export const state = {
   /* v1.16.0 本局羁绊：pairKey 'i-j' → 熟练度 0..100（同档共演累积） */
   bonds:{},
   /* v1.16.0 每日挑战：若本局由挑战码开局则记录 */
+  production:{active:null, lastWeek:-1, releases:[]},
+  commission:null,
+  fixedStart:false,
   challenge:null,       // {code, date, seed}
   /* v1.16.0 生涯续档：跨赛季传承开关由开局选项写入 */
   careerCarry:null,     // {coins, fans, infra, staff, albums} | null

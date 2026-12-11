@@ -3,6 +3,7 @@
    —— v1.15.0：指令/曝光/气势取代「手牌+骰子拼点」
 */
 import { mut } from '../core/store.js';
+import { stageHand } from './stage-plan.js';
 import { MEMBERS, SPEED_FACTOR, state } from '../core/store.js';
 import { $, actives, clamp, esc, fmtM, wait } from '../core/util.js';
 import {
@@ -125,15 +126,17 @@ function planOppStances(team, oppCards){
    ══════════════════════════════════════════════════════════════ */
 
 export function battleInit(){
+  const stage = state.week?.stage;
   const weekIdx = Math.floor((state.day - 1) / 7);
   const used = state.battleUsedTeams || (state.battleUsedTeams = []);
-  const pool = BATTLE_TEAMS.filter(t => used.indexOf(t.name) < 0 && (!t.gag || mut.saveData.gags !== false));
+  const pool = BATTLE_TEAMS.filter(t => used.indexOf(t.name) < 0 && (!t.gag || state.fixedStart || mut.saveData.gags !== false));
   const team = pool.length
     ? pool[Math.floor(mut.gameRng() * pool.length)]
     : BATTLE_TEAMS[Math.floor(mut.gameRng() * BATTLE_TEAMS.length)];
   used.push(team.name);
 
-  const venue = BATTLE_VENUES[Math.floor(mut.gameRng() * BATTLE_VENUES.length)];
+  const venueRoll = mut.gameRng();
+  const venue = stage?.venue || BATTLE_VENUES[Math.floor(venueRoll * BATTLE_VENUES.length)];
 
   const list = actives();
   const scored = list.map((m, i) => ({
@@ -141,7 +144,7 @@ export function battleInit(){
     power: battleCardPower(m, venue),
   })).sort((a, b) => b.power - a.power);
 
-  const hand = scored.slice(0, 3);
+  const hand = stageHand(scored, stage);
   while(hand.length < 3 && hand.length > 0){
     const base = hand[hand.length % Math.max(1, scored.length)];
     hand.push({ mi: base.mi, power: base.power, dup: true });
@@ -162,6 +165,7 @@ export function battleInit(){
     myWins: 0, oppWins: 0,
     team,
     venue,
+    rehearsalProtection: hand.some(card => stage?.practiced.includes(card.mi)),
     hand: hand.map((h, i) => ({
       ...h, idx: i, used: false,
       skill: battleSkillOf(MEMBERS[h.mi]),
@@ -448,6 +452,11 @@ export function battleResolveRound(pickIdx, stanceId){
   bt.scouted = false;
   bt.useAdjust = false;
   bt.useSurge = false;
+  if(nextOverheat && bt.rehearsalProtection){
+    bt.rehearsalProtection = false;
+    nextOverheat = 0;
+    bt.log.at(-1).myNotes.push('赛前排练抵消了过劳');
+  }
   bt.overheatPenalty = nextOverheat;
   bt.picked = -1;
   bt.pickedStance = null;
@@ -703,7 +712,7 @@ export function renderBattle(){
   wrap.innerHTML = `
     <div class="bt-head">
       <div class="bt-round">ROUND <b>${Math.min(bt.round, 3)}</b> / 3</div>
-      <div class="bt-venue">${venue.emoji} ${esc(venue.name)} <small>${esc(venue.note)}</small></div>
+      <div class="bt-venue">${venue.emoji} ${esc(venue.name)} <small>${esc(venue.note)}${bt.rehearsalProtection ? ' · 排练保护 1 次' : ''}</small></div>
       <div class="bt-score">
         <span class="me">${bt.myWins}</span>
         <span class="vs">:</span>

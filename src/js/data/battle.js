@@ -13,11 +13,11 @@
 
 /* ── 场地：与成员特性联动 ── */
 export const BATTLE_VENUES = [
-  { id:'festival', name:'音乐节',   emoji:'🎪', trait:'magnet',    note:'吸金磁场 +1' },
-  { id:'stage',    name:'打歌舞台', emoji:'🎤', trait:'spotlight', note:'逢场作戏 +1' },
-  { id:'award',    name:'颁奖礼',   emoji:'🏆', trait:'diligent',  note:'勤学苦练 +1' },
-  { id:'variety', name:'综艺棚',   emoji:'📺', trait:'eloquent',  note:'能言善辩 +1' },
-  { id:'outdoor',  name:'户外公演', emoji:'🌃', trait:'ironbody',  note:'铁人体质 +1' },
+  { id:'festival', theme:'现场合唱', prep:'vocal', name:'音乐节',   emoji:'🎪', trait:'magnet',    note:'吸金磁场 +1' },
+  { id:'stage', theme:'编舞舞台', prep:'dance',    name:'打歌舞台', emoji:'🎤', trait:'spotlight', note:'逢场作戏 +1' },
+  { id:'award', theme:'颁奖礼献唱', prep:'vocal',    name:'颁奖礼',   emoji:'🏆', trait:'diligent',  note:'勤学苦练 +1' },
+  { id:'variety', theme:'综艺开场舞', prep:'dance', name:'综艺棚',   emoji:'📺', trait:'eloquent',  note:'能言善辩 +1' },
+  { id:'outdoor', theme:'露天合唱', prep:'vocal',  name:'户外公演', emoji:'🌃', trait:'ironbody',  note:'铁人体质 +1' },
 ];
 
 /* ── 对手团体库：6 组正经虚构名 + 6 组谐音梗 ── */

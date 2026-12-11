@@ -11,6 +11,9 @@ import { MEMBER_DEFS, TRAITS, TRAIT_BY_ID } from '../data/members.js';
 import { STATUS_PAIRS, WEEK_GOALS } from '../data/progress.js';
 import { SKINS, SKIN_BY_ID } from '../data/skins.js';
 import { openAssets, renderAssets, updatePrices } from './asset.js';
+import { canScheduleProduction, makeSeriesDecision, startSeries } from './operations.js';
+import { createStagePlan } from './stage-plan.js';
+import { operationsHtml, stagePlanHtml } from '../ui/operations.js';
 import { openBattle } from './battle.js';
 import { settleDayEnd, settleFinal, settleMemberSlot, settleSlot, settleWeek } from './settle.js';
 import { addLog, showCurtain, toast } from '../ui/fx.js';
@@ -406,7 +409,7 @@ export function renderActs(){
       b.onclick = ()=>{ mut.actTab = b.dataset.tab; renderActs(); };
     });
   }
-  const list = mut.actTab==='group' ? GRP : (mut.actTab==='personal' ? TRAIN : REST);
+  const list = mut.actTab==='group' ? GRP.filter(canScheduleProduction) : (mut.actTab==='personal' ? TRAIN : REST);
   const meta = $('actMeta');
   if(meta) meta.textContent = `${list.length} 项`;
   const grid = $('actGrid');
@@ -456,7 +459,7 @@ export function beginWeek(){
   let goal = WEEK_GOALS[(idx*2+1) % WEEK_GOALS.length];
   const lastGoalId = state.week ? state.week.goalId : null;
   if(goal.id===lastGoalId) goal = WEEK_GOALS[(WEEK_GOALS.indexOf(goal)+1) % WEEK_GOALS.length];
-  state.week = {idx, goalId:goal.id, start:weekSnapshot(), shows:0, rests:0, resolved:false};
+  state.week = {idx, goalId:goal.id, start:weekSnapshot(), shows:0, rests:0, resolved:false, stage:createStagePlan(idx)};
   addLog(`🎯 第 ${idx+1} 周目标：${goal.label} · ${goal.desc}`,'warn');
 }
 
@@ -478,7 +481,7 @@ export function weekProgress(){
 /* 统计当日演出/休息场次（供 shows / rests 类周目标计分） */
 export function weekCountSlot(act){
   if(!state.week) return;
-  if(act.type==='group') state.week.shows++;
+  if(act.type==='group' && !act.production) state.week.shows++;
   else if(act.type==='rest') state.week.rests++;
 }
 
@@ -521,6 +524,10 @@ export function renderStatus(){
 
   box.innerHTML = `
     ${weekGoalHtml()}
+    <fieldset class="ops-fieldset" ${state.executing || state.eventOpen || state.week?.resolved || state.over ? 'disabled' : ''}>
+      ${operationsHtml()}
+      ${stagePlanHtml()}
+    </fieldset>
     <div class="luck-weather">
       <div class="lw-emoji">${w.emoji}</div>
       <div class="lw-body">
@@ -536,6 +543,26 @@ export function renderStatus(){
     </div>
     <div class="luck-buffs">${buffChips || '<span class="chip" style="opacity:.6">暂无临时效果</span>'}</div>
     <div class="luck-seed">本局种子 <b class="num">${seedToText(state.seed)}</b></div>`;
+  const start = $('startSeries');
+  if(start) start.onclick = () => { startSeries(); renderAll(); };
+  box.querySelectorAll('[data-series]').forEach(button => {
+    button.onclick = () => {
+      const text = makeSeriesDecision(button.dataset.series);
+      if(text) addLog(text, 'warn');
+      renderAll();
+    };
+  });
+  const plan = state.week?.stage;
+  const toggle = $('toggleStage');
+  if(toggle) toggle.onclick = () => { plan.skip = !plan.skip; renderStatus(); };
+  box.querySelectorAll('[data-stage-cast]').forEach(button => {
+    button.onclick = () => {
+      const index = Number(button.dataset.stageCast);
+      plan.cast = plan.cast.includes(index) ? plan.cast.filter(i => i !== index) : [...plan.cast, index];
+      renderStatus();
+      box.querySelector(`[data-stage-cast="${index}"]`)?.focus();
+    };
+  });
 }
 
 
@@ -624,6 +651,7 @@ export function quickRest(){
 export function openAddModal(actId){
   if(state.over || state.executing) return;
   const act = ACTIVITIES.find(a=>a.id===actId);
+  if(!act || !canScheduleProduction(act)) return;
   if(state.solo!=null){
     if(act.id!=='rest' && MEMBERS[state.solo].hospital){
       addLog(`🏥 ${MEMBERS[state.solo].name} 正在住院，今天只能安排休息！`,'bad'); return;
@@ -679,7 +707,7 @@ export function updateModalPicks(){
     ? `<span class="k">预计收入</span><b style="color:var(--ok)">+${fmtM([...mut.modal.picked].reduce((s,i)=>s+Math.round(act.money*perfMult(MEMBERS[i])*(act.risky?1.075:1)),0))}</b>`
     : '';
   const btn = $('addConfirm');
-  if(btn) btn.disabled = !(mut.modal.picked.size>0 && total<=state.coins);
+  if(btn) btn.disabled = !(mut.modal.picked.size >= (act.min || 1) && total<=state.coins);
 }
 
 export function renderModal(){
@@ -747,7 +775,11 @@ export function closeModal(){
 
 export function confirmAdd(){
   const act = ACTIVITIES.find(a=>a.id===mut.modal.actId);
-  if(mut.modal.picked.size===0){ addLog('⚠️ 请至少选择一名成员','bad'); return; }
+  if(!act || !canScheduleProduction(act) || state.executing || state.over) return;
+  if(mut.modal.picked.size < (act.min || 1)){
+    addLog(`⚠️ 请至少选择 ${act.min || 1} 名成员`, 'bad');
+    return;
+  }
   const hosp = [...mut.modal.picked].filter(i=>MEMBERS[i].hospital);
   if(act.id!=='rest' && hosp.length){
     addLog(`🏥 ${hosp.map(i=>MEMBERS[i].name).join('、')} 正在住院，今天只能安排休息！`,'bad'); return;
@@ -868,7 +900,13 @@ export async function finalizeDay(){
        这样对战给的名气/资金会计入新一周的起点，而不去冲淡新周目标的进度。 */
     if(!state.over && state.week && state.week.idx >= 0){
       renderAll();                    // 先让周结算结果落到界面上
-      await openBattle();             // 等玩家打完并点「继续运营」
+      if(state.week.stage?.skip){
+        const text = `第 ${state.week.idx + 1} 周放弃打榜`;
+        addLog(`📅 ${text}`, 'warn');
+        journalPush({ kind:'stage-skip', icon:'📅', text });
+      } else {
+        await openBattle();
+      }
       if(state.over) return;         // 万一战斗中触发了破产判定
     }
 

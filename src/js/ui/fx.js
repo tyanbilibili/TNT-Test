@@ -2,6 +2,7 @@
    视觉反馈：提示、飘字、彩带、幕布、雷达图、粒子
    —— v1.6.1 架构重构从单文件拆出，逻辑与 v1.6.0 一致
 */
+import { GAME_VERSION } from '../data/index.js';
 import { mut } from '../core/store.js';
 import { state } from '../core/store.js';
 import { $, esc, fmtM, rnd } from '../core/util.js';
@@ -242,7 +243,7 @@ export function showRuin(title, sub, txt){
     <div class="settle-actions">
       <button class="btn primary" id="ruinHome">🔄 重新开始</button>
     </div>
-    <div class="vtag">时代少年团 · 经纪人模拟器 · v1.17.0</div>`;
+    <div class="vtag">时代少年团 · 经纪人模拟器 · v${GAME_VERSION}</div>`;
   $('game').style.display = 'none';
   $('home').style.display = 'none';
   $('settle').classList.add('show');

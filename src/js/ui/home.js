@@ -4,9 +4,9 @@
 */
 import { mut } from '../core/store.js';
 import { MEMBERS, state } from '../core/store.js';
-import { $, clamp, gRnd, makeRng, seedToText, textToSeed } from '../core/util.js';
+import { $, clamp, fmtM, gRnd, makeRng, seedToText, textToSeed } from '../core/util.js';
 import { MEMBER_DEFS } from '../data/members.js';
-import { DIFF_LABEL, DIFF_RANGES } from '../data/progress.js';
+import { DEFAULT_DIFF, DIFF_LABEL, DIFF_RANGES } from '../data/progress.js';
 import { SKINS, SKIN_BY_ID } from '../data/skins.js';
 import { openEncyc } from '../game/event.js';
 import { assignTraits, beginWeek, closeModal, journalReset, renderAll, resetMarket, resetMembers, rollWeather } from '../game/play.js';
@@ -15,8 +15,11 @@ import { openSaveMgr, renderSaveBox } from '../persist/save.js';
 import { addLog, toast } from './fx.js';
 import { closeSkinShop, openSkinShop } from './skin.js';
 import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
-import { dailyChallengeOf, encodeChallenge } from '../data/challenge.js';
-import { applyCarryToState, takeCarry } from '../game/career.js';
+import { dailyChallengeOf, decodeChallenge, encodeChallenge } from '../data/challenge.js';
+import { COMMISSIONS, commissionOf } from '../data/commissions.js';
+import { resetOperations } from '../game/operations.js';
+import { journalPush } from '../game/journal.js';
+import { applyCarryFans, applyCarryToState, takeCarry } from '../game/career.js';
 
 /* 超级皮肤首页舞台的开/关。
    它们是 position:fixed 的整屏插画，若游戏内不关掉会穿透面板，
@@ -177,6 +180,7 @@ export function renderDailyChallengeBar(){
   if(!box) return;
   let ch = null;
   try{ ch = dailyChallengeOf(); }catch(e){ return; }
+  const commission = commissionOf(ch.commission);
   const done = !!(mut.saveData.challengeDone && mut.saveData.challengeDone[ch.date]);
   box.innerHTML = `
     <div class="dc-inner">
@@ -184,29 +188,64 @@ export function renderDailyChallengeBar(){
       <div class="dc-txt">
         <b>${ch.title}</b>
         <small>${ch.desc}</small>
+        <small>${commission.icon} ${commission.name} · ${commission.objective}</small>
       </div>
       <button type="button" class="dc-go" id="dcGo">${done ? '再打一局' : '接受挑战 →'}</button>
       <button type="button" class="dc-copy" id="dcCopy" title="复制分享码">复制码</button>
-    </div>`;
+    </div>
+    <details class="commission-chooser">
+      <summary>经纪人委托与分享码</summary>
+      ${COMMISSIONS.map(c => `<div class="commission-choice">
+        <b>${c.icon} ${c.name}</b>
+        <small>${c.objective} 启动资金 ${fmtM(c.coins)}。</small>
+        <div class="ops-actions">
+          <button type="button" class="dc-copy" data-commission="${c.id}" data-days="${c.days}">玩 ${c.days} 天短局</button>
+          <button type="button" class="dc-copy" data-commission="${c.id}" data-days="30">加入 30 天赛季</button>
+        </div>
+      </div>`).join('')}
+      <form id="commissionCodeForm" class="commission-code">
+        <label for="commissionCode">分享码</label>
+        <input id="commissionCode" placeholder="TNT2-…" maxlength="40" required>
+        <button type="submit" class="dc-copy">开局</button>
+      </form>
+    </details>`;
   const go = $('dcGo');
   if(go) go.onclick = ()=>{
     const seedInput = $('seedInput');
     if(seedInput) seedInput.value = seedToText(ch.seed);
-    startGame(ch.days, ch.mode === '困难' ? 60000 : 80000, ch.mode === '随心所欲' ? '随心所欲' : ch.mode, ch.seed);
-    state.challenge = { code: ch.code, date: ch.date, seed: ch.seed };
-    import('../game/journal.js').then(j => j.journalPush({
-      kind:'challenge', icon:'🗓️', text:`接受每日挑战 ${ch.code}`, ok:true
-    })).catch(()=>{});
+    startCommissionRun(ch, {code:ch.code, date:ch.date, seed:ch.seed});
+    journalPush({ kind:'challenge', icon:'🗓️', text:`接受每日挑战 ${ch.code}`, ok:true });
   };
   const cp = $('dcCopy');
   if(cp) cp.onclick = ()=>{
-    const code = encodeChallenge(ch.seed, ch.days, ch.mode);
+    const code = encodeChallenge(ch.seed, ch.days, ch.mode, ch.commission);
     try{
       if(navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(code).then(()=>toast('📋 分享码已复制：'+code));
+        navigator.clipboard.writeText(code).then(()=>toast('📋 分享码已复制：'+code), ()=>toast('分享码：'+code));
       } else toast('分享码：'+code);
     }catch(e){ toast('分享码：'+code); }
   };
+  box.querySelectorAll('[data-commission]').forEach(button => {
+    button.onclick = () => startCommissionRun({
+      days:Number(button.dataset.days), mode:'标准', seed:seedArg(), commission:button.dataset.commission
+    });
+  });
+  $('commissionCodeForm').onsubmit = event => {
+    event.preventDefault();
+    const shared = decodeChallenge($('commissionCode').value);
+    if(!shared){ toast('分享码无效，请核对后重试'); return; }
+    startCommissionRun(shared);
+  };
+}
+
+function startCommissionRun(run, challenge = null){
+  state.difficulty = run.mode;
+  state.diff = {...DEFAULT_DIFF};
+  const def = commissionOf(run.commission);
+  const coins = def?.coins ?? (run.mode === '困难' ? 60000 : 80000);
+  startGame(run.days, coins, challenge ? '每日挑战' : def?.name || '种子挑战', run.seed, {
+    commission:run.commission, challenge, fixedStart:true
+  });
 }
 
 export function renderSoloPicks(){
@@ -287,7 +326,8 @@ export function renderDiffPanel(){
 }
 
 
-export function startGame(days, coins, mode, seed){
+export function startGame(days, coins, mode, seed, options = {}){
+  state.solo = options.solo ?? null;
   /* v1.2.0：种子挑战——传 seed 则整局随机序列可复现；不传则用真随机种子并记录 */
   const useSeed = (seed === undefined || seed === null || seed === '') ? ((Math.random()*0xFFFFFFFF)>>>0) : (typeof seed==='number' ? (seed>>>0) : textToSeed(seed));
   state.seed = useSeed;
@@ -310,7 +350,9 @@ export function startGame(days, coins, mode, seed){
   /* v1.16.0：决策日志 / 羁绊 / 挑战 / 生涯传承 */
   state.journal = [];
   state.bonds = {};
-  state.challenge = null;
+  state.challenge = options.challenge || null;
+  state.fixedStart = !!options.fixedStart;
+  resetOperations(options.commission);
   state.careerCarry = null;
   try{ journalReset(); seedBondsFlat(); }catch(e){}
   resetMarket(); resetMembers();   // v1.1.2：运行时状态统一重置（原为两处内联逐字段重置）
@@ -322,8 +364,10 @@ export function startGame(days, coins, mode, seed){
     m.fans  = Math.max(1000, Math.round(m.baseFans * (0.85 + mut.gameRng()*0.30))); // 粉丝 85%~115%
   });
   /* v1.16.0：生涯传承包在属性重置之后注入，避免被覆盖 */
-  applyCarryIfAny();
-  try{ import('../game/career.js').then(c => c.applyCarryFans && c.applyCarryFans()).catch(()=>{}); }catch(e){}
+  if(!state.fixedStart){
+    applyCarryIfAny();
+    applyCarryFans();
+  }
   /* v1.2.2：外壳改为 #home / #game 双容器（视觉层），玩法数值不变 */
   const homeEl = $('home'); if(homeEl) homeEl.style.display = 'none';
   const gameEl = $('game'); if(gameEl) gameEl.style.display = 'block';
@@ -355,9 +399,7 @@ export function startGame(days, coins, mode, seed){
 
 
 export function startSolo(days, coins, mode, seed){
-  state.solo = mut.soloPick;
-  state.slotCount = 3;
-  startGame(days, coins, mode, seed);
+  startGame(days, coins, mode, seed, {solo:mut.soloPick});
 }
 
 
