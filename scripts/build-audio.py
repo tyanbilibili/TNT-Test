@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""build-audio.py — 程序化编曲：卡池超皮 BGM + 指令战音效
-零第三方依赖（仅标准库 wave/struct/math/array），产出 WAV 后用 ffmpeg 转 OGG/MP3。
+"""build-audio.py — 配乐与指令战音效统一入口。
+BGM 交给 build-soundtrack.py（NumPy + FFmpeg）。SFX 仍用标准库合成，再由 FFmpeg 编码。
 
 用法：
   python scripts/build-audio.py          # 生成全部
@@ -997,7 +997,8 @@ def build_sfx(sfx_id: str) -> list[float]:
 # ───────────────────────── 主流程 ─────────────────────────
 
 BGM_IDS = [
-    "neon", "cream", "zhulin", "weilu", "skyland", "chunsheng",
+    "neon", "cream", "sakura", "ocean", "autumn", "cyber", "guofeng",
+    "zhulin", "weilu", "skyland", "chunsheng",
     "paperstage", "shengxia", "qiufen", "poster", "enamel", "mirror", "onair",
 ]
 SFX_IDS = [
@@ -1017,17 +1018,8 @@ def main():
     bgm_list = [i for i in BGM_IDS if not only or i in only]
     sfx_list = [i for i in SFX_IDS if not only or i in only]
 
-    for tid in bgm_list:
-        print(f"[bgm] {tid} …", flush=True)
-        bus = build_track(tid)
-        wav = OUT_WAV / f"{tid}.wav"
-        write_wav(wav, bus)
-        ogg = OUT_BGM / f"{tid}.ogg"
-        ffmpeg_convert(wav, ogg, ["-c:a", "libvorbis", "-q:a", "4"])
-        # 预览用 mp3（可选）
-        mp3 = OUT_BGM / f"{tid}.mp3"
-        ffmpeg_convert(wav, mp3, ["-c:a", "libmp3lame", "-q:a", "5"])
-        print(f"       → {ogg.name} / {mp3.name}", flush=True)
+    if bgm_list:
+        subprocess.run([sys.executable, str(Path(__file__).with_name('build-soundtrack.py')), *bgm_list], check=True)
 
     for sid in sfx_list:
         print(f"[sfx] {sid} …", flush=True)

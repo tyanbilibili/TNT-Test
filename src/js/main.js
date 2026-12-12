@@ -24,6 +24,7 @@ import { loadGame, saveGame, claimDailyGems } from './persist/save.js';
 import { initCloudSync } from './persist/cloudPanel.js';
 import { initTheme, applySkin, onSkinApplied, openSkinShop } from './ui/skin.js';
 import { initOnAir } from './ui/onair.js';
+import { initZhulin } from './ui/zhulin.js';
 import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui/home.js';
 import { initSparks, toast } from './ui/fx.js';
 import { initPaperStage } from './ui/paperstage.js';
@@ -64,7 +65,6 @@ Object.assign(window, {
 /* ══════════ 3. 限定皮肤素材 ══════════
    v1.6.2：素材按皮肤分包，切到哪套就补画哪套
    v1.7.0：晴空巡礼同样走 paintSkinAssets（映射表在 data/assets.js） */
-paintSkinAssets('zhulin');
 paintSkinAssets('weilu');
 paintSkinAssets('skyland');
 paintSkinAssets('chunsheng');
@@ -84,7 +84,6 @@ onSkinApplied((id) => onSkinForAudio(id));
 /* 超级皮肤首页舞台：换肤到某套且正停在首页时挂上，换走或进游戏时摘掉。
    v1.8.0：竹林 / 晴空 / 春季共用同一套判定。 */
 const HERO_BY_SKIN = {
-  zhulin:   { id:'zlinHero', cls:'zh-on' },
   skyland:  { id:'skyHero', cls:'hero-on' },
   chunsheng:{ id:'chunHero', cls:'chun-on' },
   paperstage:{ id:'paperHero', cls:'paper-on' },
@@ -160,6 +159,7 @@ if (gachaBtn) gachaBtn.onclick = openZlGacha;
 
 /* ══════════ 4. 启动（顺序与 v1.6.0 一致） ══════════ */
 initOnAir();
+initZhulin();
 initTheme();
 initPaperStage();
 initSummerStage();

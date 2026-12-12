@@ -40,7 +40,7 @@ function packOf(skinId){
 
 /** 皮肤 id → { bg_main, bg_mtn, ... } 绝对 URL */
 export const SKIN_IMG = {
-  zhulin: packOf('zhulin'),
+  zhulin: { ...packOf('zhulin'), bg_main: new URL('zhulin/path.webp', BASE).href },
   weilu:  packOf('weilu'),
   skyland: packOf('skyland'),
   chunsheng: packOf('chunsheng'),
@@ -63,16 +63,6 @@ export const ASSET_KEYS = KEYS;
    注意：表里的键是「页面 DOM id」，值是 SKIN_IMG 里的素材键。
    新增皮肤 = 加一项，引擎零改动。 */
 export const STAGE_MAP = {
-  zhulin: {
-    zlMtn:    'bg_mtn',
-    zlForest: 'bg_forest',
-    zlMoon:   'fx_moon',
-    zlBlot1:  'fx_ink',
-    zlBlot2:  'fx_ink',
-    zlBam1:   'deco',
-    zlBam2:   'deco',
-    zlBam3:   'deco',
-  },
   weilu: {
     wlMtn:    'bg_mtn',
     wlForest: 'bg_forest',

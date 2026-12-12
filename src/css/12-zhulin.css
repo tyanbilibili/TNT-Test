@@ -1,1503 +1,297 @@
-/* 12-zhulin.css
-   v1.6.0 竹林幽语：四色体系、六层背景、水墨粒子
-   —— 由 v1.6.1 架构重构从单文件切出，内容与 v1.6.0 逐字节一致 */
-/* ══════════════════════════════════════════════════════════════
-   v1.6.0 · 竹林幽语（zhulin）— 中式水墨武侠 · 超级皮肤
-   竹 / 墨 / 纸 / 朱 四色体系
-   ══════════════════════════════════════════════════════════════ */
-[data-skin="zhulin"]{
-  /* ── 底色：宣纸暖白 ── */
-  --bg:#EDE7D9;  --bg-2:#E2DAC8;
-  --surface:rgba(255,253,245,.62);  --surface-2:rgba(255,253,245,.80);  --surface-3:rgba(255,254,249,.94);
-  --line:rgba(23,27,29,.16);  --line-2:rgba(23,27,29,.30);
-  --ink:#171B1D;  --ink-2:#2C3336;  --ink-3:#4C565A;
-  /* ── 竹绿 / 朱红 ── */
-  --pink:#B23A2A;  --cyan:#5E8058;  --violet:#3D5A3C;
-  --accent:#B23A2A;  --accent-2:#5E8058;
-  --gold:#8FAE86;  --ok:#5E8058;  --bad:#B23A2A;
-  --glow:0 0 30px rgba(94,128,88,.30);
-  --shadow:0 18px 52px rgba(23,27,29,.20);  --shadow-sm:0 8px 24px rgba(23,27,29,.14);
-  /* ── 宋式直角 ── */
-  --r-lg:10px;  --r-md:6px;  --r-sm:3px;  --blur:14px;
-  /* ── 水墨晕染替代霓虹光斑 ── */
-  --blob-1:#D8CFB8;  --blob-1-pos:38% 42%;  --blob-2:#C6C9BC;  --blob-3:#DCD4C0;  --blob-4:#BFC4B6;
-  --beam-1:rgba(178,58,42,.55);  --beam-2:rgba(94,128,88,.50);  --beam-3:rgba(44,51,54,.45);
-  --title-grad:linear-gradient(100deg,#0B0D0E 0%,#2C3336 24%,#B23A2A 48%,#3D5A3C 72%,#0B0D0E 100%);
-  --glow-color:rgba(94,128,88,.26);
-  --grid-color:rgba(23,27,29,.030);
-  --grain-opacity:.042;  --blob-blur:100px;  --blob-opacity:0;
-  /* ── 纸纹：细密纤维 ── */
-  --skin-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23p)' opacity='.52'/%3E%3C/svg%3E");
-  --skin-pattern-size:320px 320px;
-  --skin-pattern-opacity:.30;
-  --skin-pattern-blend:multiply;
+/* 竹林幽语 · 幽篁小筑。独立册页式排版、水墨画框与朱印。 */
+[data-skin="zhulin"],
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on),
+#zlPullStage[data-pool="zhulin"] {
+  --zg-paper:#f2eee2; --zg-cream:#fbf7ed; --zg-moss:#53675a; --zg-deep:#1e382e; --zg-verm:#a34332;
+  --zg-serif:"STKaiti","KaiTi","Kaiti SC","Songti SC","SimSun",serif;
+  --zg-grain:url('../assets/skins/zhulin/paper-grain.webp');
+  --zg-grove:url('../assets/skins/zhulin/grove.webp');
+  --zg-path:url('../assets/skins/zhulin/path.webp');
+  --bg:#f2eee2; --bg-2:#fbf7ed; --surface:#faf6ec; --surface-2:#eae5d8; --surface-3:#e0dbc9;
+  --line:#d0c8b7; --line-2:#9a9d87; --ink:#192b22; --ink-2:#3d5146; --ink-3:#586b5e;
+  --accent:#a34332; --accent-2:#426c56; --pink:#a34332; --cyan:#4a715d; --violet:#736148;
+  --gold:#825a2d; --ok:#2f6343; --bad:#a23829;
+  --r:3px; --r-sm:3px; --r-md:4px; --r-lg:5px;
+  --shadow:0 15px 35px #293b2b19; --shadow-sm:0 5px 16px #26352810; --glow:0 4px 10px #54341b14;
   color-scheme:light;
 }
-
-/* ── 关掉霓虹光斑与追光：水墨不需要光束 ── */
-[data-skin="zhulin"] .blob,
-[data-skin="zhulin"] .beam{display:none;}
-
-/* ── 水墨背景舞台（只在本皮肤显示） ── */
-#zlinBg{display:none;}
-[data-skin="zhulin"] #zlinBg{
-  display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
-  /* 亮宣纸渐变底：主文件 body 只有纯色 #EDE7D9，水墨图叠上去会整体发灰。
-     demo 里这层是 #stage 的 radial-gradient，必须一并带上。 */
-  background:radial-gradient(120% 80% at 50% 0%,#FBF7EE 0%,#F3EEE2 34%,#EDE7D9 62%,#E4DCCC 100%);
-}
-
-/* 层1 · 远山云海 */
-.zl-mtn{
-  position:absolute;inset:0;
-  background-repeat:no-repeat;background-position:center 58%;background-size:118% auto;
-  opacity:.62;
-  filter:contrast(.96) brightness(1.06) saturate(.85);
-  mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 78%,rgba(0,0,0,.35) 100%);
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 78%,rgba(0,0,0,.35) 100%);
-  animation:zlMtn 26s var(--ease) infinite;
-}
-@keyframes zlMtn{
-  0%  {transform:scale(1.02)  translate3d(0.8%,0.6%,0);   filter:contrast(.94) brightness(1.08) saturate(.85);}
-  33% {transform:scale(1.075) translate3d(-1.6%,-2.2%,0); filter:contrast(1.04) brightness(1.14) saturate(.88);}
-  66% {transform:scale(1.035) translate3d(-0.6%,1.4%,0);  filter:contrast(.97) brightness(1.08) saturate(.83);}
-  100%{transform:scale(1.02)  translate3d(0.8%,0.6%,0);   filter:contrast(.94) brightness(1.08) saturate(.85);}
-}
-
-/* 层2 · 云海三层反向漂移 */
-.zl-fog{
-  position:absolute;left:-25%;width:150%;height:64%;
-  mix-blend-mode:screen;
-  background:radial-gradient(60% 100% at 50% 50%,
-    rgba(255,255,252,.86) 0%,rgba(250,248,240,.44) 44%,transparent 76%);
-  filter:blur(14px);
-}
-.zl-fog.f1{top:34%;animation:zlFog1 46s linear infinite;}
-.zl-fog.f2{top:46%;height:52%;opacity:.72;
-  background:radial-gradient(52% 100% at 50% 50%,
-    rgba(255,255,250,.72) 0%,rgba(246,244,236,.34) 50%,transparent 78%);
-  animation:zlFog2 62s linear infinite reverse;}
-.zl-fog.f3{top:56%;height:44%;opacity:.46;filter:blur(24px);animation:zlFog1 78s linear infinite;}
-@keyframes zlFog1{
-  0%{transform:translate3d(-9%,0,0) scaleY(1);}
-  50%{transform:translate3d(6%,-2.2%,0) scaleY(1.08);}
-  100%{transform:translate3d(-9%,0,0) scaleY(1);}
-}
-@keyframes zlFog2{
-  0%{transform:translate3d(11%,1%,0) scaleY(1.05);}
-  50%{transform:translate3d(-7%,-3%,0) scaleY(.96);}
-  100%{transform:translate3d(11%,1%,0) scaleY(1.05);}
-}
-
-/* 层3 · 密林剪影 */
-.zl-forest{
-  position:absolute;inset:0;
-  background-repeat:no-repeat;background-position:center 100%;background-size:cover;
-  opacity:.22;filter:blur(.5px) brightness(1.1) contrast(1.04) saturate(.8);
-  mask-image:linear-gradient(to bottom,transparent 0%,#000 30%,#000 74%,rgba(0,0,0,.5) 100%);
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 30%,#000 74%,rgba(0,0,0,.5) 100%);
-  animation:zlForest 26s ease-in-out infinite;
-}
-@keyframes zlForest{
-  0%,100%{transform:translate3d(0,0,0) scale(1.02);}
-  50%{transform:translate3d(-1.6%,0,0) scale(1.06);}
-}
-
-/* 层4 · 月晕 */
-.zl-moon{
-  position:absolute;right:12%;top:9%;width:min(26vw,300px);height:min(26vw,300px);
-  background-repeat:no-repeat;background-size:contain;background-position:center;
-  mix-blend-mode:screen;opacity:.66;filter:blur(.6px);
-  mask-image:radial-gradient(circle at 50% 50%,#000 20%,rgba(0,0,0,.5) 50%,transparent 74%);
-  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 20%,rgba(0,0,0,.5) 50%,transparent 74%);
-  animation:zlMoon 7.5s ease-in-out infinite;
-}
-@keyframes zlMoon{
-  0%{opacity:.46;transform:scale(.95) rotate(0deg);}
-  28%{opacity:.82;transform:scale(1.06) rotate(2deg);}
-  55%{opacity:.58;transform:scale(1) rotate(-1.5deg);}
-  78%{opacity:.88;transform:scale(1.09) rotate(1deg);}
-  100%{opacity:.46;transform:scale(.95) rotate(0deg);}
-}
-
-/* 层5 · 竹枝（素材已带椭圆羽化，无需 blend） */
-.zl-bam{
-  position:absolute;background-repeat:no-repeat;background-size:contain;
-  will-change:transform;pointer-events:none;
-}
-.zl-bam.b1{
-  left:-14%;bottom:-12%;width:min(34vw,470px);height:82%;background-position:left bottom;
-  opacity:.62;transform-origin:100% 100%;
-  animation:zlBamL 11s ease-in-out infinite;
-  filter:drop-shadow(2px 0 3px rgba(23,27,29,.08));
-}
-.zl-bam.b2{
-  right:-18%;top:-18%;width:min(30vw,410px);height:74%;background-position:right top;
-  opacity:.52;transform-origin:0% 0%;
-  animation:zlBamR 13.5s ease-in-out infinite;
-  filter:drop-shadow(-2px 0 3px rgba(23,27,29,.06));
-}
-.zl-bam.b3{
-  right:4%;bottom:-24%;width:min(22vw,310px);height:52%;background-position:right bottom;
-  opacity:.34;animation:zlBamL 16s ease-in-out infinite reverse;
-}
-@keyframes zlBamL{
-  0%,100%{transform:rotate(-.7deg) translate3d(0,0,0);}
-  33%{transform:rotate(.5deg) translate3d(.5%,-.4%,0);}
-  66%{transform:rotate(-.35deg) translate3d(-.3%,.3%,0);}
-}
-@keyframes zlBamR{
-  0%,100%{transform:scaleY(-1) rotate(4deg) translate3d(0,0,0);}
-  40%{transform:scaleY(-1) rotate(5.2deg) translate3d(-.6%,.5%,0);}
-  70%{transform:scaleY(-1) rotate(3.3deg) translate3d(.4%,-.3%,0);}
-}
-
-/* 层6 · 墨点偶落 */
-.zl-blot{
-  position:absolute;background-repeat:no-repeat;background-size:contain;background-position:center;
-  opacity:0;pointer-events:none;
-  mask-image:radial-gradient(circle at 50% 50%,#000 30%,rgba(0,0,0,.55) 62%,transparent 82%);
-  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 30%,rgba(0,0,0,.55) 62%,transparent 82%);
-}
-.zl-blot.i1{left:-9%;top:52%;width:min(34vw,430px);height:min(34vw,430px);animation:zlInk 17s ease-out infinite;}
-.zl-blot.i2{right:-6%;bottom:-10%;width:min(28vw,360px);height:min(28vw,360px);animation:zlInk 23s ease-out infinite 7s;}
-@keyframes zlInk{
-  0%{opacity:0;transform:scale(.55) rotate(-8deg);}
-  6%{opacity:.20;transform:scale(.86) rotate(-4deg);}
-  13%{opacity:.13;transform:scale(1) rotate(0deg);}
-  26%{opacity:.055;transform:scale(1.06) rotate(2deg);}
-  40%,100%{opacity:0;transform:scale(1.1) rotate(3deg);}
-}
-
-/* ── 朱红印章 ── */
-.zl-seal{
-  display:inline-block;width:38px;height:38px;
-  background-repeat:no-repeat;background-size:contain;
-  opacity:.74;transform:rotate(-6deg);
-  filter:contrast(1.5) saturate(1.6) brightness(.9);
-}
-
-
-/* ══════════════════════════════════════════════════════════════════
-   v1.6.2 · 四色体系修复：让「竹」真正出现在界面上
-   ──────────────────────────────────────────────────────────────────
-   问题：皮肤的 tone 原为 'light'，因此继承了奶油皮肤那 60 条
-   [data-tone="light"] 硬编码规则（粉 #F2786A / 青 #5EBFB6 / 紫 #9C86E0），
-   竹绿 --accent-2 虽然定义在变量里，却没有任何一处真正用到它。
-   结果：界面只剩黑、白、朱三色，四色体系名不副实。
-
-   修法分两层：
-     ① skins.js 里把 tone 改成 'ink'，切断与奶油色的继承关系；
-     ② 这里重新定义整套四色的「角色分工」，并显式覆盖所有被污染的位置。
-
-   四色角色（这是本次修复的核心设计决定）：
-     墨  --ink      文字、轮廓、深底
-     纸  --bg       底色
-     朱  --accent   点睛：印章、主按钮、强调数字、警示
-     竹  --accent-2 结构：分隔线、次级标签、进度条、成功态、装饰
-
-   关键：绿色必须出现在「每天都会看到」的地方，而不是只藏在某个角落的装饰里。
-   所以进度条、标签、分隔线、成员状态条、菜单悬停线，全部走竹绿。
-   ══════════════════════════════════════════════════════════════════ */
-
-/* ── 1. 变量层：补全四色的完整色阶 ──
-   原定义只有 --accent / --accent-2 两个点色，没有可用于描边、底纹、悬停的中间色阶。
-   这里补齐：竹绿的深/中/浅三档，朱红的深/中/浅三档，以及纸的三档。 */
-[data-skin="zhulin"]{
-  /* 竹：深墨竹 → 竹绿 → 浅竹青 */
-  --bamboo-900:#2A4030;   /* 深墨竹：描边、深底 */
-  --bamboo-700:#44603F;   /* 中墨竹 */
-  --bamboo:#5E8058;       /* 主竹绿 --accent-2 */
-  --bamboo-500:#77986E;   /* 亮一档：悬停 */
-  --bamboo-300:#9DBB92;   /* 浅竹青：次级文字 */
-  --bamboo-100:#D4E2CC;   /* 极浅竹：底纹 */
-
-  /* 朱：深朱 → 朱红 → 浅朱 */
-  --vermilion-700:#8A2A1E;
-  --vermilion:#B23A2A;    /* 主朱 --accent */
-  --vermilion-400:#C9573F;
-  --vermilion-200:#E0A090;
-
-  /* 纸：亮 → 中 → 暗 */
-  --paper-100:#F7F2E6;
-  --paper:#EDE7D9;
-  --paper-300:#DCD3BF;
-
-  /* 状态色：也拉回四色体系，不再借用粉青紫 */
-  --ok:#5E8058;           /* 成功 = 竹绿 */
-  --bad:#B23A2A;          /* 失败 = 朱红 */
-  --gold:#8FAE86;         /* 金 → 浅竹（印泥点缀用） */
-  --violet:#44603F;       /* 原紫 → 墨竹（部分组件依赖此变量） */
-}
-
-/* ── 2. 进度条：四色体系里最重要的「每天都看见」的位置 ──
-   体力=竹绿（生长），心情=朱红（气血），实力=墨竹（沉稳），名气=朱（声望）。
-   不再出现粉紫青橙。 */
-[data-skin="zhulin"] .bar{background:rgba(23,27,29,.10);}
-[data-skin="zhulin"] .bar > i.b-stam{background:linear-gradient(90deg,#5E8058,#9DBB92);}
-[data-skin="zhulin"] .bar > i.b-mood{background:linear-gradient(90deg,#B23A2A,#E0A090);}
-[data-skin="zhulin"] .bar > i.b-skill{background:linear-gradient(90deg,#44603F,#77986E);}
-[data-skin="zhulin"] .bar > i.b-fame{background:linear-gradient(90deg,#8A2A1E,#C9573F);}
-
-/* ── 3. 标签：up 用竹绿表示「有利」，down 用朱红表示「不利」 ── */
-[data-skin="zhulin"] .chip{
-  background:rgba(23,27,29,.045);
-  border-color:rgba(23,27,29,.16);
-}
-[data-skin="zhulin"] .chip.up{
-  color:#44603F;
-  background:rgba(94,128,88,.12);
-  border-color:rgba(94,128,88,.28);
-}
-[data-skin="zhulin"] .chip.down{
-  color:#8A2A1E;
-  background:rgba(178,58,42,.10);
-  border-color:rgba(178,58,42,.26);
-}
-
-/* ── 4. 主按钮：朱红实心（点睛）──
-   原规则走 [data-tone="light"] 的粉橙渐变，必须显式覆盖。 */
-[data-skin="zhulin"] .btn.primary{
-  background:linear-gradient(150deg,#C9573F,#B23A2A 52%,#8A2A1E);
-  color:#FBF5E8;
-  border:none;
-  box-shadow:
-    0 10px 28px rgba(138,42,30,.28),
-    inset 0 1px 0 rgba(240,200,180,.26),
-    inset 0 -2px 8px rgba(60,12,6,.24);
-}
-[data-skin="zhulin"] .btn.primary:hover{
-  box-shadow:
-    0 14px 38px rgba(138,42,30,.36),
-    0 0 24px rgba(178,58,42,.20),
-    inset 0 1px 0 rgba(246,214,198,.34);
-}
-/* 次级按钮：竹绿描边 */
-[data-skin="zhulin"] .btn{
-  border-color:rgba(94,128,88,.26);
-  color:#2C3336;
-}
-[data-skin="zhulin"] .btn:hover{
-  border-color:rgba(94,128,88,.52);
-  background:rgba(94,128,88,.07);
-}
-
-/* ── 5. 顶栏：把奶油色的白玻璃换成宣纸 ── */
-[data-skin="zhulin"] .topbar{
-  background:rgba(250,246,236,.82);
-  border-color:rgba(23,27,29,.14);
-  box-shadow:0 8px 26px rgba(23,27,29,.10);
-}
-[data-skin="zhulin"] .brand b{
-  background:linear-gradient(100deg,#171B1D,#2C3336 34%,#B23A2A 62%,#5E8058 88%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-}
-/* 天数环：朱红 */
-[data-skin="zhulin"] .dial-ring .fill{stroke:#B23A2A;}
-[data-skin="zhulin"] .dial-ring .track{stroke:rgba(23,27,29,.14);}
-[data-skin="zhulin"] .hstat-box{background:rgba(255,253,245,.70);border-color:rgba(23,27,29,.14);}
-/* 顶栏图标：压成墨色，避免彩色 emoji 破坏水墨氛围 */
-[data-skin="zhulin"] .tb-ico,
-[data-skin="zhulin"] .hstat-box .ico{
-  filter:grayscale(1) contrast(1.15) brightness(.72);
-  opacity:.72;
-}
-
-/* ── 6. 浮层与面板：宣纸底 + 墨线 + 竹绿细边 ── */
-[data-skin="zhulin"] .sheet{
-  background:linear-gradient(172deg,rgba(252,249,242,.98),rgba(240,234,220,.99));
-  border-color:rgba(23,27,29,.16);
-}
-[data-skin="zhulin"] .panel{
-  border-color:rgba(23,27,29,.13);
-}
-/* 面板头顶加一道竹绿细线 —— 让绿色出现在每个面板上 */
-[data-skin="zhulin"] .panel::before{
-  content:'';position:absolute;left:18px;right:18px;top:0;height:1px;pointer-events:none;
-  background:linear-gradient(90deg,transparent,rgba(94,128,88,.42) 30%,rgba(94,128,88,.42) 70%,transparent);
-  z-index:2;
-}
-
-/* ── 7. 成员状态：头像不再走高饱和的本人色，改为墨底 + 竹绿描边 ── */
-[data-skin="zhulin"] .member .m-avatar{
-  background:linear-gradient(168deg,rgba(248,244,234,.96),rgba(226,218,200,.96));
-  box-shadow:inset 0 0 0 1px rgba(94,128,88,.30), 0 3px 10px rgba(23,27,29,.10);
-  filter:grayscale(.7) sepia(.16) brightness(1.02);
-  transition:filter .35s var(--ease), box-shadow .35s var(--ease);
-}
-[data-skin="zhulin"] .member:hover .m-avatar{
-  filter:grayscale(.25) sepia(.1);
-  box-shadow:inset 0 0 0 1px rgba(94,128,88,.58), 0 4px 14px rgba(23,27,29,.14);
-}
-[data-skin="zhulin"] .m-avatar::after{opacity:.28;}
-/* 档位标签：竹绿 */
-[data-skin="zhulin"] .m-slot-tag{
-  background:rgba(94,128,88,.13);
-  color:#3D5A3C;
-}
-/* 粉丝行分隔：竹绿极淡 */
-[data-skin="zhulin"] .m-fans{border-top-color:rgba(94,128,88,.18);}
-
-/* ── 8. 档位与行动卡：空位虚线走竹绿，已填走墨 ── */
-[data-skin="zhulin"] .slot.empty{
-  border-color:rgba(94,128,88,.22);
-  background:rgba(94,128,88,.025);
-}
-[data-skin="zhulin"] .slot.empty:hover{
-  border-color:rgba(94,128,88,.46);
-  background:rgba(94,128,88,.06);
-}
-[data-skin="zhulin"] .slot.empty.active{
-  border-color:rgba(178,58,42,.62);
-  background:rgba(178,58,42,.05);
-  box-shadow:inset 0 0 0 1px rgba(178,58,42,.16);
-}
-[data-skin="zhulin"] .slot[data-filled="1"]::before{
-  background:linear-gradient(100deg,transparent,rgba(94,128,88,.10),transparent);
-}
-[data-skin="zhulin"] .act-card{
-  background:rgba(255,253,245,.52);
-  border-color:rgba(23,27,29,.13);
-}
-[data-skin="zhulin"] .act-card:hover{
-  border-color:rgba(94,128,88,.46);
-  box-shadow:0 10px 26px rgba(23,27,29,.10);
-}
-[data-skin="zhulin"] .act-card.off{opacity:.40;filter:grayscale(.6);}
-
-/* 分类 Tab：选中走墨底白字，未选走竹绿 */
-[data-skin="zhulin"] .act-tab{
-  color:#4C565A;
-  border-color:transparent;
-}
-[data-skin="zhulin"] .act-tab:hover{
-  color:#2C3336;
-  background:rgba(94,128,88,.09);
-}
-[data-skin="zhulin"] .act-tab.on{
-  background:#2C3336;
-  color:#F7F2E6;
-  border-color:#2C3336;
-  box-shadow:none;
-}
-
-/* ── 9. 日志：左侧色条走四色 ── */
-[data-skin="zhulin"] .lg{background:rgba(255,253,245,.46);}
-[data-skin="zhulin"] .lg.good{
-  background:rgba(94,128,88,.07);
-  border-left:2px solid rgba(94,128,88,.55);
-}
-[data-skin="zhulin"] .lg.bad{
-  background:rgba(178,58,42,.06);
-  border-left:2px solid rgba(178,58,42,.55);
-}
-[data-skin="zhulin"] .lg.warn{
-  background:rgba(143,174,134,.08);
-  border-left:2px solid rgba(143,174,134,.50);
-}
-
-/* ── 10. 结算页：分数走墨，评级印章走朱，雷达图走竹 ── */
-[data-skin="zhulin"] .settle-score .big,
-[data-skin="zhulin"] .bigscore{
-  background:linear-gradient(120deg,#171B1D,#2C3336 40%,#B23A2A 74%,#5E8058);
-  -webkit-background-clip:text;background-clip:text;
-}
-[data-skin="zhulin"] .score-row .sr-bar{background:rgba(23,27,29,.12);}
-[data-skin="zhulin"] .score-row .sr-bar > i{
-  background:linear-gradient(90deg,#5E8058,#9DBB92);
-}
-[data-skin="zhulin"] .rank-seal{--seal:#B23A2A;}
-
-/* ── 11. 首页：标题、灯牌、模式卡 ── */
-[data-skin="zhulin"] .htitle::before{
-  background:linear-gradient(100deg,#171B1D 0%,#2C3336 26%,#B23A2A 52%,#5E8058 78%,#171B1D 100%);
-  background-size:260% 100%;
-  -webkit-background-clip:text;background-clip:text;
-}
-/* 七人灯牌：宣纸底 + 竹绿描边 */
-[data-skin="zhulin"] .idol-pill{
-  background:rgba(252,249,242,.78);
-  border-color:rgba(94,128,88,.24);
-  color:#2C3336;
-}
-[data-skin="zhulin"] .idol-pill .dot{
-  filter:grayscale(.55) sepia(.14);
-}
-[data-skin="zhulin"] .idol-pill:hover{
-  border-color:rgba(94,128,88,.56);
-  background:rgba(94,128,88,.08);
-  color:#171B1D;
-}
-/* 模式卡：宣纸底，主推那张用朱红描边 */
-[data-skin="zhulin"] .mode-card{
-  background:rgba(252,249,242,.72);
-  border-color:rgba(23,27,29,.13);
-}
-
-[data-skin="zhulin"] .mode-card:hover{
-  border-color:rgba(94,128,88,.44);
-  box-shadow:0 14px 36px rgba(23,27,29,.12);
-}
-[data-skin="zhulin"] .mode-card.featured{
-  border-color:rgba(178,58,42,.42);
-  box-shadow:0 0 0 1px rgba(178,58,42,.12), 0 16px 40px -18px rgba(178,58,42,.40);
-}
-[data-skin="zhulin"] .mode-card.featured::after{
-  color:#FBF5E8;
-  background:linear-gradient(120deg,#B23A2A,#8A2A1E);
-  box-shadow:0 4px 14px rgba(138,42,30,.34);
-}
-[data-skin="zhulin"] .mode-ico{filter:grayscale(.5) sepia(.2);}
-[data-skin="zhulin"] .mode-go{color:#5E8058;}
-
-[data-skin="zhulin"] .diffbtn.on,
-[data-skin="zhulin"] .soloPick.on{
-  background:#B23A2A;
-  color:#FBF5E8;
-  border-color:#B23A2A;
-  box-shadow:none;
-}
-[data-skin="zhulin"] .diffbtn:hover,
-[data-skin="zhulin"] .soloPick:hover{
-  border-color:rgba(94,128,88,.44);
-  color:#2C3336;
-}
-[data-skin="zhulin"] .home-opts{
-  background:rgba(252,249,242,.72);
-  border-color:rgba(23,27,29,.13);
-}
-[data-skin="zhulin"] .diff-panel{
-  background:rgba(94,128,88,.05);
-  border-color:rgba(94,128,88,.20);
-}
-[data-skin="zhulin"] .diffrow input[type=range]{accent-color:#5E8058;}
-
-[data-skin="zhulin"] .home-foot .btn.ghost.tiny{
-  border-color:rgba(94,128,88,.24);
-  color:#3D5A3C;
-  background:rgba(252,249,242,.66);
-}
-[data-skin="zhulin"] .home-foot .btn.ghost.tiny:hover{
-  border-color:rgba(94,128,88,.52);
-  background:rgba(94,128,88,.09);
-  color:#171B1D;
-}
-[data-skin="zhulin"] .sk-open-btn{
-  background:rgba(252,249,242,.72);
-  border-color:rgba(94,128,88,.24);
-}
-[data-skin="zhulin"] .sk-open-btn:hover{border-color:rgba(94,128,88,.52);}
-[data-skin="zhulin"] .seed-box input{
-  background:rgba(255,253,245,.72);
-  border-color:rgba(23,27,29,.16);
-}
-[data-skin="zhulin"] .seed-box input:focus{border-color:rgba(94,128,88,.52);}
-
-[data-skin="zhulin"] .wtag .wbar,
-[data-skin="zhulin"] .infra-bar,
-[data-skin="zhulin"] .album-card .wbar,
-[data-skin="zhulin"] .wbar.big,
-[data-skin="zhulin"] .enc-bar,
-[data-skin="zhulin"] .hd-bar,
-[data-skin="zhulin"] .scoreline .bar{
-  background:rgba(23,27,29,.12);
-}
-[data-skin="zhulin"] .wtag .wbar > i,
-[data-skin="zhulin"] .album-card .wbar > i{
-  background:linear-gradient(90deg,#5E8058,#9DBB92);
-}
-[data-skin="zhulin"] .asset-tab.on,
-[data-skin="zhulin"] .codex-tab.on{
-  background:#2C3336;
-  color:#F7F2E6;
-  box-shadow:none;
-}
-[data-skin="zhulin"] .trait{
-  color:#3D5A3C;
-  background:rgba(94,128,88,.11);
-  border-color:rgba(94,128,88,.26);
-}
-[data-skin="zhulin"] .m-syn.focus{
-  color:#3D5A3C;
-  background:rgba(94,128,88,.11);
-}
-[data-skin="zhulin"] .m-syn.rush{
-  color:#8A2A1E;
-  background:rgba(178,58,42,.09);
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   v1.6.2 · 竹林幽语首页重设计 —— 水墨武侠
-   ──────────────────────────────────────────────────────────────────
-   设计取向与围炉听雪明确区分：
-
-     围炉听雪  · 夜 · 暖 · 静    →  墨蓝雪夜，一盏窗火，孤屋听雪
-     竹林幽语  · 昼 · 墨 · 动    →  宣纸天光，一袭剑影，竹林风过
-
-   构图：主角是 fig_hero 那张剑客图，**大幅偏右**，与左侧菜单形成「对峙」——
-   这是武侠片海报的经典站位：人在右，字在左，中间留白让风穿过。
-
-   动效主轴是「风」：
-     竹叶掠过大半个屏幕 → 薄雾横向推移 → 人影衣袂微摆 → 墨点偶落
-     风是这张皮肤唯一的节奏，和围炉听雪的「静」正好相反。
-   ══════════════════════════════════════════════════════════════════ */
-
-/* ══ 舞台容器：只在竹林幽语时显示 ══ */
-#zlinHero{display:none;}
-/* 只在首页出现（由 JS 在进/出游戏时切换 .zh-on）。
-   游戏内用的是 #zlinBg 那套水墨舞台，两套不能同时在场，
-   否则 fixed 的剑客会穿透面板、在数据区留下灰色斑块。 */
-[data-skin="zhulin"] #zlinHero.zh-on{
-  display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
-  /* 宣纸天光：上亮下暖，左侧再压一层极淡的墨，给文字让出通道 */
-  background:
-    radial-gradient(120% 78% at 50% 0%,#FDFAF2 0%,#F6F1E4 40%,#EDE7D9 72%,#E2DAC8 100%);
-}
-
-/* ══ 层0 · 纸纹 ══ */
-.zh-paper{
-  position:absolute;inset:0;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)' opacity='.42'/%3E%3C/svg%3E");
-  background-size:300px 300px;
-  opacity:.30;
-  mix-blend-mode:multiply;
-}
-
-/* ══ 层1 · 远山（素材是水墨山脊） ══ */
-.zh-mtn{
-  position:absolute;left:0;right:0;bottom:26%;height:52%;
-  background-repeat:no-repeat;background-position:center 100%;background-size:110% auto;
-  opacity:.20;
-  filter:grayscale(1) contrast(.92) brightness(1.16);
-  mask-image:linear-gradient(to bottom,transparent 0%,#000 26%,#000 72%,transparent 96%);
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 26%,#000 72%,transparent 96%);
-  animation:zhMtn 42s ease-in-out infinite;
-}
-@keyframes zhMtn{
-  0%,100%{transform:scale(1.04) translate3d(-1.2%,0,0);opacity:.16;}
-  50%{transform:scale(1.09) translate3d(1.6%,-1.2%,0);opacity:.26;}
-}
-
-/* ══ 层2 · 薄雾：横向推移，唯一的大面积缓动 ══ */
-.zh-mist{
-  position:absolute;left:-30%;width:160%;height:46%;
-  background:radial-gradient(58% 100% at 50% 50%,rgba(255,253,246,.78) 0%,rgba(250,246,236,.30) 48%,transparent 78%);
-  filter:blur(26px);
-  mix-blend-mode:screen;
-}
-.zh-mist.f1{top:34%;animation:zhMist 58s linear infinite;}
-.zh-mist.f2{top:52%;height:38%;opacity:.62;animation:zhMist 76s linear infinite reverse;}
-@keyframes zhMist{
-  0%{transform:translate3d(-10%,0,0);}
-  50%{transform:translate3d(8%,-2.4%,0);}
-  100%{transform:translate3d(-10%,0,0);}
-}
-
-/* ══ 层3 · 剑客（主视觉，大幅偏右） ══
-   这是整张首页的视觉重心。responsive 用 vh 定尺度，保证「大大地放」。 */
-.zh-figure{
-  position:absolute;
-  right:3.5%;
-  bottom:-6%;
-  width:min(44vw,600px);
-  height:86vh;
-  background-repeat:no-repeat;
-  background-position:center bottom;
-  background-size:contain;
-  /* 墨色加深，让剑客从宣纸上「压」出来 */
-  filter:contrast(1.14) brightness(.94);
-  opacity:.94;
-  /* 边缘柔化。
-     ⚠️ 只保留「一条」mask —— 两层 + mask-composite 在 Chrome 下会被
-     -webkit-mask-composite:source-in 覆盖，反而让整块失效、露出硬边（踩过两次）。
-     单层同时处理右侧与顶部：用两个 linear-gradient 合成一个 mask 不行，
-     所以这里用右侧单层，顶部交给下方 .zh-figure-wash 的渐隐。 */
-  mask-image:linear-gradient(to right,#000 0%,#000 74%,rgba(0,0,0,.72) 86%,rgba(0,0,0,.28) 95%,transparent 100%);
-  -webkit-mask-image:linear-gradient(to right,#000 0%,#000 74%,rgba(0,0,0,.72) 86%,rgba(0,0,0,.28) 95%,transparent 100%);
-  animation:zhFigure 17s ease-in-out infinite;
-  transform-origin:50% 100%;
-}
-/* 人影的呼吸：极轻微的纵向伸缩 + 衣袂感 */
-@keyframes zhFigure{
-  0%,100%{transform:translate3d(0,0,0) scaleY(1) rotate(0deg);}
-  30%{transform:translate3d(-0.35%,-0.3%,0) scaleY(1.004) rotate(-0.18deg);}
-  62%{transform:translate3d(0.3%,0.16%,0) scaleY(1) rotate(0.12deg);}
-}
-/* 剑影底部的墨化：让人物自然融进纸里，不出现硬边 */
-.zh-figure-wash{
-  position:absolute;inset:0;pointer-events:none;
-  /* 底部 22% 内渐隐到纸色：剑柄、衣摆自然没入宣纸，不出现「被切掉」的观感 */
-  background:linear-gradient(to top,
-    #EDE7D9 0%,
-    rgba(237,231,217,.96) 8%,
-    rgba(237,231,217,.70) 15%,
-    rgba(237,231,217,.30) 22%,
-    transparent 34%);
-}
-/* 人物主体（单独一层，便于做局部墨晕扩散） */
-.zh-figure-ink{
-  position:absolute;inset:0;
-  background-repeat:no-repeat;background-position:center bottom;background-size:contain;
-  filter:contrast(1.1);
-}
-
-/* ══ 层4 · 竹枝（三枝，各自摇曳） ══ */
-.zh-bamboo{
-  position:absolute;background-repeat:no-repeat;background-size:contain;
-  will-change:transform;pointer-events:none;
-  /* 竹枝素材原本是墨色，这里叠一层竹绿染色 */
-  filter:sepia(1) hue-rotate(58deg) saturate(1.5) brightness(.86) contrast(1.05);
-}
-.zh-bamboo.b1{
-  left:-10%;bottom:-14%;width:min(30vw,420px);height:78%;background-position:left bottom;
-  opacity:.52;transform-origin:100% 100%;
-  animation:zhBambooL 12s ease-in-out infinite;
-}
-.zh-bamboo.b2{
-  right:-8%;top:-12%;width:min(22vw,300px);height:66%;background-position:right top;
-  opacity:.30;transform-origin:0% 0%;
-  transform:scaleX(-1);
-  animation:zhBambooR 15.5s ease-in-out infinite;
-}
-.zh-bamboo.b3{
-  left:2%;top:-6%;width:min(15vw,200px);height:44%;background-position:left top;
-  opacity:.20;transform-origin:0% 0%;
-  animation:zhBambooL 19s ease-in-out infinite reverse;
-}
-@keyframes zhBambooL{
-  0%,100%{transform:rotate(-.8deg) translate3d(0,0,0);}
-  34%{transform:rotate(.7deg) translate3d(.5%,-.4%,0);}
-  68%{transform:rotate(-.4deg) translate3d(-.3%,.3%,0);}
-}
-@keyframes zhBambooR{
-  0%,100%{transform:scaleX(-1) rotate(.9deg) translate3d(0,0,0);}
-  40%{transform:scaleX(-1) rotate(-.6deg) translate3d(.6%,.5%,0);}
-  72%{transform:scaleX(-1) rotate(.35deg) translate3d(-.4%,-.3%,0);}
-}
-
-/* ══ 层5 · 竖排题字：武侠海报的落款 ══ */
-.zh-vert{
-  position:absolute;right:clamp(14px,2.2vw,34px);top:18%;
-  transform:none;
-  writing-mode:vertical-rl;text-orientation:upright;
-  font-size:clamp(11px,1.05vw,15px);
-  letter-spacing:.52em;
-  color:rgba(23,27,29,.42);
-  font-weight:600;
-  opacity:0;
-  animation:zhVert 1.6s var(--ease) 1.1s forwards;
-}
-[data-skin="zhulin"] .zh-vert{opacity:0;}
-@keyframes zhVert{
-  0%{opacity:0;transform:translateY(-10px);letter-spacing:.9em;}
-  100%{opacity:1;transform:translateY(0);letter-spacing:.52em;}
-}
-
-/* ══ 层6 · 朱印（落款，小幅） ══ */
-.zh-seal{
-  position:absolute;left:clamp(16px,2.4vw,38px);bottom:6%;
-  width:clamp(26px,2.4vw,34px);height:clamp(26px,2.4vw,34px);
-  background-repeat:no-repeat;background-size:contain;
-  opacity:.78;transform:rotate(-5deg);
-  animation:zhSeal 9s ease-in-out infinite;
-}
-@keyframes zhSeal{
-  0%,100%{opacity:.66;transform:rotate(-5deg) scale(1);}
-  50%{opacity:.92;transform:rotate(-3deg) scale(1.04);}
-}
-
-/* ══ 层7 · 飞叶（风的可视化，2 组错峰） ══ */
-.zh-petal{
-  position:absolute;width:min(9vw,110px);height:min(9vw,110px);
-  background-repeat:no-repeat;background-size:contain;
-  opacity:0;pointer-events:none;
-  filter:sepia(1) hue-rotate(58deg) saturate(1.6) brightness(.8);
-}
-.zh-petal.p1{top:16%;animation:zhPetal 21s linear infinite;}
-.zh-petal.p2{top:42%;animation:zhPetal 27s linear infinite 9s;}
-@keyframes zhPetal{
-  0%{opacity:0;transform:translate3d(-16vw,0,0) rotate(0deg) scale(.8);}
-  8%{opacity:.34;}
-  50%{opacity:.26;transform:translate3d(48vw,7vh,0) rotate(200deg) scale(1);}
-  92%{opacity:.12;}
-  100%{opacity:0;transform:translate3d(112vw,-4vh,0) rotate(420deg) scale(.9);}
-}
-
-/* ══ 层8 · 暗角：把视线收向中部，四周压淡 ══ */
-.zh-vignette{
-  position:absolute;inset:0;pointer-events:none;
-  background:
-    radial-gradient(128% 92% at 52% 46%,transparent 40%,rgba(120,100,78,.10) 78%,rgba(90,74,58,.20) 100%),
-    linear-gradient(96deg,rgba(237,231,217,.86) 0%,rgba(237,231,217,.52) 24%,rgba(237,231,217,.06) 46%,transparent 60%);
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   竹林幽语 · 首页排布重设计
-   ──────────────────────────────────────────────────────────────────
-   与围炉听雪的「左菜单 + 右场景」不同，这里采用武侠海报的**三段式**：
-
-     ┌──────────────────────────────────────────┐
-     │  时代少年团（大字，横跨，压住画面顶部）    │
-     │  经 纪 人 养 成 模 拟 器                  │
-     │                    ╱                      │
-     │           剑客    ╱    ← 主视觉在右，大幅  │
-     │                  ╱                        │
-     │  ▸ 模式菜单（左下，竖排细字，压住雪地）    │
-     │  难度 / 单人                              │
-     └──────────────────────────────────────────┘
-
-   和围炉听雪的差异：
-     围炉：菜单占左 38%，场景只在右侧一条
-     竹林：菜单压到**左下角**，场景横跨整屏 —— 这是海报式构图，
-           剑客占满右侧 46%，标题横跨顶部，视线走「Z」字。
-   ══════════════════════════════════════════════════════════════════ */
-
-[data-skin="zhulin"] #home{
-  padding:0;
-  display:block;
-  min-height:100vh;
-}
-[data-skin="zhulin"] .home-inner{
-  width:100%;
-  max-width:none;
-  min-height:100vh;
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  align-content:start;
-  align-items:start;
-  gap:0;
-  padding:clamp(30px,5.2vh,64px) clamp(28px,4.6vw,80px) 34px;
-  position:relative;
-  z-index:2;
-}
-
-/* ── 标题：横跨顶部，左对齐，极大的字距 ── */
-[data-skin="zhulin"] .htitle-wrap{
-  text-align:left;
-  padding:0;
-  position:relative;
-  max-width:min(640px,56vw);
-}
-[data-skin="zhulin"] .htitle{
-  font-size:clamp(44px,7.2vw,96px);
-  font-weight:900;
-  letter-spacing:.10em;
-  line-height:1.02;
-  opacity:1;
-  /* 墨 → 竹绿的字面渐变：四色里的「墨」与「竹」同时出现在标题上。
-     用 background-clip:text 而非纯色，避免整屏只有黑白灰。 */
-  background:linear-gradient(96deg,#141A1C 0%,#1D2326 42%,#2F4432 68%,#5E8058 100%);
-  -webkit-background-clip:text;background-clip:text;
-  color:transparent;
-  -webkit-text-fill-color:transparent;
-}
-[data-skin="zhulin"] .htitle::before{
-  content:none;
-}
-[data-skin="zhulin"] .htitle-wrap::before{
-  left:0;top:auto;bottom:-14px;
-  transform:none;
-  width:min(460px,64vw);height:2px;
-  background:linear-gradient(90deg,rgba(94,128,88,.62),rgba(94,128,88,.18) 44%,transparent);
-  filter:none;
-  border-radius:0;
-  animation:zhRule 1.2s var(--ease) .4s both;
-}
-@keyframes zhRule{
-  0%{transform:scaleX(0);transform-origin:left;}
-  100%{transform:scaleX(1);transform-origin:left;}
-}
-[data-skin="zhulin"] .hsub{
-  margin-top:16px;
-  font-size:clamp(10px,0.92vw,13px);
-  letter-spacing:.60em;
-  text-indent:0;
-  color:rgba(23,27,29,.52);
-  font-weight:600;
-}
-[data-skin="zhulin"] .hline{display:none;}
-
-/* ── 七人：竖排细字，做成「参演」名录 ── */
-[data-skin="zhulin"] .idol-strip{
-  justify-content:flex-start;
-  flex-wrap:wrap;
-  gap:0;
-  max-width:min(600px,58vw);
-  margin:26px 0 0;
-  padding:0;
-  position:relative;z-index:3;
-}
-[data-skin="zhulin"] .idol-pill{
-  padding:0;
-  font-size:11px;
-  font-weight:600;
-  letter-spacing:.14em;
-  color:rgba(44,51,54,.72);
-  background:none;
-  border:0;
-  border-radius:0;
-  box-shadow:none;
-  backdrop-filter:none;
-  transition:color .3s var(--ease);
-}
-[data-skin="zhulin"] .idol-pill .dot{
-  display:none;
-}
-/* 斜杠分隔，像海报的演职员表 */
-[data-skin="zhulin"] .idol-pill + .idol-pill::before{
-  content:'/';
-  margin:0 .62em;
-  color:rgba(94,128,88,.42);
-  font-weight:400;
-}
-[data-skin="zhulin"] .idol-pill:hover{
-  color:#B23A2A;
-}
-
-/* ── 模式菜单：压到左下角，竖排，只有细线与序号 ──
-   这是海报的「片名列表」位置。与右侧剑客形成左低右高的对角。 */
-[data-skin="zhulin"] .mode-grid,
-[data-skin="zhulin"] .mode-grid.mode-grid-3{
-  display:flex;
-  flex-direction:column;
-  gap:0;
-  width:min(430px,52vw);
-  margin-top:clamp(26px,5vh,54px);
-  align-self:start;
-}
-[data-skin="zhulin"] .mode-card{
-  position:relative;
-  display:grid;
-  grid-template-columns:26px 1fr auto;
-  grid-template-areas:
-    "idx name ico"
-    "idx desc ico"
-    "idx meta go";
-  align-items:baseline;
-  column-gap:12px;
-  row-gap:3px;
-  padding:15px 0 15px 0;
-  min-height:0;
-  border:0;
-  border-bottom:1px solid rgba(23,27,29,.11);
-  border-radius:0;
-  background:transparent;
-  backdrop-filter:none;
-  box-shadow:none;
-  overflow:visible;
-  text-align:left;
-  transition:padding-left .4s var(--ease), background .4s var(--ease);
-}
-/* 左侧朱红细线：选中时生长 */
-[data-skin="zhulin"] .mode-card::before{
-  content:'';position:absolute;left:-14px;top:16%;bottom:16%;width:2px;
-  background:linear-gradient(180deg,transparent,rgba(178,58,42,.82),transparent);
-  transform:scaleY(0);
-  transition:transform .44s var(--ease);
-  z-index:1;
-}
-[data-skin="zhulin"] .mode-card:hover::before{transform:scaleY(1);}
-[data-skin="zhulin"] .mode-card:hover{
-  padding-left:12px;
-  background:linear-gradient(90deg,rgba(94,128,88,.07),transparent 68%);
-}
-/* 序号：用 mode-ico 位置承载，做成极细的两位数字号感 */
-[data-skin="zhulin"] .mode-ico{
-  grid-area:idx;
-  font-size:13px;
-  line-height:1.4;
-  opacity:.42;
-  filter:grayscale(1) sepia(.3) saturate(1.2);
-  transition:opacity .36s var(--ease);
-}
-[data-skin="zhulin"] .mode-card:hover .mode-ico{opacity:.9;}
-[data-skin="zhulin"] .mode-name{
-  grid-area:name;
-  font-size:clamp(17px,1.45vw,21px);
-  font-weight:700;
-  letter-spacing:.18em;
-  color:#1D2326;
-  transition:color .36s var(--ease), letter-spacing .44s var(--ease);
-}
-[data-skin="zhulin"] .mode-card:hover .mode-name{
-  color:#0B0D0E;
-  letter-spacing:.24em;
-}
-[data-skin="zhulin"] .mode-desc{
-  grid-area:desc;
-  font-size:10.5px;
-  line-height:1.7;
-  letter-spacing:.03em;
-  color:rgba(44,51,54,.72);
-}
-[data-skin="zhulin"] .mode-desc b{
-  color:#3D5A3C;
-  font-weight:700;
-}
-[data-skin="zhulin"] .mode-meta{
-  grid-area:meta;
-  gap:0;
-  margin-top:4px;
-  font-size:9.5px;
-  letter-spacing:.10em;
-  color:rgba(76,86,90,.46);
-}
-[data-skin="zhulin"] .mode-meta span{
-  padding:0;border:0;border-radius:0;
-  font-size:9.5px;font-weight:500;color:inherit;background:none;
-}
-[data-skin="zhulin"] .mode-meta span + span::before{
-  content:'·';margin:0 .5em;color:rgba(94,128,88,.50);
-}
-/* 「开始运营 →」：竹绿，悬停才显 */
-[data-skin="zhulin"] .mode-go{
-  grid-area:go;
-  justify-self:end;
-  margin:0;padding:0;
-  font-size:10px;letter-spacing:.20em;
-  color:rgba(94,128,88,.88);
-  opacity:0;
-  transform:translateX(-6px);
-  transition:opacity .36s var(--ease), transform .36s var(--ease);
-}
-[data-skin="zhulin"] .mode-card:hover .mode-go,
-[data-skin="zhulin"] .mode-card.featured .mode-go{
-  opacity:1;transform:none;gap:7px;
-}
-/* 主推那张：朱红细线常驻 + 名字透一点朱 */
-[data-skin="zhulin"] .mode-card.featured{
-  border-bottom-color:rgba(178,58,42,.26);
-  box-shadow:none;
-  background:linear-gradient(90deg,rgba(178,58,42,.045),transparent 62%);
-}
-[data-skin="zhulin"] .mode-card.featured::before{transform:scaleY(1);}
-[data-skin="zhulin"] .mode-card.featured:hover{
-  background:linear-gradient(90deg,rgba(178,58,42,.09),transparent 66%);
-  padding-left:12px;
-}
-/* 「推荐」徽章：从右上角挪到名字后面，做成一枚小朱印 */
-/* 「推荐」徽章。
-   ⚠️ 这里踩过两次坑：
-   ① position:static + order:-1 —— 在 grid 区域里会被拉成整行；
-   ② position:absolute + left 计算 —— 在 grid 容器里 left 参照的是
-      grid area 而非卡片，结果拉出一条贯穿的红条。
-   最稳的做法：绝对定位到卡片右上角，用 right/top 而非 left。 */
-[data-skin="zhulin"] .mode-card.featured::after{
-  content:'推荐';
-  position:absolute;
-  right:0;
-  top:12px;
-  padding:1px 5px;
-  border-radius:1px;
-  font-size:8px;
-  line-height:1.6;
-  letter-spacing:.12em;
-  font-weight:700;
-  color:#FBF5E8;
-  background:linear-gradient(120deg,#B23A2A,#8A2A1E);
-  box-shadow:none;
-  pointer-events:none;
-  width:auto;
-}
-/* 快速天数按钮 */
-[data-skin="zhulin"] .quickdays{
-  grid-column:1 / -1;
-  display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;
-}
-[data-skin="zhulin"] .qdbtn{
-  border-radius:1px;
-  border:1px solid rgba(94,128,88,.24);
-  background:transparent;
-  color:rgba(61,90,60,.86);
-  font-size:10px;
-  letter-spacing:.08em;
-  padding:3px 9px;
-  transition:all .26s var(--ease);
-}
-[data-skin="zhulin"] .qdbtn:hover{
-  border-color:rgba(94,128,88,.56);
-  background:rgba(94,128,88,.10);
-  color:#171B1D;
-}
-
-/* ── 难度 / 单人：收进菜单下方，两行细字 ── */
-[data-skin="zhulin"] .home-opts{
-  width:min(430px,52vw);
-  margin-top:20px;
-  padding:0;
-  background:transparent;
-  border:0;
-  box-shadow:none;
-  backdrop-filter:none;
-  gap:7px;
-}
-[data-skin="zhulin"] .opt-row{gap:8px;}
-[data-skin="zhulin"] .opt-lb{
-  width:52px;
-  font-size:9px;
-  letter-spacing:.20em;
-  color:rgba(76,86,90,.50);
-}
-[data-skin="zhulin"] .diffbtn,
-[data-skin="zhulin"] .soloPick{
-  border-radius:1px;
-  border:1px solid transparent;
-  background:transparent;
-  padding:3px 10px;
-  font-size:10.5px;
-  letter-spacing:.08em;
-  color:rgba(44,51,54,.58);
-}
-[data-skin="zhulin"] .diffbtn:hover,
-[data-skin="zhulin"] .soloPick:h[data-skin="zhulin"] .diffbtn:hover,
-[data-skin="zhulin"] .soloPick:hover{
-  color:#171B1D;
-  border-color:rgba(94,128,88,.42);
-}
-
-[data-skin="zhulin"] .diffbtn:hover,
-[data-skin="zhulin"] .soloPick:h[data-skin="zhulin"] .diffbtn:hover,
-[data-skin="zhulin"] .soloPick:hover{
-  color:#171B1D;
-  border-color:rgba(94,128,88,.42);
-}
-[data-skin="zhulin"] .diffbtn:hover,
-[data-skin="zhulin"] .soloPick:hover{
-  color:#171B1D;
-  border-color:rgba(94,128,88,.42);
-}
-
-[data-skin="zhulin"] .diffbtn.on{
-  background:#B23A2A;
-  border-color:#B23A2A;
-  color:#FBF5E8;
-}
-[data-skin="zhulin"] .soloPick.on{
-  color:#FBF5E8;
-  border-color:#B23A2A;
-  background:#B23A2A;
-}
-[data-skin="zhulin"] .diff-panel{
-  border-radius:1px;
-  background:rgba(94,128,88,.05);
-  border:1px solid rgba(94,128,88,.22);
-}
-[data-skin="zhulin"] .home-foot{
-  justify-content:flex-start;
-  gap:6px 10px;
-  margin-top:clamp(22px,4vh,38px);
-  padding:12px 0 4px;
-  border-top:1px solid rgba(23,27,29,.10);
-  font-size:10px;
-  position:relative;z-index:3;
-}
-[data-skin="zhulin"] .home-foot .btn.ghost.tiny{
-  border-radius:1px;
-  border:1px solid transparent;
-  background:transparent;
-  color:rgba(61,90,60,.82);
-  font-size:10px;
-  letter-spacing:.08em;
-  padding:3px 9px;
-  /* 彩色 emoji 在水墨画面上像贴纸，压成墨色 */
-  filter:grayscale(1) sepia(.2) brightness(.82);
-  transition:filter .3s var(--ease), border-color .3s var(--ease), color .3s var(--ease);
-}
-[data-skin="zhulin"] .home-foot .btn.ghost.tiny:hover{
-  filter:grayscale(.4) sepia(.3) brightness(.96);
-}
-[data-skin="zhulin"] .home-foot .btn.ghost.tiny:hover{
-  border-color:rgba(94,128,88,.44);
-  color:#171B1D;
-  background:rgba(94,128,88,.07);
-}
-
-[data-skin="zhulin"] .sk-open-btn{
-  border-radius:1px;
-  border:1px solid rgba(94,128,88,.26);
-  background:rgba(255,253,246,.55);
-  padding:3px 10px;
-  font-size:10px;
-  letter-spacing:.08em;
-  color:rgba(61,90,60,.86);
-  box-shadow:none;
-}
-[data-skin="zhulin"] .sk-open-btn:hover{
-  border-color:rgba(94,128,88,.56);
-  background:rgba(94,128,88,.10);
-}
-/* 按钮内那个细长的「皮肤商店 →」高亮块：原为霓虹渐变，压成竹绿 */
-[data-skin="zhulin"] .sk-open-btn .skb-go{
-  background:rgba(94,128,88,.14);
-  color:#3D5A3C;
-  border-radius:1px;
-}
-[data-skin="zhulin"] .seed-box{font-size:10px;color:rgba(76,86,90,.52);}
-[data-skin="zhulin"] .seed-box input{
-  background:transparent;
-  border:0;
-  border-bottom:1px solid rgba(23,27,29,.18);
-  border-radius:0;
-  font-size:10px;
-  padding:2px 3px;
-  width:80px;
-  color:#2C3336;
-}
-[data-skin="zhulin"] .seed-box input:focus{border-bottom-color:rgba(94,128,88,.62);}
-[data-skin="zhulin"] .seed-btn{
-  border-radius:1px;
-  border:1px solid rgba(94,128,88,.20);
-  background:transparent;
-  font-size:10px;
-  padding:2px 8px;
-  color:rgba(61,90,60,.80);
-}
-[data-skin="zhulin"] .fold{
-  margin-top:8px;
-  font-size:10px;
-  color:rgba(76,86,90,.48);
-  letter-spacing:.08em;
-}
-[data-skin="zhulin"] .fold summary{padding:6px 0;border:0;background:none;}
-[data-skin="zhulin"] .fold summary::before{color:rgba(178,58,42,.62);}
-[data-skin="zhulin"] .save-box{
-  justify-self:start;
-  max-width:520px;
-  margin-top:4px;
-  opacity:.52;
-  font-size:9.5px;
-}
-[data-skin="zhulin"] .save-box:hover{opacity:1;}
-
-/* ══ 素材绑定：竹林首页舞台 ══
-   路径用相对 CSS 的 url()，与 04-home.css 同层，便于 GitHub Pages 子路径部署。
-   fig_hero 已做过「白底转透明」处理，是剑客主体。 */
-[data-skin="zhulin"] .zh-mtn{
-  background-image:url("../assets/skins/zhulin/bg_mtn.webp");
-}
-[data-skin="zhulin"] .zh-figure{
-  background-image:url("../assets/skins/zhulin/fig_hero.webp");
-}
-[data-skin="zhulin"] .zh-figure-ink{
-  background-image:none;
-}
-[data-skin="zhulin"] .zh-bamboo.b1{
-  background-image:url("../assets/skins/zhulin/deco.webp");
-}
-[data-skin="zhulin"] .zh-bamboo.b2{
-  background-image:url("../assets/skins/zhulin/deco.webp");
-}
-[data-skin="zhulin"] .zh-bamboo.b3{
-  background-image:url("../assets/skins/zhulin/deco.webp");
-}
-[data-skin="zhulin"] .zh-petal.p1,
-[data-skin="zhulin"] .zh-petal.p2{
-  background-image:url("../assets/skins/zhulin/deco.webp");
-}
-[data-skin="zhulin"] .zh-seal{
-  background-image:url("../assets/skins/zhulin/fx_seal.webp");
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   v1.6.2 · 图标统一：把彩色 emoji 压成墨色
-   ──────────────────────────────────────────────────────────────────
-   ⚠️ 这里不能用 filter:grayscale()。
-   emoji 是**字体字形**，不是图片；而 .act-emoji / .tb-ico 这类容器里
-   往往同时夹着文字，filter 会把文字一起变灰，反而伤可读性。
-
-   正解是用字体层面的 `color` + `text-shadow` 无法染色 emoji，
-   所以改为：给只含 emoji 的容器单独设 font-variant-emoji + opacity，
-   并靠「降低不透明度 + 加深对比」让它退到次要位置。
-   真正要变色的地方（如成员头像）另用背景叠色处理。
-   ══════════════════════════════════════════════════════════════════ */
-[data-skin="zhulin"] .tb-ico,
-[data-skin="zhulin"] .act-emoji,
-[data-skin="zhulin"] .slot-emoji,
-[data-skin="zhulin"] .mode-ico,
-[data-skin="zhulin"] .idol-pill .dot,
-[data-skin="zhulin"] .hstat-box .ico{
-  opacity:.62;
-  font-variant-emoji:text;
-  transition:opacity .3s var(--ease);
-}
-[data-skin="zhulin"] .act-card:hover .act-emoji,
-[data-skin="zhulin"] .icon-btn:hover,
-[data-skin="zhulin"] .mode-card:hover .mode-ico,
-[data-skin="zhulin"] .hstat-box:hover .ico{
-  opacity:.9;
-}
-/* 成员头像：整个圆块用墨色蒙版压住，emoji 自然退色 */
-[data-skin="zhulin"] .member .m-avatar{
-  background:linear-gradient(168deg,rgba(248,244,234,.96),rgba(226,218,200,.96));
-  box-shadow:inset 0 0 0 1px rgba(94,128,88,.30), 0 3px 10px rgba(23,27,29,.10);
-}
-[data-skin="zhulin"] .member .m-avatar > *{
-  filter:grayscale(.85) brightness(.9);
-}
-/* 顶栏按钮文字保持清晰，只有图标弱化 */
-[data-skin="zhulin"] .topbar .btn{
-  color:#2C3336;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   游戏内面板：宣纸不透明化
-   ──────────────────────────────────────────────────────────────────
-   竹林幽语的 .panel 走的是全局 --surface（.62 透明度），
-   于是背后的水墨山景会透进数据区，把「体力 100」压成灰字，可读性崩掉。
-   这里把游戏内的面板改回接近实心的宣纸：
-     0.62 → 0.90，并保留极淡的纸纹（水墨感靠纹理，不靠透明度）。
-   ══════════════════════════════════════════════════════════════════ */
-[data-skin="zhulin"] .panel{
-  background:linear-gradient(168deg,rgba(252,249,242,.92),rgba(246,240,228,.95));
-  border-color:rgba(23,27,29,.13);
-  box-shadow:
-    0 10px 30px rgba(23,27,29,.07),
-    inset 0 1px 0 rgba(255,255,255,.72);
-}
-/* 顶栏同样要实一点，否则数值压在竹影上 */
-[data-skin="zhulin"] .topbar{
-  background:rgba(252,249,242,.90);
-  backdrop-filter:blur(18px);
-  -webkit-backdrop-filter:blur(18px);
-}
-/* 日志条目：略微加实，但不抢面板 */
-[data-skin="zhulin"] .lg{
-  background:rgba(255,253,246,.62);
-}
-/* 行动卡：同样的道理 */
-[data-skin="zhulin"] .act-card{
-  background:rgba(255,253,246,.74);
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   卡池界面：竹林专属形态
-   ──────────────────────────────────────────────────────────────────
-   竹林卡池沿用围炉卡池的多池结构，但配色回到四色：
-     · 横幅横幅压成墨色（素材是浅宣纸底，直接铺会亮成一块白）
-     · 「已拥有」徽章从 absolute 右上角改为行内，避免压住池图标
-     · 主按钮走朱红，次按钮走竹绿
-   ══════════════════════════════════════════════════════════════════ */
-[data-skin="zhulin"] #zlGachaSheet{
-  background:linear-gradient(172deg,rgba(252,249,242,.97),rgba(240,234,220,.99));
-}
-/* 横幅：压暗 + 墨化，让「竹林幽语」四字压得住画面 */
-[data-skin="zhulin"] .zl-banner{
-  background:linear-gradient(168deg,#3A423C,#222825 62%,#181C1A);
-  border-color:rgba(23,27,29,.24);
-}
-[data-skin="zhulin"] .zl-banner-img{
-  filter:grayscale(1) contrast(1.18) brightness(.72);
-  opacity:.86;
-}
-[data-skin="zhulin"] .zl-banner-glow{
-  background:
-    radial-gradient(26% 40% at 82% 22%,rgba(178,58,42,.26),transparent 72%),
-    radial-gradient(36% 56% at 18% 88%,rgba(94,128,88,.28),transparent 74%),
-    linear-gradient(96deg,rgba(12,16,14,.90) 2%,rgba(12,16,14,.56) 34%,rgba(12,16,14,.06) 62%,transparent 84%);
-}
-[data-skin="zhulin"] .zl-banner-tag{color:#D4533C;}
-[data-skin="zhulin"] .zl-banner-name{
-  background:linear-gradient(100deg,#FFF9EC,#E8DCC0 30%,#D4533C 58%,#9DBB92 78%,#FFF9EC);
-  -webkit-background-clip:text;background-clip:text;
-}
-[data-skin="zhulin"] .zl-rate-num{color:#E8C4A8;text-shadow:0 0 24px rgba(178,58,42,.62);}
-
-/* 「已拥有」徽章：原为 absolute 右上角，会压住池切换卡上的图标。
-   这里改为「贴右下、且不遮图标」的小角标。 */
-[data-skin="zhulin"] .gp-tab{position:relative;}
-/* 徽章位置：池切换卡只有 ~74px 宽，任何 absolute 角标都会压到文字。
-   这里改为「不参与定位」的行内小字，排在「秋限定」下方，
-   并给卡片底部留出空间。 */
-[data-skin="zhulin"] .gp-tab{padding-bottom:16px;}
-[data-skin="zhulin"] .gp-tab-own{
-  position:static;
-  display:block;
-  top:auto;right:auto;bottom:auto;
-  margin-top:2px;
-  font-size:8px;
-  padding:0;
-  letter-spacing:.06em;
-  color:#3D5A3C;
-  border:0;
-  background:none;
-}
-[data-skin="zhulin"] .gp-tab-own::before{content:'✓ ';}
-[data-skin="zhulin"] .gp-tab{
-  border-radius:1px;
-  border-color:rgba(23,27,29,.14);
-  background:rgba(255,253,246,.62);
-}
-[data-skin="zhulin"] .gp-tab.on{
-  border-color:#B23A2A;
-  box-shadow:0 4px 14px rgba(178,58,42,.16), inset 0 0 0 1px rgba(178,58,42,.18);
-}
-[data-skin="zhulin"] .gp-tab-sub{color:rgba(76,86,90,.56);}
-[data-skin="zhulin"] .gp-tab.on .gp-tab-sub{color:#B23A2A;}
-/* 统计行 */
-[data-skin="zhulin"] .zl-stat-row{
-  background:rgba(255,253,246,.66);
-  border-color:rgba(23,27,29,.12);
-  border-radius:1px;
-}
-[data-skin="zhulin"] .zl-stat-val.gem{color:#B23A2A;}
-/* 主按钮：朱红卷轴 */
-[data-skin="zhulin"] .zl-scroll-btn{
-  background:linear-gradient(160deg,#C24A36,#B23A2A 50%,#7E2317);
-  border-radius:1px;
-  box-shadow:0 10px 30px rgba(138,42,30,.30), inset 0 1px 0 rgba(255,214,196,.28);
-}
-[data-skin="zhulin"] .zl-scroll-btn:hover{
-  box-shadow:0 14px 40px rgba(138,42,30,.40), inset 0 1px 0 rgba(255,224,208,.36);
-}
-/* 十连按钮：竹绿描边 */
-[data-skin="zhulin"] #zlPull10{
-  border-color:rgba(94,128,88,.44);
-  color:#3D5A3C;
-  background:rgba(94,128,88,.06);
-  border-radius:1px;
-}
-[data-skin="zhulin"] #zlPull10:hover{
-  border-color:rgba(94,128,88,.70);
-  background:rgba(94,128,88,.12);
-}
-[data-skin="zhulin"] .zl-note{color:rgba(76,86,90,.66);}
-[data-skin="zhulin"] .zl-note b{color:#B23A2A;}
-
-/* 抽卡演出：竹林版（墨爆 + 朱光柱） */
-#zlPullStage[data-pool="zhulin"]{
-  background:radial-gradient(circle at 50% 46%,#1A1E1B,#080A09 76%);
-}
-#zlPullStage[data-pool="zhulin"] .zl-pull-bg{
-  mix-blend-mode:normal;
-  filter:blur(6px) brightness(.30) contrast(1.4) grayscale(1);
-}
-#zlPullStage[data-pool="zhulin"].reveal .zl-pull-bg{
-  opacity:.44;
-  filter:blur(2px) brightness(.42) contrast(1.3) grayscale(1);
-}
-#zlPullStage[data-pool="zhulin"] .zl-pri-card{
-  background:linear-gradient(168deg,rgba(250,246,236,.96),rgba(226,218,200,.94));
-  border-color:rgba(250,246,236,.46);
-}
-#zlPullStage[data-pool="zhulin"] .zl-pri-card.hit{
-  background:linear-gradient(168deg,#2A1614,#14100D);
-  border-color:#D4533C;
-}
-#zlPullStage[data-pool="zhulin"] .zl-rare-beam::before{
-  background:linear-gradient(180deg,transparent,rgba(212,83,60,.9),rgba(255,232,200,.94),rgba(212,83,60,.9),transparent);
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   v1.10.1 入场 · 一笔落纸（zhulinGate）
-   水墨的入场不该是「淡入」——那太现代了。这里模拟真实的用笔过程：
-   笔锋自左下落下，一次顿笔，然后墨色沿纸向右晕开，横竖两道笔势交叉成「十」字。
-   竖笔收锋时，雾从纸面升起，整个画面才「立」起来。
-   ══════════════════════════════════════════════════════════════════ */
-#zhulinGate{display:none;}
-[data-skin="zhulin"] body:has(#zlinHero.zh-on) #zhulinGate{
-  display:block;
-  position:fixed;
-  inset:0;
-  z-index:60;
-  pointer-events:none;
-  overflow:hidden;
-  background:#F3EEE0;
-  animation:zhgVeil .001s linear 2.05s forwards;
-}
-/* 纸幕整体在最后一拍退场。
-   这里用 visibility:hidden 而不是只把背景变透明 ——
-   遮罩层退场必须是「整层不可见」，否则任何 fill-mode:both 停在亮态的子元素
-   都会留在首页上（春声的电平条就踩过这个坑）。 */
-@keyframes zhgVeil{
-  0%{opacity:1;visibility:visible;background:#F3EEE0;}
-  99.9%{opacity:1;visibility:visible;}
-  100%{opacity:0;visibility:hidden;background:transparent;}
-}
-
-/* v1.10.2：入场播完后整层撤掉（见 ui/skin-gates.js） */
-[data-skin="zhulin"] #zhulinGate[data-intro-done]{
-  display:none!important;
-  animation:none!important;
-}
-
-/* 墨：一整块由左向右晕开的墨团。
-   ⚠️ 不能用 clip-path 揭幕 —— 那会切出一条笔直的硬边，像一块灰方块。
-   改用径向 mask：墨的边缘本身是半透的，向右扫过时保持「洇」的观感。 */
-[data-skin="zhulin"] #zhulinGate .zhg-ink{
-  position:absolute;
-  inset:-14%;
-  background:
-    radial-gradient(46% 58% at 30% 52%,rgba(23,27,29,.94) 0%,rgba(28,34,36,.86) 34%,rgba(44,51,52,.56) 62%,rgba(86,93,92,.20) 84%,transparent 100%),
-    radial-gradient(30% 40% at 62% 36%,rgba(36,43,44,.52),transparent 78%);
-  -webkit-mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 22%,transparent 62%);
-  mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 22%,transparent 62%);
-  animation:zhgInkSpread 1.6s cubic-bezier(.24,.74,.28,1) .34s both;
-}
-@keyframes zhgInkSpread{
-  0%{
-    opacity:.95;
-    -webkit-mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 6%,transparent 24%);
-    mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 6%,transparent 24%);
-  }
-  70%{opacity:.72;}
-  100%{
-    opacity:0;
-    -webkit-mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 74%,transparent 128%);
-    mask-image:radial-gradient(circle at 0% 50%,#000 0%,#000 74%,transparent 128%);
-  }
-}
-
-/* 横笔：从上往下压的粗横，落笔处有顿点 */
-[data-skin="zhulin"] #zhulinGate .zhg-stroke.h{
-  position:absolute;
-  left:0;
-  right:0;
-  top:44%;
-  height:clamp(10px,1.6vh,18px);
-  transform-origin:left center;
-  background:linear-gradient(90deg,rgba(23,27,29,.98) 0%,rgba(23,27,29,.94) 62%,rgba(23,27,29,.32) 92%,transparent 100%);
-  animation:zhgStrokeH 1.05s cubic-bezier(.55,.06,.32,1) .10s both;
-}
-@keyframes zhgStrokeH{
-  0%{transform:scaleX(0);opacity:1;}
-  72%{transform:scaleX(1.02);}
-  100%{transform:scaleX(1.06);opacity:0;}
-}
-/* 竖笔：自画面上缘垂落，收锋略细 */
-[data-skin="zhulin"] #zhulinGate .zhg-stroke.v{
-  position:absolute;
-  left:38%;
-  top:-2%;
-  bottom:-2%;
-  width:clamp(8px,1.1vw,14px);
-  transform-origin:center top;
-  background:linear-gradient(180deg,rgba(23,27,29,.97),rgba(23,27,29,.90) 68%,rgba(23,27,29,.26) 94%,transparent);
-  animation:zhgStrokeV 1.15s cubic-bezier(.5,.05,.3,1) .26s both;
-}
-@keyframes zhgStrokeV{
-  0%{transform:scaleY(0);opacity:1;}
-  70%{transform:scaleY(1.01);}
-  100%{transform:scaleY(1.04);opacity:0;}
-}
-
-/* 雾：墨散之后从纸面浮起，把画面重新「托」出来 */
-[data-skin="zhulin"] #zhulinGate .zhg-mist{
-  position:absolute;
-  left:-20%;
-  right:-20%;
-  bottom:-8%;
-  height:62%;
-  background:radial-gradient(58% 100% at 50% 100%,rgba(255,253,246,.92),rgba(250,246,236,.42) 52%,transparent 80%);
-  filter:blur(28px);
-  opacity:0;
-  animation:zhgMistRise 1.35s cubic-bezier(.22,.8,.28,1) .78s both;
-}
-@keyframes zhgMistRise{
-  0%{opacity:0;transform:translateY(24%);}
-  46%{opacity:.84;transform:translateY(0);}
-  100%{opacity:0;transform:translateY(-10%);}
-}
-
-@media (prefers-reduced-motion:reduce){
-  [data-skin="zhulin"] body:has(#zlinHero.zh-on) #zhulinGate{display:none;}
+[data-skin="zhulin"] body { background:var(--zg-grain) repeat,var(--zg-paper); }
+[data-skin="zhulin"] .bg-layer { display:none; }
+[data-skin="zhulin"] #sparkCanvas { opacity:.36; }
+[data-skin="zhulin"] :focus-visible { outline:2px solid #a34332; outline-offset:3px; }
+[data-skin="zhulin"] .btn.primary { background:var(--zg-deep); color:#fffaf0; box-shadow:0 4px 9px #26352823; animation:none; }
+[data-skin="zhulin"] .btn.primary:hover { background:#2b5140; }
+[data-skin="zhulin"] .btn.ghost { color:var(--ink-2); }
+[data-skin="zhulin"] .panel { backdrop-filter:none; box-shadow:var(--shadow-sm); }
+[data-skin="zhulin"] .panel::after { display:none; }
+[data-skin="zhulin"] .p-head { border-bottom:1px solid var(--line); padding:11px 13px; background:#ece8db; }
+[data-skin="zhulin"] .p-head .p-idx { color:#a34332; font-weight:800; }
+[data-skin="zhulin"] .p-head .p-title { font-family:var(--zg-serif); font-size:20px; }
+[data-skin="zhulin"] .p-head .p-meta { min-width:0; text-align:right; }
+[data-skin="zhulin"] .bar { border-radius:1px; background:#dbdccf; }
+[data-skin="zhulin"] .bar > i { border-radius:0; }
+[data-skin="zhulin"] .bar > i.b-stam { background:#58806a; }
+[data-skin="zhulin"] .bar > i.b-mood { background:#a37946; }
+[data-skin="zhulin"] .bar > i.b-skill { background:#68715d; }
+[data-skin="zhulin"] .bar > i.b-fame { background:#a95340; }
+[data-skin="zhulin"] .chip.up { background:#e6eee1; border-color:#bbcbb6; }
+[data-skin="zhulin"] .chip.down { background:#f3e7dd; border-color:#dfbfaf; }
+
+/* 卷首：双栏拉开的纸页，右侧完整的画，左侧只留字、印和纸纹。 */
+[data-skin="zhulin"] #home { align-items:start; padding:16px clamp(12px,4.1vw,70px) 68px; }
+[data-skin="zhulin"] #home > .home-inner {
+  width:min(100%,1280px); display:grid; align-items:stretch; gap:12px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.26fr);
+  grid-template-areas:'mast mast' 'title title' 'rule rule' 'modes modes' 'roster config' 'foot foot' 'updates saves';
+}
+[data-skin="zhulin"] #home .fade-up { animation:none; opacity:1; transform:none; }
+[data-skin="zhulin"] .zg-mast { grid-area:mast; display:flex; gap:10px; justify-content:space-between; align-items:center; padding:4px 0 9px; border-bottom:1px solid #a6a898; color:var(--zg-deep); font-weight:800; }
+[data-skin="zhulin"] .zg-mast b { display:inline-grid; place-items:center; background:#263f32; color:#f3efde; width:28px; height:28px; border-radius:1px; margin-right:6px; font:700 21px/1 var(--zg-serif); }
+[data-skin="zhulin"] .zg-mast small { color:var(--ink-3); font-size:11px; letter-spacing:.11em; }
+[data-skin="zhulin"] #home .htitle-wrap {
+  grid-area:title; position:relative; isolation:isolate; overflow:hidden; text-align:left;
+  display:grid; grid-template-columns:minmax(0,.65fr) minmax(0,1fr); grid-template-rows:1fr;
+  min-height:clamp(340px,34.4vw,480px); gap:0; padding:0; background:#f8f2e2; border:1px solid #bcb39b;
+  box-shadow:0 3px 0 #d2c8b7,0 5px 0 #f3ecdb,0 6px 0 #c9bea9,0 13px 34px #293b2b14;
+}
+[data-skin="zhulin"] #home .htitle-wrap::before,
+[data-skin="zhulin"] #home .htitle::before,
+[data-skin="zhulin"] #home .hline,
+[data-skin="zhulin"] #home .hsub { display:none; }
+[data-skin="zhulin"] #home .htitle { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+[data-skin="zhulin"] .zg-cover {
+  position:relative; z-index:2; grid-column:1; grid-row:1; display:flex; flex-direction:column; align-items:start; justify-content:center;
+  padding:clamp(20px,4.5vw,76px); background:linear-gradient(90deg,#f7f1e3 96%,#d7ceba 100%);
+}
+[data-skin="zhulin"] .zg-cover::before { content:''; position:absolute; inset:13px; border:1px solid #aa9d8174; pointer-events:none; }
+[data-skin="zhulin"] .zg-kicker { color:#425e4d; font:700 11px/1.5 var(--font); letter-spacing:.15em; }
+[data-skin="zhulin"] .zg-kicker i { display:inline-block; width:7px; height:7px; background:#a34332; margin-inline-end:5px; transform:rotate(45deg); }
+[data-skin="zhulin"] .zg-cover h2 { margin:12px 0 15px -.065em; color:#142d23; font:900 clamp(54px,7.8vw,124px)/.9 var(--zg-serif); letter-spacing:-.09em; }
+[data-skin="zhulin"] .zg-cover h2 span { display:block; margin-left:.21em; }
+[data-skin="zhulin"] .zg-cover p { font:700 clamp(16px,2.2vw,29px)/1.3 var(--zg-serif); color:#374d40; white-space:nowrap; }
+[data-skin="zhulin"] .zg-cover small { margin-top:8px; font-size:11px; line-height:1.8; color:#526453; letter-spacing:.12em; }
+[data-skin="zhulin"] .zg-seal { display:grid; place-content:center; color:#f7e6d0; background:#a34332; border:1px solid #883627; outline:1px solid #f1caae; outline-offset:-4px; box-shadow:1px 1px 0 #77452b33; font:700 19px/.9 var(--zg-serif); text-align:center; }
+[data-skin="zhulin"] .zg-cover .zg-seal { width:38px; height:50px; position:absolute; bottom:28px; right:29px; transform:rotate(-6deg); }
+[data-skin="zhulin"] .zg-art { grid-area:1 / 2; isolation:isolate; position:relative; min-width:0; overflow:hidden; background:#4c6858 var(--zg-grove) 50% 47% / cover; }
+[data-skin="zhulin"] .zg-art::after { content:''; position:absolute; z-index:3; inset:13px; border:1px solid #eae4c8ae; pointer-events:none; }
+[data-skin="zhulin"] .zg-figure {
+  position:absolute; z-index:1; inset:0; background:url('../assets/skins/zhulin/traveller.webp') center 22% / auto 111% no-repeat;
+  filter:contrast(1.02) saturate(.63); opacity:.96;
+  mask-image:radial-gradient(ellipse 39% 55% at 52% 57%,#000 48%,transparent 100%);
+}
+[data-skin="zhulin"] .zg-mist {
+  position:absolute; z-index:2; pointer-events:none; inset:-8%;
+  background:radial-gradient(ellipse 55% 26% at 41% 87%,#f8f1ddad,transparent 95%),linear-gradient(0deg,#faf0da37,transparent 44%);
+  animation:zg-breath 16s ease-in-out infinite alternate;
+}
+@keyframes zg-breath { from { transform:translateX(-5%); opacity:.66; } to { transform:translateX(5%); opacity:1; } }
+[data-skin="zhulin"] .zg-plate { position:absolute; z-index:4; inset:auto 24px 24px auto; color:#fdf2da; background:#233b30e8; font:700 14px/1.2 var(--zg-serif); border:1px solid #e5dab27d; padding:7px 9px; letter-spacing:.12em; }
+[data-skin="zhulin"] .zg-rule { grid-area:rule; display:flex; align-items:center; gap:8px 12px; margin-top:8px; color:var(--zg-deep); }
+[data-skin="zhulin"] .zg-rule b { color:#fff8e6; background:#9e402f; padding:3px 8px; font:700 15px/1.2 var(--zg-serif); }
+[data-skin="zhulin"] .zg-rule span { font:700 22px/1.3 var(--zg-serif); }
+[data-skin="zhulin"] .zg-rule i { height:1px; flex:1; background:#a6a894; }
+[data-skin="zhulin"] .zg-rule small { font:700 10px/1 var(--mono); letter-spacing:.12em; color:var(--ink-3); }
+[data-skin="zhulin"] #home #modeGrid { grid-area:modes; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+[data-skin="zhulin"] #home .mode-card {
+  display:flex; flex-direction:column; gap:7px; min-width:0; padding:15px 15px 15px 20px; border:1px solid #bcb39b;
+  background:repeating-linear-gradient(0deg,transparent 0 24px,#334d3310 24px 25px),#f8f3e6;
+  backdrop-filter:none; box-shadow:inset 4px 0 #b7baa3; transform:none;
+}
+[data-skin="zhulin"] #home .mode-card::before { content:'卷 壹'; position:static; opacity:1; color:#722d1d; letter-spacing:.21em; background:none; font:700 12px/1.4 var(--zg-serif); }
+[data-skin="zhulin"] #home .mode-card[data-i="1"]::before { content:'卷 贰'; }
+[data-skin="zhulin"] #home .mode-card[data-i="2"]::before { content:'卷 叁'; }
+[data-skin="zhulin"] #home .mode-card::after { display:none; }
+[data-skin="zhulin"] #home .mode-card.featured { background:#294437; border-color:#405e4c; box-shadow:inset 4px 0 #a24b37; color:#faf1dc; cursor:pointer; }
+[data-skin="zhulin"] #home .mode-card:not(.featured):hover { background-color:#fff9ed; border-color:#799080; }
+[data-skin="zhulin"] #home .mode-card.featured:hover { background:#355743; }
+[data-skin="zhulin"] #home .mode-card.featured::before { color:#e4bc95; }
+[data-skin="zhulin"] #home .mode-ico { position:absolute; top:12px; right:14px; width:34px; height:34px; border-radius:100%; background:#e0ddce; border-color:#bab4a0; margin:0; filter:saturate(.65); }
+[data-skin="zhulin"] #home .mode-name { color:var(--zg-deep); font:900 clamp(23px,2.7vw,35px)/1.1 var(--zg-serif); padding-right:33px; }
+[data-skin="zhulin"] #home .featured .mode-name,
+[data-skin="zhulin"] #home .featured .mode-desc,
+[data-skin="zhulin"] #home .featured .mode-desc b,
+[data-skin="zhulin"] #home .featured .mode-meta span { color:#f9f0dc; }
+[data-skin="zhulin"] #home .mode-desc { color:var(--ink-2); }
+[data-skin="zhulin"] #home .mode-meta span { color:var(--ink-2); border:1px solid #83977d75; background:#748a701a; border-radius:2px; }
+[data-skin="zhulin"] #home .quickdays { gap:4px; }
+[data-skin="zhulin"] #home .qdbtn { color:#264434; background:#eee9da; border:1px solid #a9ad94; border-radius:2px; min-height:32px; }
+[data-skin="zhulin"] #home .qdbtn:hover { background:#2c4d3d; color:#fff5dd; }
+[data-skin="zhulin"] #home .mode-go { justify-content:space-between; margin-top:auto; padding-top:8px; border-top:1px solid #b8bda38a; color:#f9f0dc; }
+[data-skin="zhulin"] #idolStrip { grid-area:roster; justify-content:start; }
+[data-skin="zhulin"] #idolStrip::before { content:'竹下 · 七人小录'; flex:0 0 100%; font:800 19px/1.2 var(--zg-serif); margin-bottom:2px; color:var(--zg-deep); }
+[data-skin="zhulin"] .idol-pill { animation:none; padding:4px 6px; border:1px solid #c3c3ae; background:#faf5e8; font-size:11px; }
+[data-skin="zhulin"] .idol-pill .dot { background:#e0e7d5; }
+[data-skin="zhulin"] #home .home-opts { grid-area:config; align-items:flex-start; }
+[data-skin="zhulin"] #home .opt-row { justify-content:flex-start; flex-wrap:wrap; }
+[data-skin="zhulin"] #home .home-foot { grid-area:foot; justify-content:flex-start; flex-wrap:wrap; border-top:1px solid var(--line); }
+[data-skin="zhulin"] #home .home-opts,
+[data-skin="zhulin"] #home .home-foot,
+[data-skin="zhulin"] #home #idolStrip { min-width:0; width:100%; margin:0; padding:11px; gap:6px; background:#f9f3e7; border:1px solid #c8beab; }
+[data-skin="zhulin"] #dailyChallenge { flex:1 0 100%; min-width:0; text-align:left; }
+[data-skin="zhulin"] .zl-gacha-entry::after { display:none; }
+[data-skin="zhulin"] #updFold { grid-area:updates; width:100%; }
+[data-skin="zhulin"] #saveBox { grid-area:saves; min-width:0; }
+
+/* 案头：左手调度册，右手人物小传与日历；预估和日志连在卷尾。 */
+[data-skin="zhulin"] #game { max-width:1440px; padding:12px clamp(10px,3.8vw,60px) 65px; }
+[data-skin="zhulin"] #game #topbar { position:sticky; top:0; flex-wrap:wrap; gap:6px; background:#f7f1e5f7; border:1px solid #a4a995; margin-bottom:10px; padding:8px; border-radius:3px; backdrop-filter:none; }
+[data-skin="zhulin"] #topbar .brand b { color:#203f2f; background:none; font-family:var(--zg-serif); font-size:20px; }
+[data-skin="zhulin"] #topbar .day-dial,
+[data-skin="zhulin"] #topbar .hstat-box,
+[data-skin="zhulin"] #topbar .tool-btn { border-radius:2px; background:#eae7da; color:var(--ink); border-color:#c3c3ad; }
+[data-skin="zhulin"] #topbar .dial-ring .fill { stroke:#8d4838; }
+[data-skin="zhulin"] #execBtn { min-height:40px; margin-left:auto; }
+[data-skin="zhulin"] .zg-ledger {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:11px;
+  min-height:clamp(132px,17vw,228px); padding:clamp(17px,3vw,41px); border:1px solid #a9a992;
+  background:linear-gradient(90deg,#fcf6e7,#f5eddbd9 38%,#e6deca36),var(--zg-path) center 49% / cover;
+}
+[data-skin="zhulin"] .zg-day { display:block; margin-top:8px; font:900 clamp(30px,5.8vw,79px)/.95 var(--zg-serif); letter-spacing:.035em; }
+[data-skin="zhulin"] .zg-ledger-r { display:flex; gap:9px; flex-wrap:wrap; align-items:center; justify-content:end; }
+[data-skin="zhulin"] .zg-ticks { display:flex; gap:3px; flex-wrap:wrap; }
+[data-skin="zhulin"] .zg-ticks i { width:clamp(9px,1.9vw,24px); height:7px; border:1px solid #596d59; background:#faf2de; display:block; }
+[data-skin="zhulin"] .zg-ticks i[data-written] { background:#355b47; border-color:#355b47; }
+[data-skin="zhulin"] .zg-ledger[data-folio="ready"] .zg-status { background:#a34332; color:#fff1db; }
+[data-skin="zhulin"] .zg-ledger[data-folio="live"] .zg-status { background:#294736; color:#fff1db; border-color:#294736; }
+[data-skin="zhulin"] .zg-status { min-height:39px; padding:8px; background:#f5ead6; color:#8d3c2d; outline-color:#b87b68; box-shadow:none; font:800 14px/1 var(--zg-serif); transform:rotate(-3deg); }
+[data-skin="zhulin"] #game .layout { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,.92fr); grid-template-areas:'center cast'; gap:11px; align-items:start; }
+[data-skin="zhulin"] #game .col-main { grid-area:center; display:flex; min-width:0; flex-direction:column; gap:11px; }
+[data-skin="zhulin"] #game .rail.left { grid-area:cast; }
+[data-skin="zhulin"] #game .rail.right { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+[data-skin="zhulin"] #game .rail { gap:11px; }
+[data-skin="zhulin"] #game .slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px; gap:3px 7px; }
+[data-skin="zhulin"] #game .slots > .slot:last-child:nth-child(odd) { grid-column:1 / -1; }
+[data-skin="zhulin"] #game .slot { min-width:0; min-height:49px; padding:7px 8px; border:0; border-top:1px solid #cabfa9; border-bottom:1px solid #d9d1bf; border-radius:1px; gap:5px; background:#f7f1e2; box-shadow:inset 3px 0 #38815d; }
+[data-skin="zhulin"] #game .slot.empty { background:repeating-linear-gradient(0deg,transparent 0 18px,#385c3514 18px 19px),#f4ede0; box-shadow:inset 3px 0 #c1af91; }
+[data-skin="zhulin"] #game .slot.empty.active,
+[data-skin="zhulin"] #game .slot.empty:hover { background:#e6e9d8; box-shadow:inset 3px 0 #a34332; }
+[data-skin="zhulin"] #game .slot-num { color:#873b2c; background:#e9ddc7; border:1px solid #cebea3; border-radius:1px; }
+[data-skin="zhulin"] #game .slot-main { min-width:0; }
+[data-skin="zhulin"] #game .slot-type { color:#31483a; background:#e6e4d4; border-color:#aeb49d; }
+[data-skin="zhulin"] #game .slot-del { color:#8c3d2e; background:#f4e5d7; opacity:1; flex-shrink:0; }
+[data-skin="zhulin"] #game .slot-mem { color:#243a2b; text-shadow:none; background:#e9e8d9; }
+[data-skin="zhulin"] #game .slot-hint { padding:4px 10px 10px; }
+[data-skin="zhulin"] #game .member { background:#f7f1e5; border-color:#d4caba; border-left:3px solid #899d84; box-shadow:none; }
+[data-skin="zhulin"] #game .m-avatar { background:radial-gradient(circle,#ece7d5,#e2dccc); border:1px solid #bcb39e; }
+[data-skin="zhulin"] #game .m-name { font:800 18px/1.25 var(--zg-serif); }
+[data-skin="zhulin"] #game .m-slot-tag,
+[data-skin="zhulin"] #game .m-fans .fv { color:#315e44; }
+[data-skin="zhulin"] #game .member-list,
+[data-skin="zhulin"] #game .predict,
+[data-skin="zhulin"] #game .logbox { padding-inline:10px; }
+[data-skin="zhulin"] #game .act-tabs { display:flex; flex-wrap:wrap; gap:5px; padding:9px 9px 0; }
+[data-skin="zhulin"] #game .act-tab { border:1px solid #bbb9a0; background:#f1ebdc; }
+[data-skin="zhulin"] #game .act-tab.on { background:#31513f; color:#fff3df; border-color:#31513f; }
+[data-skin="zhulin"] #game .act-grid { padding:8px; gap:7px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+[data-skin="zhulin"] #game .act-card { min-width:0; background:#f5eddd; border:1px solid #d0c5b1; box-shadow:inset 3px 0 #a9a47e; }
+[data-skin="zhulin"] #game .act-card:hover { background:#fdf8eb; border-color:#9aa58b; transform:none; }
+[data-skin="zhulin"] #game .act-name { color:#253e30; }
+[data-skin="zhulin"] .overlay { background:#1f392c66; }
+[data-skin="zhulin"] .sheet { background:#faf5e8; backdrop-filter:none; }
+[data-skin="zhulin"] #curtain.show { color:#243e2e; background:linear-gradient(0deg,#f9f0dde8,#efe8d3d4),var(--zg-grove) center / cover; backdrop-filter:none; }
+[data-skin="zhulin"] .curtain-stage { border:1px solid #959b82; background:#f7f0dce0; outline:1px solid #899678; outline-offset:-8px; width:138px; height:138px; }
+[data-skin="zhulin"] .curtain-ring { display:none; }
+[data-skin="zhulin"] .curtain-emoji { filter:none; animation:none; }
+[data-skin="zhulin"] .curtain-prog { background:#ccceb5; }
+[data-skin="zhulin"] .curtain-prog i { background:#447155; }
+[data-skin="zhulin"] .curtain-skip { color:#243e2e; background:#f3eddc; border:1px solid #a4aa8e; }
+[data-skin="zhulin"] #settle { background:var(--zg-grain) repeat,var(--zg-paper); }
+[data-skin="zhulin"] #settle .settle-inner { max-width:1110px; }
+[data-skin="zhulin"] #settle .settle-hero { align-items:start; text-align:left; padding:clamp(16px,5vw,54px); border:1px solid #a9ad98; background:linear-gradient(90deg,#f9f1dc 28%,#f7eedbdf 54%,#d0d3b23d),var(--zg-path) center / cover; }
+[data-skin="zhulin"] #settle .settle-hero::before { content:'笔记已成  /  幽篁卷末'; display:block; color:#8b3e2e; font:900 17px/1.4 var(--zg-serif); letter-spacing:.18em; margin-bottom:12px; }
+[data-skin="zhulin"] #settle .settle-score .sm { color:#223e2e; background:none; filter:none; }
+[data-skin="zhulin"] #settle .rank-seal { --seal:#933b2a!important; background:#f6ecdb; border:1px solid #a95f4f; border-radius:2px; box-shadow:none; }
+[data-skin="zhulin"] #settle .gem-reward { align-self:start; }
+[data-skin="zhulin"] #settle .sm-card { background:#f2ead9; }
+
+/* 落印：卡池视觉跟随所选的池，不取决于玩家穿哪套。 */
+.sk-card[data-skin-card="zhulin"] .sk-pv::after { content:'竹'; position:absolute; inset:auto 8px 8px auto; padding:3px 4px; color:#fcf3dc; background:#9f4030; font:700 16px/1 "KaiTi",serif; }
+.sk-card[data-skin-card="zhulin"] .sk-pv-hero { background:#486959 url('../assets/skins/zhulin/grove.webp') center 55% / cover; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) { color:var(--ink); background:#faf4e6; border:1px solid #8c9c84; border-radius:5px; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .gp-tab { background:#f1ecdf; color:#365346; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .gp-tab.on { background:#d9e0ce; color:#19412b; border-color:#718b71; box-shadow:none; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-banner { width:100%; min-width:0; height:clamp(175px,27vw,292px); aspect-ratio:auto; border:1px solid #8d927b; border-radius:1px; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-banner-img { filter:none; animation:none; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-banner-glow { background:linear-gradient(90deg,#f7efdc 4%,#f7efdcdb 34%,#fff4d41a 79%); }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-banner-glow::after { display:none; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-banner-tag { color:#8f3827; text-shadow:none; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-banner-name { color:#233b2d; font:900 clamp(34px,6vw,75px)/1 var(--zg-serif); letter-spacing:-.06em; background:none; animation:none; filter:none; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-banner-desc { color:#35483a; font-weight:700; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-rate-box { color:#f8f0d7; background:#263d31; padding:6px; right:10px; bottom:10px; border:1px solid #d0cdb2; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-rate-num,
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-rate-txt { color:#faf3db; text-shadow:none; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-scroll-btn { background:#963c2c; color:#fff6de; box-shadow:none; border:1px solid #873f31; }
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-scroll-btn::before,
+#zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-scroll-btn::after { display:none; }
+#zlPullStage[data-pool="zhulin"] { z-index:10100; color:var(--zg-deep); overflow:hidden; background:#f1ebd9; }
+#zlPullStage[data-pool="zhulin"]::before { content:'幽篁手卷  /  揭卷'; position:absolute; inset:12px 12px auto; z-index:4; padding:9px; background:#f7efddf5; border:1px solid #869980; font:700 16px/1.1 var(--zg-serif); letter-spacing:.12em; pointer-events:none; }
+#zlPullStage[data-pool="zhulin"].reveal:has(.zl-pri-card.hit)::before { content:'幽篁手卷  /  朱印已成'; color:#fff2da; background:#9c4030; border-color:#ad6958; }
+#zlPullStage[data-pool="zhulin"] .zl-pull-bg { opacity:.74; transform:none; filter:none; mix-blend-mode:normal; animation:zg-unroll 1.3s ease both; }
+#zlPullStage[data-pool="zhulin"].reveal .zl-pull-bg { opacity:.74; transform:none; filter:none; }
+#zlPullStage[data-pool="zhulin"] .zl-pull-ink { display:none; }
+#zlPullStage[data-pool="zhulin"] #zlPullCanvas { z-index:1; }
+#zlPullStage[data-pool="zhulin"] .zl-rare-beam { display:none; }
+#zlPullStage[data-pool="zhulin"] .zl-pull-result { background:#f6eddbf7; border:1px solid #a8a58d; outline:1px solid #c7b89b; outline-offset:-7px; padding:14px; max-height:calc(100dvh - 125px); overflow:auto; gap:13px; min-width:min(330px,94vw); max-width:94vw; }
+#zlPullStage[data-pool="zhulin"] .zl-pr-inner { gap:5px; }
+#zlPullStage[data-pool="zhulin"] .zl-pr-title { color:#223e2e; text-indent:0; letter-spacing:.11em; font:900 clamp(18px,4.1vw,47px)/1.3 var(--zg-serif); animation:none; }
+#zlPullStage[data-pool="zhulin"] .zl-pr-title b { color:#8d3c2d; }
+#zlPullStage[data-pool="zhulin"] .zl-pri-card { box-shadow:none; background:#f9f2e0; border:1px solid #bab095; padding:9px 4px; }
+#zlPullStage[data-pool="zhulin"] .zl-pri-card.hit { background:#a34332; outline:1px solid #eac7a4; outline-offset:-5px; border-color:#8e3022; }
+#zlPullStage[data-pool="zhulin"] .zl-pri-card.hit::before { display:none; }
+#zlPullStage[data-pool="zhulin"] .zl-pri-card.hit .zl-pri-nm,
+#zlPullStage[data-pool="zhulin"] .zl-pri-card.hit .zl-pri-tag { color:#fff6df; }
+#zlPullStage[data-pool="zhulin"] #zlPullDone,
+#zlPullStage[data-pool="zhulin"] .zl-pull-skip { color:#fff1da; background:#294535; border:1px solid #9ba38b; border-radius:2px; }
+@keyframes zg-unroll { from { clip-path:inset(0 50%); } to { clip-path:inset(0); } }
+
+/* 一纸开卷：无拦截，独立生命周期兜底。 */
+#zhulinGate { display:none; }
+[data-skin="zhulin"] #zhulinGate:not([data-intro-done]) { display:grid; place-items:center; position:fixed; z-index:385; inset:0; pointer-events:none; background:#f1ead6; color:#2b4433; animation:zg-open-gate 1.68s ease both; }
+[data-skin="zhulin"] .zg-gate-copy { min-width:min(240px,75vw); padding:18px; text-align:center; border-block:1px solid #7a8a73; }
+[data-skin="zhulin"] .zg-gate-copy i { width:10px; height:10px; background:#a34332; display:block; transform:rotate(45deg); margin:8px auto; }
+[data-skin="zhulin"] .zg-gate-copy b { display:block; font:900 clamp(74px,19vw,156px)/.95 var(--zg-serif); letter-spacing:-.06em; }
+[data-skin="zhulin"] .zg-gate-copy small { color:#526953; font-weight:800; }
+@keyframes zg-open-gate { 0% { opacity:1; clip-path:inset(0); } 46% { opacity:1; clip-path:inset(0); } 100% { opacity:0; clip-path:inset(0 50%); } }
+
+@media(max-width:760px){
+ [data-skin="zhulin"] #home > .home-inner { grid-template-columns:minmax(0,1fr); grid-template-areas:'mast' 'title' 'rule' 'config' 'modes' 'roster' 'foot' 'updates' 'saves'; gap:8px; }
+ [data-skin="zhulin"] #home .htitle-wrap { min-height:clamp(242px,52vw,365px); grid-template-columns:minmax(120px,.83fr) minmax(0,1fr); }
+ [data-skin="zhulin"] .zg-cover { padding:12px; }
+ [data-skin="zhulin"] .zg-cover::before,
+ [data-skin="zhulin"] .zg-art::after { inset:5px; }
+ [data-skin="zhulin"] .zg-cover h2 { font-size:clamp(47px,11vw,79px); margin-block:10px; }
+ [data-skin="zhulin"] .zg-kicker { font-size:9px; letter-spacing:.02em; }
+ [data-skin="zhulin"] .zg-cover p { white-space:normal; font-size:16px; }
+ [data-skin="zhulin"] .zg-cover small { font-size:10px; letter-spacing:0; }
+ [data-skin="zhulin"] .zg-cover .zg-seal { display:none; }
+ [data-skin="zhulin"] .zg-plate { inset:auto 9px 9px auto; font-size:10px; padding:4px; }
+ [data-skin="zhulin"] .zg-rule span { font-size:19px; }
+ [data-skin="zhulin"] .zg-rule small { display:none; }
+ [data-skin="zhulin"] #home #modeGrid { grid-template-columns:minmax(0,1fr); }
+ [data-skin="zhulin"] #home .mode-card { padding-block:10px; gap:5px; }
+ [data-skin="zhulin"] #home .mode-meta { display:none; }
+ [data-skin="zhulin"] #game .layout { grid-template-columns:minmax(0,1fr); grid-template-areas:'center' 'cast'; }
+ [data-skin="zhulin"] #game .rail.right { grid-template-columns:minmax(0,1fr); }
+ [data-skin="zhulin"] #game #topbar .spacer { display:none; }
+ [data-skin="zhulin"] #game #topbar { position:relative; }
+ [data-skin="zhulin"] #game #topbar .brand,
+ [data-skin="zhulin"] #game #execBtn { flex:1 0 100%; }
+ [data-skin="zhulin"] #game .slots { grid-template-columns:minmax(0,1fr); }
+ #zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-scroll-btn { padding:10px; font-size:13px; letter-spacing:.05em; }
+ #zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-banner-info { padding:13px; bottom:30px; }
+ #zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-rate-num { font-size:23px; }
+ #zlGachaSheet:has(.gp-tab[data-pool="zhulin"].on) .zl-stat-row { padding-inline:6px; gap:10px; }
+ #zlPullStage[data-pool="zhulin"] .zl-pri-card { width:calc((100% - 10px)/3); }
+}
+@media(max-width:360px){
+ [data-skin="zhulin"] .zg-mast { font-size:12px; }
+ [data-skin="zhulin"] .zg-mast small { font-size:9px; }
+ [data-skin="zhulin"] #game .act-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(prefers-reduced-motion:reduce){
+ [data-skin="zhulin"] #zhulinGate:not([data-intro-done]) { display:none; }
+ [data-skin="zhulin"] .zg-mist,
+ #zlPullStage[data-pool="zhulin"] .zl-pull-bg,
+ #zlPullStage[data-pool="zhulin"] .zl-pri-card { animation:none; }
+ #zlPullStage[data-pool="zhulin"] .zl-pull-result { transition:none; }
 }

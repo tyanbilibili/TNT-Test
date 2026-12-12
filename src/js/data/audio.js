@@ -1,7 +1,7 @@
 /* data/audio.js
    音频资产注册表：皮肤 BGM + 系统/对战音效
    —— 纯数据，不导入业务模块
-   —— 由 scripts/build-audio.py 生成 src/assets/audio/{bgm,sfx}/
+   —— BGM 由 scripts/build-soundtrack.py 写入，SFX 仍由 scripts/build-audio.py 生成
 */
 
 const BGM_BASE = new URL('../../assets/audio/bgm/', import.meta.url);
@@ -17,19 +17,24 @@ function url(base, name){
 
 /* 每套皮肤的曲目气质说明（展示用，便于后续换曲） */
 export const BGM_TRACKS = {
-  onair:   { id:'onair',   title:'待播底噪',   mood:'模拟合成器 · 七音提示',          vol:0.48 },
-  neon:    { id:'neon',    title:'霓虹夜航',   mood:'暗底合成器 · 粉紫脉冲',        vol:0.55 },
-  cream:   { id:'cream',   title:'奶油摇篮',   mood:'极低侵入 · 温柔铃音',          vol:0.50 },
-  zhulin:  { id:'zhulin',  title:'竹雨点水',   mood:'五声羽调 · 古筝与箫',          vol:0.58 },
-  weilu:   { id:'weilu',   title:'炉雪安眠',   mood:'八音盒 · 火焰噼啪底噪',        vol:0.55 },
-  skyland: { id:'skyland', title:'金辉回廊',   mood:'明亮大调 · 钟琴上升',          vol:0.58 },
-  chunsheng:{id:'chunsheng',title:'晨雾试音',  mood:'暖合成 · 未暖先声',            vol:0.55 },
-  paperstage:{id:'paperstage',title:'折页圆舞', mood:'3/4 拨奏 · 木鱼俏皮',         vol:0.56 },
-  shengxia:{ id:'shengxia',title:'日光环线',   mood:'游乐园欢快 · 旋转木马',        vol:0.58 },
-  qiufen:  { id:'qiufen',  title:'钟铺对时',   mood:'滴答刻度 · 斜阳钢琴',          vol:0.56 },
-  poster:  { id:'poster',  title:'三原色纪律', mood:'铜管断奏 · 招贴动势',          vol:0.57 },
-  enamel:  { id:'enamel',  title:'金丝流釉',   mood:'琵琶装饰 · 钟磬',              vol:0.57 },
-  mirror:  { id:'mirror',  title:'残局微光',   mood:'玻璃钟 · 大混响',              vol:0.54 },
+  neon: { id:'neon', title:'午夜返场', mood:'FM 键盘 · 夜行节拍', vol:0.49 },
+  cream: { id:'cream', title:'奶油茶会', mood:'毡钢琴 · 柔弦', vol:0.50 },
+  sakura: { id:'sakura', title:'落樱三拍', mood:'筝弦 · 三拍木扣', vol:0.48 },
+  ocean: { id:'ocean', title:'潮汐频段', mood:'玻璃泛音 · 深海长音', vol:0.52 },
+  autumn: { id:'autumn', title:'橡木唱片', mood:'电钢琴 · 摇摆节拍', vol:0.49 },
+  cyber: { id:'cyber', title:'光栅脉冲', mood:'芯片合成 · 机器切分', vol:0.45 },
+  guofeng: { id:'guofeng', title:'绯灯入阵', mood:'阮拨 · 低鼓', vol:0.48 },
+  zhulin: { id:'zhulin', title:'空山听竹', mood:'气息箫 · 低弦与竹扣', vol:0.51 },
+  weilu: { id:'weilu', title:'雪落灯芯', mood:'发条八音盒 · 炉边低音', vol:0.49 },
+  skyland: { id:'skyland', title:'云上转场', mood:'竖琴 · 气流和声', vol:0.49 },
+  chunsheng: { id:'chunsheng', title:'雾散第一声', mood:'长笛 · 电钢琴', vol:0.49 },
+  paperstage: { id:'paperstage', title:'纸偶三步', mood:'拨弦 · 木扣圆舞', vol:0.46 },
+  shengxia: { id:'shengxia', title:'日光站台', mood:'木琴 · 夏日律动', vol:0.46 },
+  qiufen: { id:'qiufen', title:'第五格余响', mood:'钢琴 · 五拍钟摆', vol:0.48 },
+  poster: { id:'poster', title:'错版节拍', mood:'短铜管 · 断奏切分', vol:0.45 },
+  mirror: { id:'mirror', title:'残局回声', mood:'玻璃泛音 · 疏拍反射', vol:0.50 },
+  enamel: { id:'enamel', title:'釉色回廊', mood:'月琴拨弦 · 磬色泛音', vol:0.47 },
+  onair: { id:'onair', title:'还剩七秒', mood:'短波提示音 · 低频脉冲', vol:0.48 },
 };
 
 export const SFX_CLIPS = {

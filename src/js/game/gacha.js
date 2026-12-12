@@ -113,13 +113,14 @@ export function renderGacha(){
   const can1  = gems >= pool.cost && !owned;
   const can10 = gems >= pool.cost*10 && !owned;
   const skinName = SKIN_BY_ID[pool.skin]?.name || pool.skin;
+  const rateText = (pool.rate * 100).toFixed(2).replace(/\.?0+$/, '');
 
   sheet.innerHTML = `
     <div class="sheet-head">
       <div class="sheet-emoji" style="--ac:var(--accent)">${pool.emoji}</div>
       <div>
         <div class="sheet-title">${esc(pool.name)}</div>
-        <div class="sheet-sub">限定皮肤「${esc(skinName)}」· ${pool.cost} 💎 一抽 · ${(pool.rate*100).toFixed(0)}% 出率</div>
+        <div class="sheet-sub">限定皮肤「${esc(skinName)}」· ${pool.cost} 💎 一抽 · ${rateText}% 出率</div>
       </div>
       <button class="sheet-x" id="zlGachaX">✕</button>
     </div>
@@ -136,7 +137,7 @@ export function renderGacha(){
           <div class="zl-banner-desc">${esc(pool.banner.desc)}</div>
         </div>
         <div class="zl-rate-box">
-          <span class="zl-rate-num">${(pool.rate*100).toFixed(0)}<small>%</small></span>
+          <span class="zl-rate-num">${rateText}<small>%</small></span>
           <span class="zl-rate-txt">出 率</span>
         </div>
       </div>
@@ -159,8 +160,8 @@ export function renderGacha(){
              <button class="btn" id="zlPull10" ${can10?'':'disabled'}>十 连 · ${pool.cost*10} 💎</button>
            </div>
            <div class="zl-note">
-             每抽消耗 <b>${pool.cost} 💎</b>，<b>${(pool.rate*100).toFixed(0)}%</b> 概率获得「${esc(skinName)}」。<br>
-             累计 <b>${pool.pity}</b> 抽未获得时，下一次必定获得。本池已累计 <b>${st.pity}</b> 抽。
+             每抽消耗 <b>${pool.cost} 💎</b>，<b>${rateText}%</b> 概率获得「${esc(skinName)}」。<br>
+             若一直未获得，连续第 <b>${pool.pity}</b> 抽必定获得。本池已累计 <b>${st.pity}</b> 抽。
              ${gems < pool.cost ? '<br><span style="color:var(--accent)">钻石不足，去打一局赚取钻石吧。</span>' : ''}
            </div>`}
     </div>`;

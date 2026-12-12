@@ -21,15 +21,15 @@ export const GACHA_POOLS = [
     name:'竹林卡池',
     emoji:'🎋',
     skin:'zhulin',            // 命中时解锁的皮肤 id（见 data/skins.js）
-    cost:12, rate:0.04, pity:80,
+    cost:12, rate:0.012, pity:150,
     /* v1.11.0：竹林幽语是水墨武侠、四季系列之前的老池，不占季节名分。
        「秋」让给四季系列 · 钟鸣秋分，竹林改用独立角标 badge（用户拍板），
        切池条渲染 badge 优先于 season，两个「秋限定」并列的冲突由此消除。 */
     badge:'水墨限定',
     banner:{
-      tag:'限 定 皮 肤',
-      name:'竹 林 幽 语',
-      desc:'水墨武侠 · 竹墨纸朱 · 竹影剑行',
+      tag:'幽篁小筑 / 水墨限定',
+      name:'竹林幽语',
+      desc:'一纸开卷，满山风声。',
       accent:'#B23A2A',
     },
     /* 素材键（见 data/assets.js 的 SKIN_IMG） */
@@ -107,7 +107,7 @@ export const GACHA_POOLS = [
     name:'纸境卡池',
     emoji:'🎭',
     skin:'paperstage',
-    cost:12, rate:0.04, pity:80,
+    cost:12, rate:0.012, pity:150,
     badge:'剧场限定',
     banner:{
       tag:'剧 场 限 定',
@@ -149,7 +149,7 @@ export const GACHA_POOLS = [
     name:'更点卡池',
     emoji:'⏱️',
     skin:'qiufen',
-    cost:12, rate:0.04, pity:80,
+    cost:12, rate:0.012, pity:150,
     season:'秋',
     banner:{
       tag:'四 季 限 定 · 秋',
@@ -209,7 +209,7 @@ export const GACHA_POOLS = [
   },
   {
     id:'onair', name:'待播信号卡池', emoji:'📡', skin:'onair',
-    cost:12, rate:0.04, pity:80, badge:'导播限定',
+    cost:12, rate:0.012, pity:150, badge:'导播限定',
     banner:{ tag:'TX–07  /  导播限定', name:'开播前七秒', desc:'观众看到舞台。你看到舞台亮起之前。', accent:'#7da1ff' },
     assets:'onair',
     rewards:[...COMMON_REWARDS,

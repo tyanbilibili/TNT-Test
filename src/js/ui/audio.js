@@ -20,7 +20,10 @@ const audio = {
   bgmVol: 0.7,         // 0..1
   sfxVol: 0.8,
   ducked: false,
-  currentSkin: null,
+  currentSkin: null,   // requested track, also used by the dock label
+  activeTrack: null,
+  loading: null,
+  requestId: 0,
   bgmA: null,          // 当前 BGM 元素
   bgmB: null,          // 交叉淡出用
   fadeTimer: null,
@@ -41,7 +44,6 @@ function ensureSaveAudio(){
 }
 
 function persist(){
-  ensureSaveAudio();
   if(!mut.saveData) return;
   mut.saveData.audio = {
     enabled: audio.enabled,
@@ -67,6 +69,7 @@ function makeAudio(srcObj, { loop = false, volume = 1 } = {}){
   const el = new Audio();
   el.loop = loop;
   el.preload = 'auto';
+  el.volume = volume;
   el.crossOrigin = 'anonymous';
   /* ogg 为主，mp3 兜底 */
   if(srcObj.ogg){
@@ -79,22 +82,16 @@ function makeAudio(srcObj, { loop = false, volume = 1 } = {}){
     s2.src = srcObj.mp3; s2.type = 'audio/mpeg';
     el.appendChild(s2);
   }
-  if(srcObj.ogg || srcObj.mp3){
-    /* source 子元素需要挂在 audio 上；部分浏览器对 file 组合需直接 src */
-    el.src = srcObj.ogg || srcObj.mp3;
-  }
-  el.volume = volume;
   return el;
 }
 
-function effectiveBgmVolume(){
-  const base = audio.bgmVol * (BGM_TRACKS[audio.currentSkin]?.vol ?? 0.55);
+function effectiveBgmVolume(track = audio.activeTrack || audio.currentSkin){
+  const base = audio.bgmVol * (BGM_TRACKS[track]?.vol ?? 0.55);
   return audio.ducked ? base * 0.28 : base;
 }
 
 function applyBgmVolume(){
-  if(audio.bgmA) audio.bgmA.volume = Math.min(1, effectiveBgmVolume());
-  if(audio.bgmB) audio.bgmB.volume = Math.min(1, effectiveBgmVolume() * 0.5);
+  if(audio.bgmA && !audio.fadeTimer) audio.bgmA.volume = Math.min(1, effectiveBgmVolume());
 }
 
 /* ── 解锁（自动播放策略） ── */
@@ -125,72 +122,76 @@ function whenUnlocked(fn){
 }
 
 /* ── BGM ── */
+function disposeBgm(el){
+  if(!el) return;
+  el.pause();
+  el.replaceChildren();
+  el.removeAttribute('src');
+  el.load();
+}
+
+function clearFade(){
+  if(audio.fadeTimer) clearInterval(audio.fadeTimer);
+  audio.fadeTimer = null;
+  disposeBgm(audio.bgmB);
+  audio.bgmB = null;
+}
+
 export function playBgm(skinId, { immediate = false, fadeMs = 700 } = {}){
   const id = BGM_TRACKS[skinId] ? skinId : 'neon';
-  if(!audio.enabled){
-    stopBgm();
-    audio.currentSkin = id;
-    return;
-  }
-  if(audio.currentSkin === id && audio.bgmA && !audio.bgmA.paused && !immediate){
-    applyBgmVolume();
-    return;
-  }
-  whenUnlocked(() => {
-    const src = bgmSources(id);
-    const next = makeAudio(src, { loop:true, volume: immediate ? effectiveBgmVolume() : 0 });
-    const prev = audio.bgmA;
-    audio.currentSkin = id;
+  audio.currentSkin = id;
+  refreshDock();
+  if(!audio.enabled){ stopBgm(); return; }
+  const request = ++audio.requestId;
+  const replaced = audio.loading;
+  audio.loading = null;
+  disposeBgm(replaced);
+  if(audio.activeTrack === id && audio.bgmA && !audio.bgmA.paused && !immediate) return;
 
-    const startNext = () => {
-      next.play().then(() => {
-        if(audio.fadeTimer) clearInterval(audio.fadeTimer);
-        if(prev && !immediate){
-          /* 交叉淡出 */
-          const t0 = performance.now();
-          const from = prev.volume;
-          audio.fadeTimer = setInterval(() => {
-            const k = Math.min(1, (performance.now() - t0) / fadeMs);
-            try{
-              prev.volume = from * (1 - k);
-              next.volume = effectiveBgmVolume() * k;
-            }catch(e){}
-            if(k >= 1){
-              clearInterval(audio.fadeTimer);
-              audio.fadeTimer = null;
-              try{ prev.pause(); prev.src = ''; }catch(e){}
-            }
-          }, 30);
-          audio.bgmB = prev;
-        } else if(prev && prev !== next){
-          try{ prev.pause(); prev.src = ''; }catch(e){}
-        }
-        audio.bgmA = next;
-        applyBgmVolume();
-      }).catch(() => {
-        /* 手势未解锁等：挂起 */
+  whenUnlocked(() => {
+    if(request !== audio.requestId || !audio.enabled) return;
+    const next = makeAudio(bgmSources(id), { loop:true, volume:immediate ? effectiveBgmVolume(id) : 0 });
+    audio.loading = next;
+    // Call play within the user's gesture when present. Awaiting it also waits
+    // for a decoded source, so the previous theme stays audible until then.
+    next.play().then(() => {
+      if(request !== audio.requestId || !audio.enabled){ disposeBgm(next); return; }
+      audio.loading = null;
+      const prev = audio.bgmA;
+      clearFade();
+      audio.bgmA = next;
+      audio.activeTrack = id;
+      if(!prev || immediate){ disposeBgm(prev); applyBgmVolume(); return; }
+      const t0 = performance.now();
+      const from = prev.volume;
+      audio.bgmB = prev;
+      audio.fadeTimer = setInterval(() => {
+        const fraction = Math.min(1, (performance.now() - t0) / Math.max(1, fadeMs));
+        prev.volume = from * (1 - fraction);
+        next.volume = effectiveBgmVolume(id) * fraction;
+        if(fraction >= 1) clearFade();
+      }, 30);
+    }).catch(error => {
+      if(request !== audio.requestId) return;
+      audio.loading = null;
+      disposeBgm(next);
+      if(error.name === 'NotAllowedError'){
         audio.unlocked = false;
         audio.pendingUnlock = () => playBgm(id, { immediate:true });
-      });
-    };
-
-    next.addEventListener('canplaythrough', startNext, { once:true });
-    /* 兜底：部分浏览器 canplaythrough 不触发 */
-    setTimeout(() => {
-      if(audio.bgmA !== next && next.readyState >= 2) startNext();
-    }, 400);
-    try{ next.load(); }catch(e){}
+      }
+    });
   });
 }
 
 export function stopBgm(){
-  if(audio.fadeTimer){ clearInterval(audio.fadeTimer); audio.fadeTimer = null; }
-  [audio.bgmA, audio.bgmB].forEach(el => {
-    if(!el) return;
-    try{ el.pause(); el.src = ''; }catch(e){}
-  });
+  audio.requestId++;
+  audio.pendingUnlock = null;
+  clearFade();
+  disposeBgm(audio.loading);
+  disposeBgm(audio.bgmA);
+  audio.loading = null;
   audio.bgmA = null;
-  audio.bgmB = null;
+  audio.activeTrack = null;
 }
 
 export function setBgmEnabled(on){
@@ -274,8 +275,6 @@ export function duckBgm(on){
 
 /* ── 皮肤钩子 ── */
 export function onSkinForAudio(skinId){
-  audio.currentSkin = skinId;
-  if(!audio.enabled){ stopBgm(); return; }
   playBgm(skinId);
 }
 

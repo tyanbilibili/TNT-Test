@@ -48,21 +48,6 @@
 </div>
 <canvas id="sparkCanvas"></canvas>
 
-<!-- v1.6.0 竹林幽语 · 水墨背景舞台（仅 data-skin="zhulin" 时显示） -->
-<div id="zlinBg">
-  <div class="zl-mtn" id="zlMtn"></div>
-  <div class="zl-fog f1"></div>
-  <div class="zl-fog f2"></div>
-  <div class="zl-fog f3"></div>
-  <div class="zl-forest" id="zlForest"></div>
-  <div class="zl-moon" id="zlMoon"></div>
-  <div class="zl-blot i1" id="zlBlot1"></div>
-  <div class="zl-blot i2" id="zlBlot2"></div>
-  <div class="zl-bam b1" id="zlBam1"></div>
-  <div class="zl-bam b2" id="zlBam2"></div>
-  <div class="zl-bam b3" id="zlBam3"></div>
-</div>
-
 <!-- v1.6.2 围炉听雪 · 水墨雪夜舞台（仅 data-skin="weilu" 时显示） -->
 <div id="weiluBg">
   <div class="wl-sky"></div>
@@ -100,27 +85,6 @@
     </linearGradient>
   </defs>
 </svg>
-
-<!-- v1.6.2 竹林幽语 · 水墨武侠首页舞台（仅 data-skin="zhulin" 时显示）
-     整屏的主角是 fig_hero 那张剑客图：大幅、偏右、与左侧菜单形成对峙构图。 -->
-<div id="zlinHero">
-  <div class="zh-paper"></div>
-  <div class="zh-mist f1"></div>
-  <div class="zh-mist f2"></div>
-  <div class="zh-mtn" id="zhMtn"></div>
-  <div class="zh-figure" id="zhFigure">
-    <div class="zh-figure-ink" id="zhFigureInk"></div>
-    <div class="zh-figure-wash"></div>
-  </div>
-  <div class="zh-bamboo b1" id="zhBamboo1"></div>
-  <div class="zh-bamboo b2" id="zhBamboo2"></div>
-  <div class="zh-bamboo b3" id="zhBamboo3"></div>
-  <div class="zh-petal p1"></div>
-  <div class="zh-petal p2"></div>
-  <div class="zh-vert">竹 林 幽 语</div>
-  <div class="zh-seal" id="zhSeal"></div>
-  <div class="zh-vignette"></div>
-</div>
 
 <!-- v1.7.1 晴空巡礼 · 大殿晨光首页
      参考图给的启发不是「配色」，而是「构图语法」：人物是绝对主体，
@@ -233,10 +197,7 @@
 
 <!-- 竹林幽语 · 一笔落纸 -->
 <div id="zhulinGate" aria-hidden="true">
-  <i class="zhg-stroke h"></i>
-  <i class="zhg-stroke v"></i>
-  <i class="zhg-ink"></i>
-  <b class="zhg-mist"></b>
+  <div class="zg-gate-copy"><i></i><b>幽篁</b><small>一 纸 开 卷</small></div>
 </div>
 
 <!-- 围炉听雪 · 推门见火 -->
@@ -575,8 +536,12 @@
     </div>
 
 <details class="fold fade-up" id="updFold">
-      <summary>更新公告 · v1.19.0</summary>
+      <summary>更新公告 · v1.20.0</summary>
       <div class="fold-body updbox" id="updBody">
+        <b>v1.20.0 更新 · 幽篁重开卷</b><br>
+        · 「竹林幽语」整套重制：竹林手卷、经纪手记、朱印揭卷与局末册页。<br>
+        · 竹林、纸境、更点、待播信号四池基础出率调整为 <b>1.2%</b>，连续第 <b>150</b> 抽保底。其他池不变，已累计抽数保留。<br>
+        · 18 套皮肤全部换上独立配乐。右下角 🎵 可查看当前曲名、静音或调音量。<br><br>
         <b>v1.19.0 更新 · 开播前七秒</b><br>
         · 新增「待播信号」卡池及限定超级皮肤。首页切换舞台与总控信号；局内使用横向节目单，随档期显示待命、就绪与播出中；结算移入播出存档。皮肤不改变任何玩法数值。<br><br>
         <b>v1.18.0 更新 · 团综制作与经纪人委托</b><br>

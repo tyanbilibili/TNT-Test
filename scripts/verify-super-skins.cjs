@@ -993,7 +993,7 @@ async function run() {
        具体视觉差异由截图与抽帧确认。 */
     /* v1.10.2：天穹的「御风下沉」入场已按用户要求整体移除，不再列入断言。 */
     const introCases = [
-      { skin: 'zhulin',    gate: 'zhulinGate', hero: 'zlinHero', cls: 'zh-on' },
+      { skin: 'zhulin',    gate: 'zhulinGate' },
       { skin: 'weilu',     gate: 'weiluGate',  hero: null,       cls: '' },
       { skin: 'chunsheng', gate: 'chunGate',   hero: 'chunHero', cls: 'chun-on' },
       { skin: 'qiufen',    gate: 'qiufenGate', hero: 'qiufenHero', cls: 'qf-on' },
@@ -1005,7 +1005,7 @@ async function run() {
     for (const item of introCases) {
       await page.evaluate(({ skin, hero, cls }) => {
         document.getElementById('home').style.display = 'block';
-        ['zlinHero', 'skyHero', 'chunHero', 'paperHero', 'shengxiaHero', 'qiufenHero', 'posterHero', 'mirrorHero', 'enamelHero'].forEach(id => {
+        ['skyHero', 'chunHero', 'paperHero', 'shengxiaHero', 'qiufenHero', 'posterHero', 'mirrorHero', 'enamelHero'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.remove('zh-on', 'hero-on', 'chun-on', 'paper-on', 'sx-on', 'qf-on', 'po-on', 'mi-on', 'en-on');
         });
@@ -1082,7 +1082,7 @@ async function run() {
        这些前缀在整个项目里只被这两套皮肤使用（全库唯一），
        因此审计时把它们与 #id 白名单同等对待 —— 记录在案，而不是假装不存在。 */
     const scopeChecks = [
-      { file: '12-zhulin.css', skin: 'zhulin', ids: ['#zlinBg', '#zlinHero', '#zhulinGate'],
+      { file: '12-zhulin.css', skin: 'zhulin', ids: ['#zhulinGate'],
         prefixes: ['.zh-', '.zl-'] },
       { file: '14-weilu.css', skin: 'weilu', ids: ['#weiluBg', '#weiluGate'],
         prefixes: ['.wl-'] },

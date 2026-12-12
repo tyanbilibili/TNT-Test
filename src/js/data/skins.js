@@ -26,7 +26,7 @@ export const SKINS = [
      历史上它写的是 'light'，于是继承了奶油皮肤那批硬编码的粉/青/紫/橙规则
      （约 60 条 [data-tone="light"] 覆盖），把「竹绿」整条色路盖死，
      四色体系里只剩黑白朱三色。给它一个独立的 tone 值，与奶油皮肤解耦。 */
-  { id:'zhulin',  name:'竹林幽语', emoji:'🎋', price:0,   tone:'ink', desc:'水墨国风 · 竹墨纸朱', tag:'限定 · 卡池', gachaOnly:true, super:true,
+  { id:'zhulin',  name:'竹林幽语', emoji:'🎋', price:0,   tone:'ink', desc:'幽篁小筑 · 宣纸手卷与朱印', tag:'限定 · 卡池', gachaOnly:true, super:true,
     pv:{ bg:'#F4EFE2', bg2:'#E2DAC8', ink:'#171B1D', accent:'#B23A2A', accent2:'#5E8058', sub:'#4C565A' } },
   /* v1.6.2 围炉听雪：四季系列 · 冬。同样走卡池限定 */
   { id:'weilu',   name:'围炉听雪', emoji:'🏮', price:0,   tone:'dark',  desc:'水墨雪夜 · 雪白墨夜炉火', tag:'四季 · 冬', gachaOnly:true, super:true,

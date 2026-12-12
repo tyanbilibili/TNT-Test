@@ -35,7 +35,7 @@ async function run() {
     const app = window.__TNT;
     app.mut.saveData.count = 1;
     app.mut.saveData.gems = 120;
-    app.mut.saveData.pools.onair = { pity:79, pulls:79 };
+    app.mut.saveData.pools.onair = { pity:149, pulls:149 };
     const { saveGame } = await import('/src/js/persist/save.js');
     saveGame();
   });
@@ -51,10 +51,12 @@ async function run() {
   assert.ok(await page.locator('#zlGachaSheet').evaluate(el => el.scrollWidth - el.clientWidth <= 2), 'pool 390 horizontal overflow');
   await page.screenshot({ path:path.join(out, 'pool-mobile.png') });
   await page.setViewportSize({ width:1440, height:950 });
+  assert.match(await page.locator('.zl-rate-num').innerText(), /1\.2%/);
+  assert.match(await page.locator('.zl-note').innerText(), /第 150 抽必定获得/);
   await page.locator('#zlPull1').click();
   await page.locator('#zlPullStage.reveal .zl-pri-card.hit').waitFor();
   assert.match(await page.locator('#zlPullStage').evaluate(e => getComputedStyle(e,'::before').content), /ON AIR/);
-  assert.deepEqual(await page.evaluate(() => ({ ...window.__TNT.mut.saveData.pools.onair })), { pity:0, pulls:80 });
+  assert.deepEqual(await page.evaluate(() => ({ ...window.__TNT.mut.saveData.pools.onair })), { pity:0, pulls:150 });
   assert.equal(await page.evaluate(() => window.__TNT.mut.saveData.gems), 108);
   await page.screenshot({ path:path.join(out, 'unlock.png') });
   await page.locator('#zlPullDone').click();

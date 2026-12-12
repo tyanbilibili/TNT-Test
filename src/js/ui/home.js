@@ -26,7 +26,6 @@ import { applyCarryFans, applyCarryToState, takeCarry } from '../game/career.js'
    在数据区留下一片灰色斑块（实拍踩过）。
    v1.9.0：竹林、晴空、春声先至、纸上剧场共用同一套首页舞台开关。 */
 const HERO_STAGES = [
-  ['zlinHero', 'zh-on'],
   ['skyHero', 'hero-on'],
   ['chunHero', 'chun-on'],
   ['paperHero', 'paper-on'],
@@ -373,8 +372,7 @@ export function startGame(days, coins, mode, seed, options = {}){
   const gameEl = $('game'); if(gameEl) gameEl.style.display = 'block';
   /* 进入游戏即收起首页的超级皮肤舞台：它们是 fixed 整屏插画，
      留着会穿透面板，在数据区留下一片灰斑。
-     v1.7.0：竹林 .zh-on 与晴空 .hero-on 一并收起。 */
-  { const zh = document.getElementById('zlinHero'); if(zh) zh.classList.remove('zh-on'); }
+     内嵌式首页场景跟随 #home 自行隐藏。 */
   { const sk = document.getElementById('skyHero'); if(sk) sk.classList.remove('hero-on'); }
   { const cs = document.getElementById('chunHero'); if(cs) cs.classList.remove('chun-on'); }
   { const ps = document.getElementById('paperHero'); if(ps) ps.classList.remove('paper-on'); }
