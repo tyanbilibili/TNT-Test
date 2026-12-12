@@ -849,7 +849,43 @@ def build_electro(track_id: str) -> Bus:
     return bus
 
 
+def build_onair() -> Bus:
+    """TX–07: subdued analogue pads, magnetic clicks and a seven-note cue."""
+    beat = 60 / 96
+    bar = 4 * beat
+    chords = ((45, 52, 55, 59, 60), (41, 48, 52, 55, 57),
+              (48, 55, 59, 62, 64), (43, 50, 57, 59, 62))
+    bus = Bus(16 * bar)
+
+    def stereo(t, samples, pan):
+        left, right = math.sqrt(1 - pan), math.sqrt(pan)
+        # Let the last release wrap back into the opening chord instead of cutting.
+        offset = round(t * SR)
+        for i, sample in enumerate(samples):
+            j = (offset + i) % bus.n
+            bus.l[j] += sample * left
+            bus.r[j] += sample * right
+
+    for index, chord in enumerate(chords * 2):
+        t = index * 2 * bar
+        for k, note in enumerate(chord):
+            stereo(t - .08, render_pad(midi_hz(note), 2 * bar + .4, amp=.085), .24 + .13 * k)
+        for pulse in range(4):
+            stereo(t + pulse * 2 * beat, render_bass(midi_hz(chord[0] - 12), .48, amp=.16), .5)
+        motif = (chord[1], chord[3], chord[4], chord[2], chord[3], chord[1], chord[4])
+        for k, (note, tick) in enumerate(zip(motif, (2.0, 2.75, 3.5, 4.25, 5.5, 6.0, 7.0))):
+            voice = render_glass(midi_hz(note + 12), .63, amp=.048 if index % 2 == 0 else .036)
+            stereo(t + tick * beat, voice, .32 if k % 2 == 0 else .68)
+            stereo(t + (tick + .6) * beat, [x * .24 for x in voice], .69 if k % 2 == 0 else .31)
+        for k in range(8):
+            stereo(t + (k + .5) * beat, render_tick(.018, .012, 1900 if k % 2 else 1400), .4 if k % 2 else .6)
+    bus.normalize(.69)
+    return bus
+
+
 def build_track(track_id: str) -> Bus:
+    if track_id == "onair":
+        return build_onair()
     if track_id not in ELECTRO:
         raise KeyError(track_id)
     return build_electro(track_id)
@@ -962,7 +998,7 @@ def build_sfx(sfx_id: str) -> list[float]:
 
 BGM_IDS = [
     "neon", "cream", "zhulin", "weilu", "skyland", "chunsheng",
-    "paperstage", "shengxia", "qiufen", "poster", "enamel", "mirror",
+    "paperstage", "shengxia", "qiufen", "poster", "enamel", "mirror", "onair",
 ]
 SFX_IDS = [
     "ui_select", "ui_confirm", "ui_error",

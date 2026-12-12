@@ -17,6 +17,7 @@ function url(base, name){
 
 /* 每套皮肤的曲目气质说明（展示用，便于后续换曲） */
 export const BGM_TRACKS = {
+  onair:   { id:'onair',   title:'待播底噪',   mood:'模拟合成器 · 七音提示',          vol:0.48 },
   neon:    { id:'neon',    title:'霓虹夜航',   mood:'暗底合成器 · 粉紫脉冲',        vol:0.55 },
   cream:   { id:'cream',   title:'奶油摇篮',   mood:'极低侵入 · 温柔铃音',          vol:0.50 },
   zhulin:  { id:'zhulin',  title:'竹雨点水',   mood:'五声羽调 · 古筝与箫',          vol:0.58 },

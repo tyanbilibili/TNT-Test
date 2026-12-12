@@ -23,6 +23,7 @@ import { makeRng } from './core/util.js';
 import { loadGame, saveGame, claimDailyGems } from './persist/save.js';
 import { initCloudSync } from './persist/cloudPanel.js';
 import { initTheme, applySkin, onSkinApplied, openSkinShop } from './ui/skin.js';
+import { initOnAir } from './ui/onair.js';
 import { setDifficulty, renderHome, bindShell, backHome, backToHome } from './ui/home.js';
 import { initSparks, toast } from './ui/fx.js';
 import { initPaperStage } from './ui/paperstage.js';
@@ -158,6 +159,7 @@ const gachaBtn = document.getElementById('btnZlGacha');
 if (gachaBtn) gachaBtn.onclick = openZlGacha;
 
 /* ══════════ 4. 启动（顺序与 v1.6.0 一致） ══════════ */
+initOnAir();
 initTheme();
 initPaperStage();
 initSummerStage();

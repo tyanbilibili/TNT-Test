@@ -1,6 +1,6 @@
 {
   "name": "tnt-manager-simulator",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "description": "时代少年团 · 经纪人模拟器",
   "private": true,
   "type": "commonjs",
@@ -11,6 +11,7 @@
     "test": "node tests/game-logic.test.cjs",
     "smoke": "node scripts/smoke-seed.cjs",
     "verify": "node scripts/verify-super-skins.cjs",
+    "verify:onair": "node scripts/verify-onair.cjs",
     "audio": "python scripts/build-audio.py"
   },
   "keywords": [

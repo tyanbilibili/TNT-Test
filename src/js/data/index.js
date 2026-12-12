@@ -7,4 +7,4 @@ export const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuv
 
 export const CODE_PREFIX = 'S';
 
-export const GAME_VERSION = '1.18.0';
+export const GAME_VERSION = '1.19.0';

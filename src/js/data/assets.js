@@ -50,6 +50,8 @@ export const SKIN_IMG = {
   poster: packOf('poster'),
   mirror: packOf('mirror'),
   enamel: packOf('enamel'),
+  // The broadcast skin uses a single banner/live feed, not the ink-stage pack.
+  onair: { bg_main: new URL('onair/stage.webp', BASE).href },
 };
 
 export const ASSET_KEYS = KEYS;

@@ -207,6 +207,16 @@ export const GACHA_POOLS = [
       { id:'enamelglaze', name:'釉料 ×1', ico:'釉', tag:'素材' },
     ],
   },
+  {
+    id:'onair', name:'待播信号卡池', emoji:'📡', skin:'onair',
+    cost:12, rate:0.04, pity:80, badge:'导播限定',
+    banner:{ tag:'TX–07  /  导播限定', name:'开播前七秒', desc:'观众看到舞台。你看到舞台亮起之前。', accent:'#7da1ff' },
+    assets:'onair',
+    rewards:[...COMMON_REWARDS,
+      { id:'tapereel', name:'母带 ×1', ico:'◉', tag:'素材' },
+      { id:'cuesheet', name:'提示单 ×1', ico:'▤', tag:'素材' },
+    ],
+  },
 ];
 
 export const POOL_BY_ID = GACHA_POOLS.reduce((o,p)=>{ o[p.id] = p; return o; }, {});

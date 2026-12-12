@@ -79,6 +79,8 @@ export const SKINS = [
      tone 使用全新的 enamel，继承 0 条旧补丁。 */
   { id:'enamel', name:'珐琅万象', emoji:'🪡', price:0, tone:'enamel', desc:'掐丝点釉 · 金丝格里的天地', tag:'珐琅限定', gachaOnly:true, super:true,
     pv:{ bg:'#0E1F33', bg2:'#152A42', ink:'#F2EDE3', accent:'#C9A227', accent2:'#2F7A6E', sub:'#7A8899' } },
+  { id:'onair', name:'开播前七秒', emoji:'📡', price:0, tone:'broadcast', desc:'深夜导播台 · 七路灯光等你下令', tag:'导播限定', gachaOnly:true, super:true,
+    pv:{ bg:'#10141d', bg2:'#20293b', ink:'#f1f0e9', accent:'#7da1ff', accent2:'#ff655e', sub:'#a8b3c8' } },
 ];
 
 export const SKIN_BY_ID = SKINS.reduce((o,k)=>{ o[k.id]=k; return o; }, {});

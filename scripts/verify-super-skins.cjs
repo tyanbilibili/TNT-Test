@@ -10,7 +10,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const EXPECTED_SKINS = [
   'neon', 'cream', 'sakura', 'ocean', 'autumn', 'cyber', 'guofeng',
   'zhulin', 'weilu', 'skyland', 'chunsheng', 'paperstage', 'shengxia', 'qiufen',
-  'poster', 'mirror', 'enamel',
+  'poster', 'mirror', 'enamel', 'onair',
 ];
 
 const MIME = {
@@ -189,8 +189,8 @@ async function run() {
       `竖屏粒子画布分辨率未降档: ${JSON.stringify(portraitParticles)}`);
     assert(portraitParticles.visibleRings === 1,
       `竖屏 CSS 声波应只保留 1 圈，实际 ${portraitParticles.visibleRings}`);
-    assert(portraitParticles.superSkinIds.length === 9,
-      `超级皮肤标记数量应为 9，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
+    assert(portraitParticles.superSkinIds.length === 10,
+      `超级皮肤标记数量应为 10，实际 ${JSON.stringify(portraitParticles.superSkinIds)}`);
     assert(portraitParticles.shengxiaIsSuper === true, 'shengxia 未标记为超级皮肤');
 
     const portraitRatios = {};
@@ -218,7 +218,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(pool.tabCount === 9, `卡池数量应为 9，实际 ${pool.tabCount}`);
+    assert(pool.tabCount === 10, `卡池数量应为 10，实际 ${pool.tabCount}`);
     assert(pool.activeTab === 'chunsheng', `初声卡池未选中，实际 ${pool.activeTab}`);
     assert(pool.banner.replace(/\s+/g, '').includes('春声先至'), `春季卡池横幅缺失，实际“${pool.banner}”`);
     assert(pool.bannerImage.includes('/chunsheng/'), '初声卡池未使用春季专属素材');
@@ -327,7 +327,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(paperPool.tabCount === 9, `卡池数量应为 9，实际 ${paperPool.tabCount}`);
+    assert(paperPool.tabCount === 10, `卡池数量应为 10，实际 ${paperPool.tabCount}`);
     assert(paperPool.activeTab === 'paperstage', `纸境卡池未选中，实际 ${paperPool.activeTab}`);
     assert(paperPool.banner.replace(/\s+/g, '').includes('纸上剧场'),
       `纸上剧场卡池横幅缺失，实际“${paperPool.banner}”`);
@@ -458,7 +458,7 @@ async function run() {
       activeTab: document.querySelector('#zlGachaSheet .gp-tab.on')?.dataset.pool || '',
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
     }));
-    assert(summerPool.tabCount === 9, `卡池数量应为 9，实际 ${summerPool.tabCount}`);
+    assert(summerPool.tabCount === 10, `卡池数量应为 10，实际 ${summerPool.tabCount}`);
     assert(summerPool.activeTab === 'shengxia', `晴日卡池未选中，实际 ${summerPool.activeTab}`);
     assert(summerPool.banner.replace(/\s+/g, '').includes('盛夏环游'),
       `夏季卡池横幅缺失，实际“${summerPool.banner}”`);
@@ -601,7 +601,7 @@ async function run() {
       zhulinSub: document.querySelector('#zlGachaSheet .gp-tab[data-pool="zhulin"] .gp-tab-sub')?.textContent.trim() || '',
       autumnSub: document.querySelector('#zlGachaSheet .gp-tab[data-pool="qiufen"] .gp-tab-sub')?.textContent.trim() || '',
     }));
-    assert(autumnPool.tabCount === 9, `卡池数量应为 9，实际 ${autumnPool.tabCount}`);
+    assert(autumnPool.tabCount === 10, `卡池数量应为 10，实际 ${autumnPool.tabCount}`);
     assert(autumnPool.activeTab === 'qiufen', `更点卡池未选中，实际 ${autumnPool.activeTab}`);
     assert(autumnPool.banner.replace(/\s+/g, '').includes('钟鸣秋分'),
       `秋分卡池横幅缺失，实际“${autumnPool.banner}”`);
@@ -731,7 +731,7 @@ async function run() {
       bannerImage: document.getElementById('zlBannerImg')?.style.backgroundImage || '',
       sub: document.querySelector('#zlGachaSheet .gp-tab[data-pool="poster"] .gp-tab-sub')?.textContent.trim() || '',
     }));
-    assert(posterPool.tabCount === 9, `卡池数量应为 9，实际 ${posterPool.tabCount}`);
+    assert(posterPool.tabCount === 10, `卡池数量应为 10，实际 ${posterPool.tabCount}`);
     assert(posterPool.activeTab === 'poster', `拼版卡池未选中，实际 ${posterPool.activeTab}`);
     assert(posterPool.banner.replace(/\s+/g, '').includes('构成宣言'),
       `构成卡池横幅缺失，实际“${posterPool.banner}”`);
@@ -856,7 +856,7 @@ async function run() {
       sub: document.querySelector('#zlGachaSheet .gp-tab.on .gp-tab-sub')?.textContent.trim() || '',
       hasMirrorTab: !!document.querySelector('#zlGachaSheet .gp-tab[data-pool="mirror"]'),
     }));
-    assert(enamelPool.tabCount === 9, `卡池数量应为 9，实际 ${enamelPool.tabCount}`);
+    assert(enamelPool.tabCount === 10, `卡池数量应为 10，实际 ${enamelPool.tabCount}`);
     assert(enamelPool.activeTab === 'enamel', `珐琅卡池未选中，实际 ${enamelPool.activeTab}`);
     assert(enamelPool.banner.replace(/\s+/g, '').includes('珐琅万象'),
       `珐琅万象卡池横幅缺失，实际“${enamelPool.banner}”`);
