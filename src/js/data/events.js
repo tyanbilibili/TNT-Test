@@ -1120,3 +1120,174 @@ export const CHOICE_EVENTS = [
   }
 ];
 
+/* 多日事件链：第一幕可由普通事件池触发，后续幕只在指定日期回归。
+   链条步骤追加到 CHOICE_EVENTS，沿用现有图鉴、存档键与选择结果结算。 */
+export const EVENT_CHAINS = [
+  {
+    id:'rumor',
+    name:'旧视频风波',
+    steps:[
+      {
+        title:'成员旧视频被恶意剪辑', emoji:'🎭',
+        desc:'一段多年前的练习室视频被重新剪辑，配上误导性字幕，正在粉丝圈快速扩散。',
+        options:[
+          {label:'发布完整原视频', desc:'用事实回应，但要花时间和法务成本', coins:-8000, fans:-3000, player:+3, chainDelay:1},
+          {label:'发律师函警告', desc:'强硬处理，先稳住合作方', coins:-18000, fans:-5000, player:+2, chainDelay:2},
+          {label:'先不回应，保留证据', desc:'低调观察，但舆情会继续发酵', fans:-12000, mood:-4, player:-2, chainDelay:1},
+        ],
+      },
+      {
+        title:'品牌方发来舆情询问', emoji:'💼',
+        desc:'合作品牌要求经纪人说明事件处理进度，明早就要回复。',
+        options:[
+          {label:'主动提交完整时间线', desc:'成本不高，但能把责任讲清楚', coins:-5000, fame:+2, player:+4, chainDelay:1},
+          {label:'承诺尽快说明', desc:'先争取时间，后续还要补材料', mood:-2, player:+1, chainDelay:1},
+          {label:'回避品牌问题', desc:'短期省事，长期会失去信任', fans:-10000, player:-4, chainDelay:1},
+        ],
+      },
+      {
+        title:'记者会当天，舆论开始转向', emoji:'🎤',
+        desc:'原视频的完整版本被媒体拿到，围观者等待团体给出最后回应。',
+        options:[
+          {label:'让成员亲自说明', desc:'真诚回应，代价是额外曝光和成本', coins:-12000, fans:+18000, fame:+3, player:+5},
+          {label:'用新作品转移焦点', desc:'把讨论引回作品本身', coins:-8000, fans:+10000, fame:+2, player:+2},
+          {label:'继续保持沉默', desc:'把解释权交给时间', fans:-15000, mood:-5, player:-5},
+        ],
+      },
+    ],
+  },
+  {
+    id:'injury',
+    name:'受伤疑云',
+    steps:[
+      {
+        title:'排练室传出受伤传闻', emoji:'🩹',
+        desc:'有人拍到成员离开排练室时一瘸一拐，照片已经在粉丝群流传。',
+        options:[
+          {label:'立即安排检查', desc:'花小钱先确认情况', coins:-8000, mood:+3, player:+4, chainDelay:1},
+          {label:'让本人私下处理', desc:'减少曝光，但可能耽误恢复', stamina:-8, mood:-4, player:-1, chainDelay:2},
+          {label:'公开否认并继续排练', desc:'稳住行程，风险转到成员身上', stamina:-15, mood:-6, player:-4, chainDelay:1},
+        ],
+      },
+      {
+        title:'队医给出巡演调整建议', emoji:'🏥',
+        desc:'检查结果显示没有骨折，但连续高强度训练会让伤势反复。',
+        options:[
+          {label:'减少该成员档期', desc:'短期少赚，长期保住主力', coins:-10000, mood:+6, player:+5, chainDelay:1},
+          {label:'只调整训练强度', desc:'折中方案，行程基本不变', stamina:+5, player:+2, chainDelay:1},
+          {label:'按原计划推进', desc:'用保险和队医兜底，但状态可能恶化', stamina:-18, mood:-8, player:-4, chainDelay:1},
+        ],
+      },
+      {
+        title:'成员带着护具回到舞台', emoji:'🌟',
+        desc:'调整后的舞台版本已经准备好，粉丝也在等待他重新登台。',
+        options:[
+          {label:'安排轻量回归舞台', desc:'让成员完成一个安全的高光时刻', fans:+14000, fame:+3, mood:+5, player:+5},
+          {label:'直接恢复满档行程', desc:'把损失赚回来，但可能再次受伤', coins:+18000, stamina:-15, mood:-5, player:-3},
+          {label:'继续休整到下一周', desc:'最稳妥，但错过这次曝光', mood:+8, fame:-2, player:+2},
+        ],
+      },
+    ],
+  },
+  {
+    id:'sponsor',
+    name:'代言脚本风波',
+    steps:[
+      {
+        title:'品牌方临时修改拍摄脚本', emoji:'📝',
+        desc:'距离拍摄只剩两天，品牌希望加入一段高风险的即兴表演。',
+        options:[
+          {label:'要求保留安全版本', desc:'专业但需要重新谈判', coins:-6000, player:+4, chainDelay:1},
+          {label:'接受加拍要求', desc:'换更高报酬，成员要额外消耗', coins:+22000, stamina:-10, mood:-5, player:-1, chainDelay:1},
+          {label:'让品牌方承担保险', desc:'折中方案，先不动行程', coins:-2000, player:+2, chainDelay:2},
+        ],
+      },
+      {
+        title:'合同出现排他条款', emoji:'⚖️',
+        desc:'法务发现品牌要求未来三个月不得接同类代言，范围比最初口头约定更宽。',
+        options:[
+          {label:'重新谈判缩小范围', desc:'保护后续商务空间', coins:-9000, fame:+2, player:+4, chainDelay:1},
+          {label:'接受排他换预付款', desc:'现金流变好，但锁死选择', coins:+30000, player:-2, chainDelay:1},
+          {label:'放弃这份代言', desc:'干净离场，错失曝光', fame:-2, player:+1, chainDelay:1},
+        ],
+      },
+      {
+        title:'发布会前的最终确认', emoji:'📣',
+        desc:'品牌、法务和成员团队都在等你拍板，现场镜头已经架好。',
+        options:[
+          {label:'按修改后的安全脚本执行', desc:'稳妥完成合作，口碑和收入都不差', coins:+16000, fans:+9000, fame:+2, player:+4},
+          {label:'把即兴段落改成团体互动', desc:'保留亮点，也给成员发挥空间', coins:+12000, fans:+15000, mood:+3, player:+5},
+          {label:'临时撤掉高风险段落', desc:'最安全，但品牌方可能压价', coins:+4000, player:+2},
+        ],
+      },
+    ],
+  },
+];
+
+EVENT_CHAINS.push(
+  {
+    id:'memberVoice',
+    name:'成员心声',
+    careerUnlock:'event_member_voice',
+    steps:[
+      {
+        title:'成员提交个人发展计划', emoji:'🌱',
+        desc:'一位成员认真写下未来想尝试的方向，希望公司给他一次证明自己的机会。',
+        options:[
+          {label:'安排专项训练', desc:'投入时间帮助他补齐能力', coins:-12000, skill:+4, mood:+4, player:+5, chainDelay:2},
+          {label:'先安排小型内容试水', desc:'低成本观察市场反应', coins:+8000, fans:+6000, mood:+2, player:+3, chainDelay:1},
+          {label:'让他继续等待合适机会', desc:'稳妥但会消磨热情', mood:-5, player:-3, chainDelay:1},
+        ],
+      },
+      {
+        title:'试水内容意外获得好评', emoji:'🌟',
+        desc:'短片发布后，粉丝开始期待这位成员的个人舞台，团队也面临新的排班选择。',
+        options:[
+          {label:'顺势推出个人舞台', desc:'把握热度，但需要额外投入', coins:-18000, fans:+18000, fame:+3, skill:+2, player:+6},
+          {label:'把功劳归给全团', desc:'强化团队形象，成员略有失落', fans:+10000, mood:-2, player:+3},
+          {label:'暂时压下企划', desc:'保留预算，等待更稳妥的档期', coins:+5000, player:+1},
+        ],
+      },
+    ],
+  },
+  {
+    id:'brandExpansion',
+    name:'品牌扩张',
+    careerUnlock:'contract_brand',
+    steps:[
+      {
+        title:'品牌方提出长期合作', emoji:'💼',
+        desc:'一家新品牌希望把团体纳入年度合作名单，但要求先完成一次整合营销试跑。',
+        options:[
+          {label:'接下整合营销试跑', desc:'建立长期合作基础', coins:+18000, fans:+8000, player:+4, chainDelay:2},
+          {label:'要求先看合同细节', desc:'谨慎但会错过首发窗口', mood:+2, player:+3, chainDelay:1},
+          {label:'推荐给其他合作方', desc:'保住现有档期，错失新品牌', coins:+5000, player:+1, chainDelay:1},
+        ],
+      },
+      {
+        title:'年度合作名单即将公布', emoji:'🏆',
+        desc:'试跑数据被品牌高层看到，团队需要决定是否把这份合作升级为年度重点项目。',
+        options:[
+          {label:'升级为年度重点项目', desc:'收益可观，但会占用更多档期', coins:+42000, fans:+15000, fame:+3, player:+5},
+          {label:'保持季度合作', desc:'灵活安排，收益稳定', coins:+22000, fans:+8000, player:+3},
+          {label:'婉拒年度绑定', desc:'保留自由度，品牌方略感遗憾', fame:-1, player:+2},
+        ],
+      },
+    ],
+  },
+);
+
+EVENT_CHAINS.forEach(chain => {
+  chain.steps = chain.steps.map((event, index) => ({
+    ...event,
+    chain: {
+      id: chain.id,
+      step: index + 1,
+      total: chain.steps.length,
+      start: index === 0,
+      careerUnlock: chain.careerUnlock || null,
+    },
+  }));
+  CHOICE_EVENTS.push(...chain.steps);
+});
+

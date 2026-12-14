@@ -6,6 +6,7 @@
 */
 import { mut, state, MEMBERS } from '../core/store.js';
 import { addLog } from '../ui/fx.js';
+import { careerGrowthSummaryHtml, recordCareerSeason } from '../persist/careerGrowth.js';
 
 function persist(){
   try{
@@ -45,6 +46,7 @@ export function closeSeason(score, opts = {}){
   c.albums += state.track?.albums || 0;
   const net = state.coins - state.debt;
   c.totalCoinsEarned += Math.max(0, net);
+  try{ recordCareerSeason(score, {days:state.totalDays, mode:state.mode, difficulty:state.difficulty}); }catch(e){}
   c.history.unshift({
     season: c.season,
     score,
@@ -104,6 +106,7 @@ export function careerSummaryHtml(){
     ? `<div class="car-carry">下一季传承：💰 ${c.carry.coins} · 粉丝基数 +${c.carry.fanBase} · 基建/班底已保留</div>`
     : `<div class="car-carry dim">暂无待带入的传承包（结算时自动生成）</div>`;
   return `
+    ${careerGrowthSummaryHtml()}
     <div class="car-head">
       <div>🎖️ 生涯第 <b>${c.season}</b> 季 · 最高 <b>${c.bestScore}</b></div>
       <div class="car-sub">累计发片 ${c.albums} · 周目标全胜 ${c.weeksWon}</div>

@@ -140,7 +140,7 @@ export function actCostNow(a){
   const p = state.difficulty!=='标准' ? (state.diff.costGrow||0) : 0;
   let mult = 1 + p*(state.day-1);
   if(state.difficulty==='困难') mult = Math.min(mult, 2);
-  return Math.round(a.cost * mult * buffMult('cost'));
+  return Math.round(a.cost * mult * buffMult('cost') * (state.careerEffects?.costMult || 1));
 }
 
 
@@ -151,6 +151,7 @@ export function renderHeader(){
   const filled = state.slots.filter(s=>s).length;
   const soloTxt = state.solo!=null ? ' · '+MEMBERS[state.solo].name : '';
   const diffTxt = state.difficulty==='困难' ? ' · 困难' : (state.difficulty==='随心所欲' ? ' · 随心所欲' : '');
+  const mutationTxt = state.mutation ? ` · ${state.mutation.icon}${state.mutation.name}` : '';
   const totalTxt = state.totalDays===Infinity ? '∞' : state.totalDays;
   const pct = state.totalDays===Infinity ? Math.min(state.day,100)/100 : state.day/state.totalDays;
   const C = 2*Math.PI*14;
@@ -160,7 +161,7 @@ export function renderHeader(){
   bar.innerHTML = `
     <div class="brand">
       <b>时代少年团经纪人</b>
-      <small>${esc(state.mode)} · ${totalTxt}天${esc(soloTxt)}${esc(diffTxt)}</small>
+        <small>${esc(state.mode)} · ${totalTxt}天${esc(soloTxt)}${esc(diffTxt)}${esc(mutationTxt)}</small>
     </div>
     <div class="day-dial">
       <div class="dial-ring">
@@ -524,6 +525,13 @@ export function renderStatus(){
 
   box.innerHTML = `
     ${weekGoalHtml()}
+    ${state.mutation ? `<div class="luck-weather">
+      <div class="lw-emoji">${state.mutation.icon}</div>
+      <div class="lw-body">
+        <div class="lw-name">挑战变异 · ${esc(state.mutation.name)}</div>
+        <div class="lw-desc">${esc(state.mutation.desc)}</div>
+      </div>
+    </div>` : ''}
     <fieldset class="ops-fieldset" ${state.executing || state.eventOpen || state.week?.resolved || state.over ? 'disabled' : ''}>
       ${operationsHtml()}
       ${stagePlanHtml()}
@@ -885,6 +893,7 @@ export async function finalizeDay(){
   state.executing = false;
   state.day++;
   state.noEvt++;
+  if((state.eventChainQueue || []).some(item => item.dueDay <= state.day)) state.noEvt = 2;
   weatherTick();                       // v1.0.5-fix1：天气每日影响与周期刷新
   tickBuffs();                       // v1.0.5：临时效果每日递减
   state.slots = Array(state.slotCount).fill(null);
@@ -917,4 +926,5 @@ export async function finalizeDay(){
   renderAll();
   addLog(`🌅 第 ${state.day} 天开始，请安排今日 ${state.slotCount} 个档期～`,'normal');
 }
+
 

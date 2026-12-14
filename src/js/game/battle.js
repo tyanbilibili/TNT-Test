@@ -1014,6 +1014,7 @@ export function battleApplyReward(won){
     actives().forEach(m => { m.fame = clamp(m.fame + 2); });
     state.player = clamp(state.player + 2, 0, 100);
     rank.wins++;
+    state.track.battleWins = (state.track.battleWins || 0) + 1;
     rank.points += 3;
     rank.streak = Math.max(0, rank.streak) + 1;
     rank.bestStreak = Math.max(rank.bestStreak || 0, rank.streak);
@@ -1026,6 +1027,7 @@ export function battleApplyReward(won){
     actives().forEach(m => { m.mood = clamp(m.mood - 3); });
     state.player = clamp(state.player - 1, 0, 100);
     rank.losses++;
+    state.track.battleLosses = (state.track.battleLosses || 0) + 1;
     rank.points = Math.max(0, rank.points - 1);
     rank.streak = Math.min(0, rank.streak) - 1;
     addLog(`📉 周榜对战落败… 不敌「${bt.team.name}」${bt.myWins}:${bt.oppWins} → 资金 -${fmtM(money)}、全员心情 -3、经纪人评分 -1 · 赛季积分 -1（当前 ${rank.points}）`, 'bad');
@@ -1033,3 +1035,4 @@ export function battleApplyReward(won){
     return { won: false, money };
   }
 }
+

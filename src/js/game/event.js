@@ -13,6 +13,9 @@ import { achWallHtml, endingWallHtml, saveGame } from '../persist/save.js';
 import { addLog, burstConfetti, shatterFX } from '../ui/fx.js';
 import { backToHome } from '../ui/home.js';
 import { fmtN } from '../core/util.js';
+import { installLeaderboardBridge } from '../persist/leaderboard.js';
+import { installRankBridge } from '../persist/rank.js';
+import { installCareerGrowthBridge } from '../ui/career-growth.js';
 
 /* v1.2.0：事件 → 股市舆情联动（影视股对本团舆情最敏感；负面事件同时也是做空/抄底信号） */
 export function eventMarketImpact(delta, label){
@@ -22,12 +25,88 @@ export function eventMarketImpact(delta, label){
   addLog(`🎬 舆情${delta>0?'利好':'利空'}：${label} → 影视股明日${delta>0?'看涨':'看跌'}（强度 ${Math.abs(state.movieHeat).toFixed(2)}）`, delta>0?'good':'warn');
 }
 
+/* ═══════════ 多日事件链 ═══════════
+   后续幕只在到期日出现；关闭弹窗不会吞掉队列，下一次日末仍会继续。 */
+function applyCareerEventMitigation(out){
+  const mult = state.careerEffects?.eventLossMult || 1;
+  if(mult >= 1) return out;
+  const copy = {...out};
+  ['coins','fans','mood','stamina','skill','fame','player'].forEach(key => {
+    if(Number(copy[key]) < 0) copy[key] = Math.round(Number(copy[key]) * mult);
+  });
+  return copy;
+}
+
+function chainEvent(chainId, step){
+  return CHOICE_EVENTS.find(ev => ev.chain && ev.chain.id === chainId && ev.chain.step === step);
+}
+
+function chainBusy(chainId){
+  const queue = state.eventChainQueue || [];
+  return !!state.eventChainDone?.[chainId]
+    || state.eventChainActive === chainId
+    || queue.some(item => item.chainId === chainId);
+}
+
+export function hasDueEventChain(){
+  const queue = state.eventChainQueue || [];
+  return queue.some(item => item.dueDay <= state.day && chainEvent(item.chainId, item.step));
+}
+
+function dueEventChain(){
+  const queue = state.eventChainQueue || [];
+  const item = queue.find(item => item.dueDay <= state.day && chainEvent(item.chainId, item.step));
+  if(!item) return null;
+  const ev = chainEvent(item.chainId, item.step);
+  state.eventChainActive = item.chainId;
+  return ev;
+}
+
+function chainCareerAllowed(ev){
+  return !ev.chain?.careerUnlock || state.careerUnlocks?.has(ev.chain.careerUnlock);
+}
+
+function pickNormalEvent(){
+  const starts = CHOICE_EVENTS.filter(ev =>
+    ev.chain && ev.chain.start && chainCareerAllowed(ev) && !chainBusy(ev.chain.id)
+  );
+  if(starts.length && mut.gameRng() < 0.18) return rnd(starts);
+  const normal = CHOICE_EVENTS.filter(ev => !ev.chain);
+  return rnd(normal);
+}
+
+function advanceEventChain(ev, opt){
+  if(!ev.chain) return null;
+  const queue = state.eventChainQueue || (state.eventChainQueue = []);
+  const current = queue.findIndex(item =>
+    item.chainId === ev.chain.id && item.step === ev.chain.step
+  );
+  if(current >= 0) queue.splice(current, 1);
+
+  if(ev.chain.step >= ev.chain.total){
+    state.eventChainDone = state.eventChainDone || {};
+    state.eventChainDone[ev.chain.id] = true;
+    state.eventChainActive = null;
+    return { done:true, id:ev.chain.id, step:ev.chain.step, total:ev.chain.total };
+  }
+
+  const nextStep = ev.chain.step + 1;
+  const next = chainEvent(ev.chain.id, nextStep);
+  if(!next) return null;
+  const delay = Math.max(1, Math.round(Number(opt.chainDelay) || 1));
+  queue.push({ chainId:ev.chain.id, step:nextStep, dueDay:state.day + delay });
+  state.eventChainActive = ev.chain.id;
+  /* 到期链优先于随机事件：把“连续两天无事件”保底借用为链回调度。 */
+  state.noEvt = 2;
+  return { done:false, id:ev.chain.id, step:nextStep, total:ev.chain.total, delay };
+}
+
 
 /* ================= 突发事件 ================= */
 export function openChoiceEvent(){
   state.eventOpen = true;
   state.noEvt = 0;
-  const ev = rnd(CHOICE_EVENTS);
+  const ev = dueEventChain() || pickNormalEvent();
   mut.currentEvent = ev;
   const sheet = $('evSheet');
   if(!sheet) return;
@@ -37,7 +116,7 @@ export function openChoiceEvent(){
       <div class="sheet-emoji" style="--ac:var(--accent)">${ev.emoji}</div>
       <div>
         <div class="sheet-title">${esc(ev.title)}</div>
-        <div class="sheet-sub">突发事件 · 你的抉择将影响${state.solo!=null?'特训成员':'七人'}的状态与团队资源</div>
+        <div class="sheet-sub">${ev.chain ? `事件链 · 第 ${ev.chain.step}/${ev.chain.total} 幕 · ` : ''}突发事件 · 你的抉择将影响${state.solo!=null?'特训成员':'七人'}的状态与团队资源</div>
       </div>
       <button class="sheet-x" id="evX">✕</button>
     </div>
@@ -67,6 +146,7 @@ export function chooseEvent(i){
   /* v1.2.1：特性「能言善辩」——随机事件判定时给一次"重摇"机会，更容易落在好结果上
      （只影响随机 outcomes 类选项，不影响确定性选项） */
   let out = opt.outcomes ? rnd(opt.outcomes) : opt;
+  out = applyCareerEventMitigation(out);
   if(opt.outcomes){
     const best = m => (m.fans||0) + (m.coins||0)*0.01 + (m.mood||0) + (m.stamina||0) + (m.skill||0) + (m.fame||0);
     actives().forEach(m=>{
@@ -100,6 +180,7 @@ export function chooseEvent(i){
     m.fame=clamp(m.fame+(out.fame||0));
   });
   state.coins += (out.coins||0);
+  const chainResult = advanceEventChain(ev, opt);
   // 存档：记录本局遇到的事件与选择支（v1.0.7）
   const ekey = evKey(CHOICE_EVENTS.indexOf(ev));   // v1.1.2：索引键（原以 title 为键，改标题会丢图鉴进度）
   mut.saveData.eventSeen[ekey] = mut.saveData.eventSeen[ekey] || {chosen:[]};
@@ -117,10 +198,16 @@ export function chooseEvent(i){
   if(out.player) state.player = clamp(state.player + out.player, 0, 100);
   checkMoodPenalty();   // 事件可能改变心情，检查低谷惩罚
   addLog(`⚡ 突发事件「${ev.title}」→ 选择了「${opt.label}」`,'warn');
-  showEventResult(ev, opt, out);
+  if(chainResult){
+    addLog(chainResult.done
+      ? `🧩 事件链「${ev.chain.id}」已收束`
+      : `🧩 事件链将在第 ${state.day + chainResult.delay} 天继续（第 ${chainResult.step}/${chainResult.total} 幕）`,
+      chainResult.done ? 'good' : 'warn');
+  }
+  showEventResult(ev, opt, out, chainResult);
 }
 
-export function showEventResult(ev, opt, out){
+export function showEventResult(ev, opt, out, chainResult){
   const deltas = [];
   if(out.fans)    deltas.push(['粉丝', fmtN(out.fans)]);
   if(out.coins)   deltas.push(['公司资金', fmtM(out.coins)]);
@@ -130,6 +217,11 @@ export function showEventResult(ev, opt, out){
   if(out.fame)    deltas.push(['名气', out.fame]);
   if(out.buffs)   deltas.push(['临时效果', out.buffs.map(b=>b.label+'（'+b.days+'天）').join('、')]);
   if(out.special) deltas.push(['特殊效果', specialTxt(out.special)]);
+  if(chainResult){
+    deltas.push(['事件链', chainResult.done
+      ? '已收束'
+      : `第 ${state.day + chainResult.delay} 天继续 · 第 ${chainResult.step}/${chainResult.total} 幕`]);
+  }
 
   /* v1.1.2：按「利好项数 vs 利空项数」计数，量纲无关 */
   let pos = 0, neg = 0;
@@ -229,8 +321,9 @@ export function eventsBody(){
       const detail = chosen ? optionDetail(o) : '';
       return `<div class="enc-opt ${chosen?'chosen':'lock'}">${chosen?`✅ <b>${o.label}</b>${o.desc?`<span class="enc-desc">${o.desc}</span>`:''}${detail?`<span class="enc-num">${detail}</span>`:''}`:`🔒 ${o.label}`}</div>`;
     }).join('') : '';
+    const chainTag = ev.chain ? `<small style="color:var(--gold)">事件链 ${ev.chain.step}/${ev.chain.total}</small>` : '';
     const head = s
-      ? `<div class="enc-head" onclick="toggleEncyc(${ei})">${ev.emoji} ${ev.title} <span id="encArrow_${ei}">${open?'▲':'▼'}</span></div>`
+      ? `<div class="enc-head" onclick="toggleEncyc(${ei})">${ev.emoji} ${ev.title} ${chainTag} <span id="encArrow_${ei}">${open?'▲':'▼'}</span></div>`
       : `<div class="enc-head lock">？？？</div>`;
     return `<div class="enc-card ${s?'':'locked'}">${head}${s?`<div class="enc-options" id="encBody_${ei}" style="display:${open?'block':'none'}">${opts}</div>`:''}</div>`;
   }).join('');
@@ -266,3 +359,9 @@ export function renderEncyc(){
     <div class="btnrow"><button class="restart" onclick="backToHome()">🏠 回到首页</button></div>
   </div></div>`;
 }
+
+installLeaderboardBridge();
+installRankBridge();
+installCareerGrowthBridge();
+
+

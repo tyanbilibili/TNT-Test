@@ -63,7 +63,8 @@ export function settleMemberSlot(m, act, n, opts){
   const mi = (typeof opts.mi === 'number') ? opts.mi : MEMBERS.indexOf(m);
   const coIdxs = opts.coIdxs || (mi >= 0 ? [mi] : []);
   const bondM = coIdxs.length > 1 ? memberBondMult(mi, coIdxs) : 1;
-  const incM = (state.difficulty!=='标准' ? state.diff.incomeMult : 1) * bondM;
+  const careerMult = state.careerEffects?.incomeMult || 1;
+  const incM = (state.difficulty!=='标准' ? state.diff.incomeMult : 1) * bondM * careerMult;
   const exp = (stable && act.risky) ? 1.075 : 1;        // 预估：巡演按 25%×1.5+25%×0.8+50%×1 的期望
   const exhausted = !isRest && m.stamina<=0;
   let income=0, fansGain=0, msg='', cls='normal', stamRec=0, moodRec=0, skillRec=0;
@@ -93,7 +94,7 @@ export function settleMemberSlot(m, act, n, opts){
     // 训练类（v1.0.5）：稳定成长不判事故；舞蹈 25% ×1.5 暴击；受训练 buff 与专注加成
     const isDance = act.id==='dance';
     crit = !stable && isDance && rng() < 0.25;
-    const mult = (crit ? 1.5 : 1) * buffMult('train') * focus * traitOf(m,'train');   // v1.2.1：勤学苦练
+    const mult = (crit ? 1.5 : 1) * buffMult('train') * focus * traitOf(m,'train') * (state.careerEffects?.trainingMult || 1);   // v1.2.1：勤学苦练
     const sk0 = m.skill;
     applyAction(m, {...act.effects, skill:0}, 1, drainMult);
     m.skill = clamp(Math.round(m.skill + act.effects.skill*mult));
@@ -183,7 +184,7 @@ export function settleSlot(slot, si, add, counts){
        v1.2.0：传入当天档期连携（赶场体力惩罚 / 专注训练休息加成）
        v1.16.0：传入同档名单做羁绊加成，并累积羁绊点 */
     const syn = synergyOf(mi);
-    if(slot.members.length > 1 && act.type !== 'rest') bumpBonds(slot.members, act.type === 'group' ? 2 : 1);
+    if(slot.members.length > 1 && act.type !== 'rest') bumpBonds(slot.members, Math.round((act.type === 'group' ? 2 : 1) * (state.careerEffects?.bondGainMult || 1)));
     const r = settleMemberSlot(m, act, n, {count: counts[mi], synergy: syn, mi, coIdxs: slot.members.slice()});
     state.coins += r.income;
     if(r.statusPair>=0){ const st = rollStatus(r.statusPair); if(st) grantStatus(st); }   // 一体两面状态（原内联于各分支）

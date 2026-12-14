@@ -86,8 +86,9 @@ function closeSeries(kind){
   const mean = p.shoots.reduce((sum, s) => sum + s.quality, 0) / Math.max(1, p.shoots.length);
   const quality = kind === 'missed' ? 0 : Math.min(100, Math.round(mean * (kind === 'special' ? 0.7 : 1)));
   const rotation = kind === 'full' && p.plan === 'rotate' ? Math.max(0, cast.length - 3) * 2200 : 0;
-  const payout = kind === 'full' ? 14000 + quality * 520 : kind === 'special' ? 8000 + quality * 200 : 0;
-  const fans = kind === 'full' ? quality * 125 + rotation : kind === 'special' ? quality * 60 : 0;
+  const growthMult = state.careerEffects?.incomeMult || 1;
+  const payout = Math.round((kind === 'full' ? 14000 + quality * 520 : kind === 'special' ? 8000 + quality * 200 : 0) * growthMult);
+  const fans = Math.round((kind === 'full' ? quality * 125 + rotation : kind === 'special' ? quality * 60 : 0) * growthMult);
   state.coins += payout;
   cast.forEach(i => { MEMBERS[i].fans = Math.min(9999999, MEMBERS[i].fans + Math.floor(fans / cast.length)); });
   const label = { full:'正片播出', special:'特辑播出', missed:'错过播出' }[kind];
@@ -140,6 +141,20 @@ export function commissionProgress(){
     return { done:best === MEMBERS.length, text:`完整播出的单季正片最多覆盖 ${best}/${MEMBERS.length} 人` };
   }
   const {releasedDay, quality} = state.album;
+  if(c.id === 'brand'){
+    const released = releasedDay != null || state.production.releases.some(r => r.kind === 'full' || r.kind === 'special');
+    return { done:released && state.coins >= 120000, text:`${released ? '已完成作品' : '尚未完成作品'} · 资金 ${Math.round(state.coins / 1000)}k/120k` };
+  }
+  if(c.id === 'festival'){
+    const toured = c.tourDays.length >= 2;
+    const released = releasedDay != null;
+    return { done:toured && released, text:`巡演 ${c.tourDays.length}/2 站 · 专辑 ${released ? '已发行' : '未发行'}` };
+  }
+  if(c.id === 'documentary'){
+    const bondTotal = Object.values(state.bonds || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+    const content = state.track?.content || 0;
+    return { done:content >= 2 && bondTotal >= 100, text:`内容 ${content}/2 · 羁绊总值 ${Math.round(bondTotal)}/100` };
+  }
   return {
     done:releasedDay != null && releasedDay <= c.deadline && quality >= 55,
     text:releasedDay == null ? '尚未发行 · 目标品质 55' : `第 ${releasedDay} 天已发行 · 品质 ${quality}/55`
@@ -147,6 +162,11 @@ export function commissionProgress(){
 }
 
 export function settleOperations(add){
+  /* 舆情风暴：在既有 60% 事件概率上，逢单日补足一次保底，
+     长期平均触发率约 80%，且仍走原有事件选择流程。 */
+  if(state.mutation && state.mutation.id === 'storm' && state.day % 2 === 1){
+    state.noEvt = 2;
+  }
   const p = state.production.active;
   if(p && state.day >= p.deadline) add(closeSeries(seriesReady(p) ? 'full' : 'missed'));
   const c = state.commission;
@@ -155,7 +175,10 @@ export function settleOperations(add){
   if(!done && state.day < c.deadline) return;
   const def = commissionOf(c.id);
   c.result = done ? 'success' : 'failed';
-  if(done) state.coins += def.reward;
+  if(done){
+    const rewardMult = (state.careerEffects?.incomeMult || 1) * (state.careerEffects?.staff?.dataAnalyst ? 1.05 : 1);
+    state.coins += Math.round(def.reward * rewardMult);
+  }
   const text = `委托「${def.name}」${done ? `已交付 · +${fmtM(def.reward)}` : '到期未达成'}`;
   journalPush({ kind:'commission', icon:def.icon, text, ok:done });
   add(text);

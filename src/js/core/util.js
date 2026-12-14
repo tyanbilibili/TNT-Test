@@ -126,7 +126,19 @@ export function buffMult(type){
     if(type==='income') m *= 1 + (state.infra.record||0)*0.04 + (state.infra.venue||0)*0.05;
     if(type==='fans')   m *= 1 + (state.infra.venue||0)*0.05;
   }
+  m *= mutationMult(type);
   return m;
+}
+
+/* 每日挑战变异：只改挑战局，不影响普通局与皮肤数值 */
+export function mutationMult(type){
+  const id = state.mutation && state.mutation.id;
+  if(id === 'lean' && (type === 'income' || type === 'fans')) return 0.85;
+  if(id === 'training' && type === 'train') return 1.25;
+  if(id === 'training' && type === 'income') return 0.9;
+  if(id === 'restless' && type === 'rest') return 0.8;
+  if(id === 'focus' && (type === 'train' || type === 'income' || type === 'fans')) return 1.1;
+  return 1;
 }
 
 export function specialTxt(s){
@@ -221,4 +233,5 @@ export function styleLabel(p){
 }
 
 export const isIOSUA = ()=> /iphone|ipad|ipod/i.test(navigator.userAgent||'');
+
 

@@ -16,10 +16,11 @@ import { addLog, toast } from './fx.js';
 import { closeSkinShop, openSkinShop } from './skin.js';
 import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
 import { dailyChallengeOf, decodeChallenge, encodeChallenge } from '../data/challenge.js';
-import { COMMISSIONS, commissionOf } from '../data/commissions.js';
+import { availableCommissions, commissionOf } from '../data/commissions.js';
 import { resetOperations } from '../game/operations.js';
 import { journalPush } from '../game/journal.js';
 import { applyCarryFans, applyCarryToState, takeCarry } from '../game/career.js';
+import { applyCareerStartState, careerUnlocks, loadCareerGrowth } from '../persist/careerGrowth.js';
 
 /* 超级皮肤首页舞台的开/关。
    它们是 position:fixed 的整屏插画，若游戏内不关掉会穿透面板，
@@ -178,6 +179,8 @@ export function renderDailyChallengeBar(){
   const box = $('dailyChallenge');
   if(!box) return;
   let ch = null;
+  const growth = loadCareerGrowth();
+  const unlocks = careerUnlocks(growth);
   try{ ch = dailyChallengeOf(); }catch(e){ return; }
   const commission = commissionOf(ch.commission);
   const done = !!(mut.saveData.challengeDone && mut.saveData.challengeDone[ch.date]);
@@ -194,7 +197,7 @@ export function renderDailyChallengeBar(){
     </div>
     <details class="commission-chooser">
       <summary>经纪人委托与分享码</summary>
-      ${COMMISSIONS.map(c => `<div class="commission-choice">
+      ${availableCommissions(unlocks).map(c => `<div class="commission-choice">
         <b>${c.icon} ${c.name}</b>
         <small>${c.objective} 启动资金 ${fmtM(c.coins)}。</small>
         <div class="ops-actions">
@@ -243,7 +246,8 @@ function startCommissionRun(run, challenge = null){
   const def = commissionOf(run.commission);
   const coins = def?.coins ?? (run.mode === '困难' ? 60000 : 80000);
   startGame(run.days, coins, challenge ? '每日挑战' : def?.name || '种子挑战', run.seed, {
-    commission:run.commission, challenge, fixedStart:true
+    commission:run.commission, challenge, fixedStart:true,
+    rankCode:challenge?.code || run.code || null,
   });
 }
 
@@ -342,7 +346,7 @@ export function startGame(days, coins, mode, seed, options = {}){
   state.week = null;   // v1.2.0：周目标由 beginWeek() 在开局生成
   state.album = {progress:0, releasedDay:null, quality:0};   // v1.2.0：作品发行状态重置
   state.staff = {assistant:false, doctor:false, pr:false};   // v1.2.0：雇佣团队重置
-  state.track = {loans:0, hospital:0, weeksWon:0, weeksTotal:0, albums:0, maxInfra:0, content:0};   // v1.2.0 + v1.16.0
+  state.track = {loans:0, hospital:0, weeksWon:0, weeksTotal:0, albums:0, maxInfra:0, content:0, battleWins:0, battleLosses:0};   // v1.2.0 + v1.16.0
   /* v1.5.0：对战状态重置（必须重置，否则上一局用过的对手会残留 → 破坏种子可复现） */
   state.battle = null;
   state.battleUsedTeams = [];
@@ -350,9 +354,13 @@ export function startGame(days, coins, mode, seed, options = {}){
   state.journal = [];
   state.bonds = {};
   state.challenge = options.challenge || null;
+  state.rankCode = options.rankCode || null;
+  state.mutation = options.mutation || null;
   state.fixedStart = !!options.fixedStart;
   resetOperations(options.commission);
   state.careerCarry = null;
+  applyCareerStartState(state, {fixedStart:state.fixedStart});
+  if(['brand','festival','documentary'].includes(state.commission?.id)) state.careerGrowthApplied = true;
   try{ journalReset(); seedBondsFlat(); }catch(e){}
   resetMarket(); resetMembers();   // v1.1.2：运行时状态统一重置（原为两处内联逐字段重置）
   assignTraits();                  // v1.2.1：每局随机 1~2 个特性（走 gameRng，种子可复现）
@@ -417,4 +425,6 @@ export function bindShell(){
     closeTutorial();
   });
 }
+
+
 
