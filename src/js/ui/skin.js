@@ -4,7 +4,7 @@
 */
 import { mut } from '../core/store.js';
 import { $, esc } from '../core/util.js';
-import { SKINS, SKIN_BY_ID } from '../data/skins.js';
+import { SKINS, SKIN_BY_ID, SKIN_GROUPS } from '../data/skins.js';
 import { loadGame, saveGame } from '../persist/save.js';
 import { burstConfetti, drawRadar, toast } from './fx.js';
 import { fmtN } from '../core/util.js';
@@ -16,10 +16,35 @@ import { fmtN } from '../core/util.js';
 const skinAppliedHooks = [];
 export function onSkinApplied(fn){ skinAppliedHooks.push(fn); }
 
+let skinFilter = 'all';
+
+function triggerSkinWipe(prevSkinId, ev){
+  try{
+    if(typeof window === 'undefined' || !document.body) return;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const prev = SKIN_BY_ID[prevSkinId] || SKINS[0];
+    const x = ev && typeof ev.clientX === 'number' && ev.clientX > 0 ? `${Math.round(ev.clientX)}px` : '50%';
+    const y = ev && typeof ev.clientY === 'number' && ev.clientY > 0 ? `${Math.round(ev.clientY)}px` : '50%';
+    const old = document.querySelector('.skin-wipe');
+    if(old) old.remove();
+    const veil = document.createElement('div');
+    veil.className = 'skin-wipe';
+    veil.style.setProperty('--wx', x);
+    veil.style.setProperty('--wy', y);
+    veil.style.setProperty('--w-bg', prev.pv.bg);
+    veil.style.setProperty('--w-ac', prev.pv.accent);
+    document.body.appendChild(veil);
+    const cleanup = ()=>{ if(veil.parentNode) veil.remove(); };
+    veil.addEventListener('animationend', cleanup, { once:true });
+    setTimeout(cleanup, 460);
+  }catch(_e){}
+}
+
 /* ═══════ v1.4.0 皮肤商店 ═══════ */
 export function openSkinShop(){
   const ov = $('skinOverlay');
   if(!ov) return;
+  skinFilter = 'all';
   renderSkinShop();
   ov.classList.add('show');
 }
@@ -57,7 +82,13 @@ export function renderSkinShop(){
   const cur = mut.saveData.skin || 'neon';
   const gems = mut.saveData.gems || 0;
 
-  const cards = SKINS.map(k=>{
+  const list = skinFilter === 'all' ? SKINS : SKINS.filter(k => k.group === skinFilter);
+  const filtersHtml = SKIN_GROUPS.map(g=>{
+    const cnt = g.id === 'all' ? SKINS.length : SKINS.filter(k => k.group === g.id).length;
+    return `<button class="sk-fbtn ${skinFilter===g.id?'on':''}" data-sk-filter="${g.id}">${g.label} (${cnt})</button>`;
+  }).join('');
+
+  const cards = list.map(k=>{
     const have = owned.indexOf(k.id) >= 0;
     const active = cur === k.id;
     /* v1.6.0：gachaOnly 的皮肤价格无意义（price:0 会让 gems>=0 恒真），必须单独拦掉 */
@@ -104,6 +135,8 @@ export function renderSkinShop(){
       <span class="skw-hint">打一局 30 天标准约 +22 ~ +34 💎</span>
     </div>
 
+    <div class="sk-filters">${filtersHtml}</div>
+
     <div class="sk-grid">${cards}</div>
 
     <div class="sheet-foot">
@@ -114,15 +147,24 @@ export function renderSkinShop(){
   $('skinX').onclick = closeSkinShop;
   $('skinDone').onclick = closeSkinShop;
 
-  sheet.querySelectorAll('[data-use]').forEach(b=>{
+  sheet.querySelectorAll('[data-sk-filter]').forEach(b=>{
     b.onclick = ()=>{
+      skinFilter = b.dataset.skFilter || 'all';
+      renderSkinShop();
+    };
+  });
+
+  sheet.querySelectorAll('[data-use]').forEach(b=>{
+    b.onclick = (ev)=>{
+      const prevId = document.documentElement.getAttribute('data-skin') || cur;
       applySkin(b.dataset.use);
+      if(prevId !== b.dataset.use) triggerSkinWipe(prevId, ev);
       renderSkinShop();
       toast(`🎨 已切换为「${SKIN_BY_ID[b.dataset.use].name}」`);
     };
   });
   sheet.querySelectorAll('[data-buy]').forEach(b=>{
-    b.onclick = ()=>{
+    b.onclick = (ev)=>{
       const k = SKIN_BY_ID[b.dataset.buy];
       if(!k) return;
       /* v1.6.0：卡池限定皮肤不允许走购买通道 */
@@ -132,7 +174,9 @@ export function renderSkinShop(){
       if(!mut.saveData.skins) mut.saveData.skins = [];
       if(mut.saveData.skins.indexOf(k.id) < 0) mut.saveData.skins.push(k.id);
       saveGame();
+      const prevId = document.documentElement.getAttribute('data-skin') || cur;
       applySkin(k.id);
+      if(prevId !== k.id) triggerSkinWipe(prevId, ev);
       renderSkinShop();
       burstConfetti(40);
       toast(`🎉 已购买并启用「${k.name}」`);

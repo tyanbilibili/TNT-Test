@@ -26,6 +26,7 @@
   --accent:#FF4D9D;
   --accent-2:#38E8E0;
   --gold:#FFD166;
+  --warn:#FFB020;
   --ok:#4FE3A3;
   --bad:#FF6B8A;
   --glow:0 0 42px rgba(255,77,157,.30);
@@ -39,6 +40,9 @@
   --ease-back:cubic-bezier(.34,1.56,.64,1);
   --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,-apple-system,sans-serif;
   --mono:"Bahnschrift","DIN Alternate","SF Mono",ui-monospace,Consolas,monospace;
+  --font-display:var(--font);
+  --font-body:var(--font);
+  --font-num:var(--mono);
   /* ── v1.4.0 装饰变量（默认值 = 舞台霓虹原有硬编码值，视觉不变） ── */
   --blob-1:#B02BD8;
   --blob-1-pos:40% 40%;
@@ -75,6 +79,7 @@
   --accent:#F2786A;
   --accent-2:#F0A878;
   --gold:#E0A83C;
+  --warn:#D9821E;
   --ok:#41B589;
   --bad:#DE5F78;
   --glow:0 10px 34px rgba(242,120,106,.20);
@@ -104,7 +109,7 @@
 
 html{ -webkit-text-size-adjust:100%; }
 body{
-  font-family:var(--font);
+  font-family:var(--font-body);
   background:var(--bg);
   color:var(--ink);
   min-height:100vh;
@@ -119,4 +124,4 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
 input{font-family:inherit;}
 
 /* 数字统一等宽，避免跳动 */
-.num, .stat-v, .hstat b, .price, .cost-val{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.01em;}
+.num, .stat-v, .hstat b, .price, .cost-val{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:.01em;}

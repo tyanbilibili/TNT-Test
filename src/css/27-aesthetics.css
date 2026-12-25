@@ -1,0 +1,948 @@
+/* 27-aesthetics.css
+   v1.22.0 全站皮肤美学工艺升级：
+   1. 三轨语义字体体系与物理材质规范（按媒介分化，告别万能毛玻璃）
+   2. 中代超级皮肤局内空间架构重制（#game / #topbar / .panel / .slot / .member / .act-card）
+   3. 高光时刻沉浸闭环（.battle 周榜舞台战 / #evOverlay 突发事件 / #curtain / #settle）
+   4. 交互触感分化（不同媒介拥有专属悬停与按压物理反馈）
+   5. 皮肤画廊分类筛选、微缩材质徽记与切肤虹膜过场
+
+   严格遵守五层隔离契约：全部皮肤规则均带 [data-skin="..."] 或 .sk-card[data-skin-card="..."] 作用域，
+   零修改 .home-inner / .mode-card / #slots 直接子元素契约，兼容 320px 窄屏与 prefers-reduced-motion。
+*/
+
+/* ══════════════════════════════════════════════════════════════════
+   一、三轨语义字体体系与材质底座（按媒介性格分化）
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 刊刻宋楷系：水墨 / 国风 / 景泰蓝 */
+[data-skin="weilu"],
+[data-skin="guofeng"],
+[data-skin="enamel"]{
+  --font-display:"Songti SC","STSong","Noto Serif SC","SimSun","Georgia",serif;
+}
+[data-skin="zhulin"]{
+  --font-display:var(--zg-serif);
+}
+
+/* 剧场 / 典藏衬线系：纸雕剧场 / 秋分钟表 / 秋日丝绒 / 镜中残局 */
+[data-skin="paperstage"],
+[data-skin="qiufen"],
+[data-skin="autumn"],
+[data-skin="mirror"]{
+  --font-display:"Georgia","Baskerville","Songti SC","STSong","SimSun",serif;
+}
+[data-skin="qiufen"],
+[data-skin="paperstage"]{
+  --font-num:"Georgia","Baskerville","Bahnschrift",serif;
+}
+
+/* 瑞士构成 / 广电硬件 / 赛博系：紧字距与硬核等宽 */
+[data-skin="poster"],
+[data-skin="onair"],
+[data-skin="cyber"]{
+  --font-display:"PingFang SC","Helvetica Neue","Arial Black","Microsoft YaHei",sans-serif;
+  --font-num:var(--mono);
+}
+
+/* 补齐各超级皮肤在 --warn 语义色上的色路和谐 */
+[data-skin="zhulin"]{ --warn:#A37946; }
+[data-skin="weilu"]{ --warn:#E0A24A; }
+[data-skin="skyland"]{ --warn:#C88A1E; }
+[data-skin="chunsheng"]{ --warn:#B8832E; }
+[data-skin="paperstage"]{ --warn:#B07A28; }
+[data-skin="shengxia"]{ --warn:#D97B16; }
+[data-skin="qiufen"]{ --warn:#B08038; }
+[data-skin="poster"]{ --warn:#E23127; }
+[data-skin="mirror"]{ --warn:#C9A45C; }
+[data-skin="enamel"]{ --warn:#E8C45A; }
+[data-skin="onair"]{ --warn:#F6D69A; }
+
+/* 字体气质在基础皮肤上的微妙拉开 */
+[data-skin="guofeng"] .p-head .p-title,
+[data-skin="weilu"] .p-head .p-title,
+[data-skin="enamel"] .p-head .p-title{ letter-spacing:.12em; }
+[data-skin="guofeng"] .panel{
+  border-color:rgba(224,180,74,.24);
+  box-shadow:inset 0 1px 0 rgba(224,180,74,.18), 0 14px 36px rgba(14,3,3,.54);
+}
+[data-skin="cyber"] .panel{
+  border-color:rgba(92,255,176,.22);
+  box-shadow:inset 0 1px 0 rgba(92,255,176,.20), 0 12px 30px rgba(0,4,10,.65);
+}
+[data-skin="cyber"] .p-head .p-title{ letter-spacing:.10em; text-transform:uppercase; }
+
+/* onair 7 栏窄轨中，v1.21.0 排序微调按钮改为底部紧凑横排，杜绝 320px/390px 溢出 */
+[data-skin="onair"] #game .slot .slot-move{
+  grid-column:1 / -1;
+  flex-direction:row;
+  justify-content:flex-end;
+  gap:3px;
+  margin-top:2px;
+}
+[data-skin="onair"] #game .slot .slot-mv{
+  width:20px;height:16px;border-radius:1px;
+  background:#0e172a;border-color:#44557a;color:#b8cbff;
+}
+[data-skin="onair"] #game .slot-tool-btn{
+  border-radius:2px;background:#192338;border-color:#455677;color:#c9d7f5;
+  font-family:var(--mono);font-size:10.5px;
+}
+[data-skin="onair"] #game .slot-tool-btn:hover:not(:disabled){
+  background:#283c6b;border-color:#98b4ff;color:#fff;
+}
+[data-skin="zhulin"] #game .slot-tool-btn{
+  border-radius:2px;background:#f3eddc;border-color:#b5b09a;color:#274133;
+}
+[data-skin="zhulin"] #game .slot-tool-btn:hover:not(:disabled){
+  background:#2a4737;border-color:#2a4737;color:#fff5de;
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   二、中代超级皮肤 · 局内空间架构与物理材质重制
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── 2.1 构成宣言（poster）：真正的平面印刷招贴，零模糊、全直角、三原色纪律 ── */
+[data-skin="poster"] .blob,
+[data-skin="poster"] .beam,
+[data-skin="poster"] .grid-veil{ display:none !important; }
+
+[data-skin="poster"] body{
+  background:
+    repeating-linear-gradient(90deg,transparent 0 71px,rgba(23,23,26,.045) 71px 72px),
+    repeating-linear-gradient(0deg,transparent 0 71px,rgba(23,23,26,.035) 71px 72px),
+    #F4F1EA;
+}
+[data-skin="poster"] #game #topbar{
+  background:#FFFEFA;
+  color:#17171A;
+  border:2px solid #17171A;
+  border-radius:0;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:6px 6px 0 #17171A;
+}
+[data-skin="poster"] #game #topbar .brand b{
+  background:none;-webkit-text-fill-color:#17171A;color:#17171A;
+  font-weight:950;letter-spacing:-.04em;
+  text-shadow:1.5px 0 0 rgba(226,49,39,.45), -1.5px 0 0 rgba(31,79,216,.45);
+}
+[data-skin="poster"] #game #topbar .brand small,
+[data-skin="poster"] #game #topbar .day-txt span{ color:#4E4B45; }
+[data-skin="poster"] #game #topbar :is(.day-dial,.hstat-box,.tool-btn,.icon-btn){
+  border-radius:0;border:2px solid #17171A;background:#F4F1EA;color:#17171A;
+  box-shadow:2px 2px 0 #17171A;
+}
+[data-skin="poster"] #game #topbar :is(.hstat-box b,.day-txt b,.dial-num){ color:#17171A; }
+[data-skin="poster"] #game .panel{
+  background:#FFFEFA;
+  border:2px solid #17171A;
+  border-radius:0;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:5px 5px 0 #17171A;
+}
+[data-skin="poster"] #game .panel::after{ display:none; }
+[data-skin="poster"] #game .p-head{
+  border-bottom:2px solid #17171A;
+  background:linear-gradient(118deg,#F5C518 0 38px,#17171A 38px 40px,#F4F1EA 40px 100%);
+  padding:11px 14px;
+}
+[data-skin="poster"] #game .p-head .p-idx{
+  color:#17171A;font-weight:950;min-width:24px;
+}
+[data-skin="poster"] #game .p-head .p-title{
+  color:#17171A;font-weight:950;letter-spacing:-.02em;text-transform:uppercase;
+}
+[data-skin="poster"] #game .slot{
+  border-radius:0;border:2px solid #17171A;background:#FFFEFA;
+  box-shadow:3px 3px 0 #17171A;
+}
+[data-skin="poster"] #game .slot.empty{
+  border-style:dashed;background:repeating-linear-gradient(-28deg,transparent 0 8px,rgba(23,23,26,.04) 8px 9px),#F4F1EA;
+  box-shadow:none;
+}
+[data-skin="poster"] #game .slot.empty.active{
+  background:#FFF7CC;border-style:solid;border-color:#E23127;
+  box-shadow:4px 4px 0 #E23127;
+}
+[data-skin="poster"] #game .slot[data-filled="1"]::before{ display:none; }
+[data-skin="poster"] #game .slot-num{
+  background:#17171A;color:#F5C518;padding:2px 5px;text-align:center;width:auto;min-width:24px;
+}
+[data-skin="poster"] #game .member{
+  border-radius:0;border:1.5px solid #17171A;background:#FFFEFA;
+  margin-bottom:6px;box-shadow:3px 3px 0 rgba(23,23,26,.85);
+}
+[data-skin="poster"] #game .member.focused{
+  background:#FFF7CC;border-color:#E23127;box-shadow:4px 4px 0 #17171A;
+}
+[data-skin="poster"] #game .m-avatar{
+  border-radius:0;border:2px solid #17171A;box-shadow:2px 2px 0 #17171A;
+}
+[data-skin="poster"] #game .act-tab{
+  border-radius:0;border:1.5px solid #17171A;background:#F4F1EA;color:#17171A;
+}
+[data-skin="poster"] #game .act-tab.on{
+  background:#1F4FD8;color:#FFFEFA;border-color:#17171A;box-shadow:3px 3px 0 #17171A;
+}
+[data-skin="poster"] #game .act-card{
+  border-radius:0;border:2px solid #17171A;background:#FFFEFA;
+  box-shadow:3px 3px 0 #17171A;
+}
+[data-skin="poster"] #game .act-card::before{ display:none; }
+[data-skin="poster"] #game .bar{ border-radius:0;background:#E6E0D2;border:1px solid rgba(23,23,26,.35); }
+[data-skin="poster"] #game .bar > i{ border-radius:0; }
+[data-skin="poster"] #game .bar > i.b-stam{ background:#1F4FD8; }
+[data-skin="poster"] #game .bar > i.b-mood{ background:#F5C518; }
+[data-skin="poster"] #game .bar > i.b-skill{ background:#17171A; }
+[data-skin="poster"] #game .bar > i.b-fame{ background:#E23127; }
+[data-skin="poster"] .btn.primary{
+  border-radius:0;background:#E23127;color:#FFFEFA;border:2px solid #17171A;
+  box-shadow:4px 4px 0 #17171A;animation:none;
+}
+[data-skin="poster"] .btn.ghost,
+[data-skin="poster"] .slot-tool-btn{
+  border-radius:0;border:1.5px solid #17171A;background:#F4F1EA;color:#17171A;
+}
+[data-skin="poster"] .slot-tool-btn:hover:not(:disabled){
+  background:#F5C518;color:#17171A;border-color:#17171A;
+}
+[data-skin="poster"] .chip{ border-radius:0;border-color:rgba(23,23,26,.38); }
+[data-skin="poster"] #game .pred-coins{
+  padding:10px 12px;background:#17171A;color:#F4F1EA;border:2px solid #17171A;
+}
+[data-skin="poster"] #game .pred-coins .lb{ color:#F5C518; }
+[data-skin="poster"] #game .pred-coins .v.pos{ color:#F5C518; }
+[data-skin="poster"] #game .pred-coins .v.neg{ color:#FF6B63; }
+
+/* ── 2.2 钟鸣秋分（qiufen）：斜阳古董钟表铺 + 暗珐琅夜光表盘仪表 ── */
+[data-skin="qiufen"] #game #topbar{
+  background:linear-gradient(180deg,#1F1B17,#14110E);
+  border:1px solid #B08038;
+  border-radius:6px;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:inset 0 1px 0 rgba(232,196,120,.28), 0 14px 32px rgba(28,20,12,.32);
+  color:#F5EBD9;
+}
+[data-skin="qiufen"] #game #topbar .brand b{
+  background:none;-webkit-text-fill-color:#F0D39A;color:#F0D39A;
+  font-family:var(--font-display);letter-spacing:.12em;
+}
+[data-skin="qiufen"] #game #topbar .brand small{ color:#B8A07E; }
+[data-skin="qiufen"] #game #topbar :is(.day-dial,.hstat-box,.tool-btn,.icon-btn){
+  background:rgba(255,244,218,.08);border-color:rgba(176,128,56,.50);color:#F5EBD9;
+}
+[data-skin="qiufen"] #game #topbar .day-txt b{ color:#F5EBD9; }
+[data-skin="qiufen"] #game #topbar .day-txt span{ color:#C7B08A; }
+[data-skin="qiufen"] #game #topbar .hstat-box b,
+[data-skin="qiufen"] #game #topbar .dial-num{
+  color:#9BE870;text-shadow:0 0 12px rgba(155,232,112,.45);
+}
+[data-skin="qiufen"] #game #topbar .dial-ring .fill{ stroke:#9BE870; }
+[data-skin="qiufen"] #game .panel{
+  background:rgba(250,242,226,.94);
+  border:1px solid rgba(176,128,56,.44);
+  border-radius:6px;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:inset 0 0 0 3px rgba(245,235,217,.75), inset 0 0 0 4px rgba(176,128,56,.18), 0 10px 26px rgba(42,33,26,.12);
+}
+[data-skin="qiufen"] #game .panel::after{
+  background:linear-gradient(90deg,transparent,#B08038,transparent);opacity:.55;animation:none;
+}
+[data-skin="qiufen"] #game .p-head{
+  border-bottom:1px solid rgba(176,128,56,.34);
+  background:linear-gradient(90deg,rgba(176,128,56,.11),transparent 65%);
+}
+[data-skin="qiufen"] #game .p-head .p-idx{
+  color:#8A5F20;border:1px solid rgba(176,128,56,.45);padding:1px 6px;border-radius:2px;
+}
+[data-skin="qiufen"] #game .p-head .p-title{ color:#2A211A;letter-spacing:.08em; }
+[data-skin="qiufen"] #game .slot{
+  border-radius:4px;border:1px solid rgba(176,128,56,.36);
+  background:linear-gradient(90deg,rgba(176,128,56,.08) 0 32px,rgba(253,248,238,.96) 32px 100%);
+}
+[data-skin="qiufen"] #game .slot-num{
+  color:#7A5318;font-family:var(--font-num);font-weight:900;
+}
+[data-skin="qiufen"] #game .pred-coins{
+  padding:11px 13px;border-radius:5px;
+  background:radial-gradient(circle at 20% 20%,#24201A,#13110E);
+  border:1px solid #B08038;color:#F5EBD9;
+  box-shadow:inset 0 0 18px rgba(0,0,0,.45);
+}
+[data-skin="qiufen"] #game .pred-coins .lb{ color:#C7A46B; }
+[data-skin="qiufen"] #game .pred-coins .v.pos{
+  color:#9BE870;text-shadow:0 0 14px rgba(155,232,112,.48);
+}
+[data-skin="qiufen"] #game .pred-coins .v.neg{ color:#F27C6D; }
+[data-skin="qiufen"] #game .member{
+  border-radius:4px;border:1px solid rgba(176,128,56,.26);background:rgba(255,250,240,.84);
+  margin-bottom:5px;
+}
+[data-skin="qiufen"] #game .act-card{
+  border-radius:4px;border:1px solid rgba(176,128,56,.36);background:rgba(255,250,240,.92);
+}
+[data-skin="qiufen"] #game .bar > i.b-stam{ background:#3E7A2B; }
+[data-skin="qiufen"] #game .bar > i.b-mood{ background:#B08038; }
+[data-skin="qiufen"] #game .bar > i.b-skill{ background:#5C4D3C; }
+[data-skin="qiufen"] #game .bar > i.b-fame{ background:#9E4532; }
+
+/* ── 2.3 纸上剧场（paperstage）：绛红剧场台口顶栏 + 物理叠纸卡与票根日程 ── */
+[data-skin="paperstage"] #game #topbar{
+  background:linear-gradient(180deg,#2D1A1E,#211316);
+  border:1px solid rgba(201,154,71,.48);
+  border-radius:3px;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:inset 0 1px 0 rgba(248,233,203,.16), 0 12px 28px rgba(19,8,10,.34);
+  color:#F8E9CB;
+}
+[data-skin="paperstage"] #game #topbar .brand b{
+  background:none;-webkit-text-fill-color:#F8E3B5;color:#F8E3B5;
+  font-family:var(--font-display);letter-spacing:.1em;
+}
+[data-skin="paperstage"] #game #topbar .brand small{ color:rgba(240,222,186,.68); }
+[data-skin="paperstage"] #game .panel{
+  background:#F7EDD7;
+  border:1px solid rgba(82,53,40,.30);
+  border-radius:3px;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:0 2px 0 #DEC9A7, 0 4px 0 #C5A77D, 0 12px 26px rgba(25,14,12,.18);
+}
+[data-skin="paperstage"] #game .panel::after{ display:none; }
+[data-skin="paperstage"] #game .p-head{
+  border-bottom:1px dashed rgba(159,58,50,.35);
+  background:linear-gradient(180deg,#FBF3E2,#F2E4C9);
+}
+[data-skin="paperstage"] #game .p-head .p-idx{
+  color:#9F3A32;font-family:var(--font-num);
+}
+[data-skin="paperstage"] #game .p-head .p-title{
+  color:#2D2321;letter-spacing:.08em;
+}
+[data-skin="paperstage"] #game .slot{
+  border-radius:2px;
+  border:1px solid rgba(82,53,40,.28);
+  border-left:3px solid #9F3A32;
+  background:linear-gradient(90deg,#EFE1C4 0 34px,#FCF5E7 34px 100%);
+  box-shadow:0 2px 0 rgba(164,132,96,.42);
+}
+[data-skin="paperstage"] #game .slot.empty{
+  border-left-color:rgba(37,89,83,.45);
+  background:repeating-linear-gradient(0deg,transparent 0 19px,rgba(82,53,40,.05) 19px 20px),#F5E9D1;
+  box-shadow:none;
+}
+[data-skin="paperstage"] #game .slot[data-filled="1"]::before{ display:none; }
+[data-skin="paperstage"] #game .slot-num{
+  color:#9F3A32;border-right:1px dashed rgba(82,53,40,.28);padding-right:6px;width:24px;
+}
+[data-skin="paperstage"] #game .member{
+  border-radius:2px;border:1px solid rgba(82,53,40,.22);
+  background:#FCF5E7;margin-bottom:5px;
+  box-shadow:0 2px 0 rgba(164,132,96,.30);
+}
+[data-skin="paperstage"] #game .act-card{
+  border-radius:2px;border:1px solid rgba(82,53,40,.28);
+  background:#FCF5E7;
+  box-shadow:0 2px 0 #D8C29E, 0 4px 10px rgba(32,18,14,.10);
+}
+[data-skin="paperstage"] #game .act-tab.on{
+  background:#9F3A32;color:#FCF5E7;border-color:#7E2922;
+}
+[data-skin="paperstage"] #game .bar > i.b-stam{ background:#255953; }
+[data-skin="paperstage"] #game .bar > i.b-mood{ background:#C99A47; }
+[data-skin="paperstage"] #game .bar > i.b-skill{ background:#5D4B42; }
+[data-skin="paperstage"] #game .bar > i.b-fame{ background:#9F3A32; }
+
+/* ── 2.4 珐琅万象（enamel）：景泰蓝金丝掐丝、格内点釉、零外溢流光 ── */
+[data-skin="enamel"] #game #topbar{
+  background:linear-gradient(180deg,#152A42,#0E1F33);
+  border:1px solid rgba(201,162,39,.62);
+  border-radius:6px;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:inset 0 0 0 1px rgba(8,16,28,.9), inset 0 1px 0 rgba(232,196,90,.35), 0 14px 32px rgba(4,10,18,.6);
+}
+[data-skin="enamel"] #game .panel{
+  background:linear-gradient(180deg,rgba(21,42,66,.96),rgba(13,29,48,.98));
+  border:1px solid rgba(201,162,39,.52);
+  border-radius:8px;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:inset 0 0 0 2px rgba(9,20,34,.85), inset 0 0 0 3px rgba(201,162,39,.20), 0 14px 34px rgba(4,10,18,.58);
+}
+[data-skin="enamel"] #game .panel::after{
+  background:linear-gradient(90deg,transparent,#E8C45A,transparent);opacity:.55;
+}
+[data-skin="enamel"] #game .p-head{
+  border-bottom:1px solid rgba(201,162,39,.34);
+  background:linear-gradient(90deg,rgba(201,162,39,.10),rgba(47,122,110,.08) 60%,transparent);
+}
+[data-skin="enamel"] #game .p-head .p-idx{ color:#E8C45A; }
+[data-skin="enamel"] #game .slot{
+  border-radius:5px;border:1px solid rgba(201,162,39,.44);
+  background:linear-gradient(135deg,rgba(47,122,110,.16),rgba(18,36,58,.96) 58%);
+  box-shadow:inset 0 1px 0 rgba(232,196,90,.24);
+}
+[data-skin="enamel"] #game .slot.empty{
+  border-style:dashed;border-color:rgba(201,162,39,.34);
+  background:rgba(14,31,51,.72);box-shadow:none;
+}
+[data-skin="enamel"] #game .slot-num{ color:#E8C45A; }
+[data-skin="enamel"] #game .member{
+  border-radius:6px;border:1px solid rgba(201,162,39,.26);
+  background:rgba(19,38,60,.88);margin-bottom:5px;
+  box-shadow:inset 0 1px 0 rgba(232,196,90,.16);
+}
+[data-skin="enamel"] #game .act-card{
+  border-radius:6px;border:1px solid rgba(201,162,39,.38);
+  background:linear-gradient(160deg,rgba(26,51,79,.96),rgba(15,32,52,.98));
+  box-shadow:inset 0 1px 0 rgba(232,196,90,.22);
+}
+[data-skin="enamel"] #game .act-tab.on{
+  background:linear-gradient(135deg,#C9A227,#9F7A15);color:#0B1829;border-color:#E8C45A;
+}
+[data-skin="enamel"] #game .bar > i.b-stam{ background:#2F7A6E; }
+[data-skin="enamel"] #game .bar > i.b-mood{ background:#C9A227; }
+[data-skin="enamel"] #game .bar > i.b-skill{ background:#5B84A6; }
+[data-skin="enamel"] #game .bar > i.b-fame{ background:#B84A5C; }
+
+/* ── 2.5 盛夏环游（shengxia）· 行于天穹（skyland）· 春声先至（chunsheng）· 镜中残局（mirror）· 围炉听雪（weilu）局内提纯 ── */
+[data-skin="shengxia"] #game .panel{
+  background:rgba(255,250,236,.92);
+  border:1.5px solid rgba(255,106,61,.32);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:0 8px 24px rgba(176,120,56,.14);
+}
+[data-skin="shengxia"] #game .p-head{
+  border-bottom:1.5px dashed rgba(22,184,196,.34);
+  background:linear-gradient(90deg,rgba(255,106,61,.10),rgba(22,184,196,.08),transparent);
+}
+[data-skin="shengxia"] #game .slot{
+  border:1.5px solid rgba(22,184,196,.34);
+  background:rgba(255,253,245,.95);
+}
+[data-skin="shengxia"] #game .act-tab.on{
+  background:#FF6A3D;color:#FFFDF5;border-color:#E05226;
+}
+
+[data-skin="skyland"] #game .panel{
+  background:rgba(255,255,255,.84);
+  border:1px solid rgba(232,180,74,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 14px 36px rgba(46,124,246,.10);
+}
+[data-skin="skyland"] #game .p-head{
+  border-bottom:1px solid rgba(232,180,74,.30);
+  background:linear-gradient(90deg,rgba(46,124,246,.07),rgba(232,180,74,.08),transparent);
+}
+[data-skin="skyland"] #game .slot{
+  background:rgba(255,255,255,.90);border-color:rgba(46,124,246,.22);
+}
+
+[data-skin="chunsheng"] #game .panel{
+  background:rgba(238,244,242,.90);
+  border:1px solid rgba(54,184,170,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 10px 26px rgba(23,39,40,.10);
+}
+[data-skin="chunsheng"] #game .p-head{
+  border-bottom:1px solid rgba(210,160,74,.34);
+  background:linear-gradient(90deg,rgba(54,184,170,.10),transparent 65%);
+}
+[data-skin="chunsheng"] #game .slot{
+  border-left:3px solid #36B8AA;background:rgba(248,252,250,.94);
+}
+[data-skin="chunsheng"] #game .slot.empty{ border-left-color:rgba(210,160,74,.55); }
+
+[data-skin="mirror"] #game .panel{
+  background:linear-gradient(165deg,rgba(24,30,38,.94),rgba(12,15,20,.97));
+  border:1px solid rgba(232,237,242,.18);
+  box-shadow:inset 0 1px 0 rgba(232,237,242,.22), inset 0 -1px 0 rgba(201,164,92,.14), 0 16px 40px rgba(0,0,0,.62);
+}
+[data-skin="mirror"] #game .p-head{
+  border-bottom:1px solid rgba(201,164,92,.26);
+  background:repeating-linear-gradient(135deg,rgba(232,237,242,.03) 0 10px,transparent 10px 20px);
+}
+[data-skin="mirror"] #game .slot{
+  border-color:rgba(232,237,242,.16);
+  background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(15,19,25,.88));
+}
+[data-skin="mirror"] #game .slot.empty.active{
+  border-color:#C9A45C;box-shadow:inset 0 0 0 1px #C9A45C;
+}
+
+[data-skin="weilu"] #game .panel{
+  box-shadow:inset 0 1px 0 rgba(232,180,120,.22), 0 14px 36px rgba(3,8,13,.58);
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   三、高光时刻沉浸闭环（.battle 周榜舞台战 / #evOverlay / #curtain / #settle）
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── 3.1 竹林幽语（zhulin）：竹林雅集 · 斗艺帖 ── */
+[data-skin="zhulin"] .battle{
+  background:var(--zg-grain) repeat, rgba(242,238,226,.96);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+[data-skin="zhulin"] .battle-bg{ display:none; }
+[data-skin="zhulin"] .battle-wrap{
+  background:#FAF5E8;border:1px solid #8F9984;border-radius:3px;
+  outline:1px solid #C7BEAA;outline-offset:-7px;
+  box-shadow:0 3px 0 #D2C8B7, 0 6px 0 #C4B9A3, 0 24px 60px rgba(30,56,46,.18);
+  backdrop-filter:none;
+}
+[data-skin="zhulin"] .battle-wrap::before{
+  content:'竹林雅集  /  斗艺帖';display:block;margin-bottom:10px;padding-bottom:8px;
+  border-bottom:1px solid #C8C0AE;color:#8D3C2D;
+  font:800 13px/1.2 var(--zg-serif);letter-spacing:.18em;
+}
+[data-skin="zhulin"] .bt-card,
+[data-skin="zhulin"] .bt-stance,
+[data-skin="zhulin"] .bt-dice-row,
+[data-skin="zhulin"] .bt-versus,
+[data-skin="zhulin"] .bt-res-bars{
+  border-radius:2px;background:#F4EDE0;border-color:#C5BDA9;
+}
+[data-skin="zhulin"] .bt-dice{
+  border-radius:2px;background:#FAF5E8;border:1px solid #9A9D87;box-shadow:none;
+}
+[data-skin="zhulin"] .bt-dice.mine{ color:#2F6343;border-color:#53675A; }
+[data-skin="zhulin"] .bt-dice.opp{ color:#A34332;border-color:#A34332; }
+[data-skin="zhulin"] #evOverlay .sheet{
+  border:1px solid #969E8A;outline:1px solid #CFC6B2;outline-offset:-6px;border-radius:3px;
+}
+[data-skin="zhulin"] #evOverlay .ev-desc{
+  border-radius:2px;background:repeating-linear-gradient(0deg,transparent 0 24px,rgba(51,77,51,.05) 24px 25px),#F5EEDF;
+  border-left:3px solid #A34332;
+}
+[data-skin="zhulin"] #evOverlay .ev-choice{
+  border-radius:2px;background:#F7F1E3;border-color:#C7BEAA;
+}
+
+/* ── 3.2 开播前七秒（onair）：LIVE PK · 双机位导播对决 ── */
+[data-skin="onair"] .battle{
+  background:repeating-linear-gradient(90deg,transparent 0 79px,#68779214 79px 80px),rgba(8,12,21,.96);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+[data-skin="onair"] .battle-bg{ display:none; }
+[data-skin="onair"] .battle-wrap{
+  background:#111828;border:1px solid #536CAA;border-top:3px solid #FF6C64;border-radius:0;
+  box-shadow:0 28px 70px rgba(0,0,0,.72);backdrop-filter:none;
+}
+[data-skin="onair"] .battle-wrap::before{
+  content:'● LIVE PK   /   TX–07 DUAL-CAM SWITCHER';display:block;margin-bottom:11px;padding:6px 10px;
+  background:#1A243A;border:1px solid #41547C;color:#D6E2FF;
+  font:800 10.5px/1.3 var(--mono);letter-spacing:.14em;
+}
+[data-skin="onair"] :is(.bt-card,.bt-opp-card,.bt-stance,.bt-dice,.bt-dice-row,.bt-versus,.bt-res-bars,.bt-exp-btn,.bt-intel,.bt-logbox){
+  border-radius:2px;
+}
+[data-skin="onair"] .bt-card,
+[data-skin="onair"] .bt-stance{ background:#182338;border-color:#3D4E72; }
+[data-skin="onair"] .bt-dice{ background:#0C1322;border-color:#536CAA;box-shadow:none; }
+[data-skin="onair"] #evOverlay .sheet{
+  background:#121A2B;border:1px solid #4E6496;border-top:3px solid #89A9FF;border-radius:0;backdrop-filter:none;
+}
+[data-skin="onair"] #evOverlay .ev-desc{
+  border-radius:2px;background:repeating-linear-gradient(0deg,rgba(137,169,255,.04) 0 1px,transparent 1px 4px),#0D1423;
+  border-left:3px solid #89A9FF;
+}
+[data-skin="onair"] #evOverlay .ev-choice{
+  border-radius:2px;background:#182338;border-color:#3D4E72;
+}
+
+/* ── 3.3 构成宣言（poster）：红蓝招贴对抗版 + 印刷海报结算 ── */
+[data-skin="poster"] .battle{
+  background:repeating-linear-gradient(-28deg,transparent 0 18px,rgba(23,23,26,.04) 18px 19px),rgba(244,241,234,.96);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+[data-skin="poster"] .battle-bg{ display:none; }
+[data-skin="poster"] .battle-wrap{
+  background:#FFFEFA;border:2px solid #17171A;border-radius:0;
+  box-shadow:8px 8px 0 #17171A;backdrop-filter:none;
+}
+[data-skin="poster"] .battle-wrap::before{
+  content:'CONSTRUCTIVIST DUEL  //  红蓝对抗版';display:block;margin-bottom:11px;padding:6px 10px;
+  background:#17171A;color:#F5C518;font:900 11px/1.3 var(--mono);letter-spacing:.14em;
+}
+[data-skin="poster"] :is(.bt-card,.bt-opp-card,.bt-stance,.bt-dice,.bt-dice-row,.bt-versus,.bt-res-bars,.bt-exp-btn,.bt-intel,.bt-logbox){
+  border-radius:0;border-width:2px;border-color:#17171A;
+}
+[data-skin="poster"] .bt-card,
+[data-skin="poster"] .bt-stance{ background:#FFFEFA;box-shadow:3px 3px 0 #17171A; }
+[data-skin="poster"] .bt-dice{ background:#F5C518;color:#17171A;box-shadow:4px 4px 0 #17171A; }
+[data-skin="poster"] .bt-dice.mine{ background:#1F4FD8;color:#FFFEFA; }
+[data-skin="poster"] .bt-dice.opp{ background:#E23127;color:#FFFEFA; }
+[data-skin="poster"] #evOverlay .sheet{
+  background:#FFFEFA;border:2px solid #17171A;border-radius:0;box-shadow:8px 8px 0 #17171A;backdrop-filter:none;
+}
+[data-skin="poster"] #evOverlay .ev-desc{
+  border-radius:0;background:#F4F1EA;border:2px solid #17171A;border-left:6px solid #E23127;
+}
+[data-skin="poster"] #evOverlay .ev-choice{
+  border-radius:0;border:2px solid #17171A;background:#FFFEFA;box-shadow:3px 3px 0 #17171A;
+}
+[data-skin="poster"] #curtain.show{
+  background:#17171A;color:#F4F1EA;backdrop-filter:none;
+}
+[data-skin="poster"] .curtain-ring{ border-radius:0;border-width:2px;border-color:#F5C518; }
+[data-skin="poster"] .curtain-ring.r2{ border-color:#E23127; }
+[data-skin="poster"] .curtain-ring.r3{ border-color:#1F4FD8; }
+[data-skin="poster"] #settle{
+  background:repeating-linear-gradient(90deg,transparent 0 71px,rgba(23,23,26,.05) 71px 72px),#F4F1EA;
+}
+[data-skin="poster"] #settle .settle-hero{
+  background:#FFFEFA;border:2px solid #17171A;box-shadow:7px 7px 0 #17171A;padding:24px 28px;
+}
+[data-skin="poster"] #settle .settle-score .sm{
+  background:none;-webkit-text-fill-color:#17171A;color:#17171A;filter:none;
+  text-shadow:3px 0 0 #E23127, -3px 0 0 #1F4FD8;
+}
+[data-skin="poster"] #settle .rank-seal{
+  border-radius:0;border:2px solid #17171A;background:#F5C518;color:#17171A;box-shadow:4px 4px 0 #17171A;
+}
+[data-skin="poster"] #settle .panel,
+[data-skin="poster"] #settle .sm-card{
+  border-radius:0;border:2px solid #17171A;background:#FFFEFA;box-shadow:4px 4px 0 #17171A;backdrop-filter:none;
+}
+
+/* ── 3.4 钟鸣秋分（qiufen）：暗珐琅怀表对决 + 秋分对时结算 ── */
+[data-skin="qiufen"] .battle{
+  background:radial-gradient(ellipse at 50% 35%,rgba(40,33,24,.94),rgba(16,13,10,.98));
+}
+[data-skin="qiufen"] .battle-bg{ display:none; }
+[data-skin="qiufen"] .battle-wrap{
+  background:linear-gradient(180deg,#201B15,#15120E);
+  border:1px solid #B08038;border-radius:6px;color:#F5EBD9;
+  box-shadow:inset 0 0 0 3px rgba(176,128,56,.16), 0 30px 80px rgba(0,0,0,.65);
+  backdrop-filter:none;
+  --ink:#F5EBD9;--ink-2:#D6C5A8;--ink-3:#A89476;--surface:rgba(245,235,217,.06);--surface-2:rgba(245,235,217,.10);--line:rgba(176,128,56,.30);
+}
+[data-skin="qiufen"] .battle-wrap::before{
+  content:'EQUINOX CHRONOGRAPH  /  秋分对时对决';display:block;margin-bottom:10px;padding-bottom:7px;
+  border-bottom:1px solid rgba(176,128,56,.40);color:#D9B36C;
+  font:700 11px/1.3 var(--font-num);letter-spacing:.18em;
+}
+[data-skin="qiufen"] .bt-dice{
+  background:#12100D;border-color:#B08038;
+}
+[data-skin="qiufen"] .bt-dice.mine{ color:#9BE870;text-shadow:0 0 16px rgba(155,232,112,.55); }
+[data-skin="qiufen"] #evOverlay .sheet{
+  background:#FAF2E2;border:1px solid #B08038;border-radius:6px;backdrop-filter:none;
+}
+[data-skin="qiufen"] #settle{
+  background:radial-gradient(ellipse 120% 70% at 50% 0%,#FAF3E4,#EBDCC0);
+}
+[data-skin="qiufen"] #settle .settle-hero{
+  background:linear-gradient(180deg,#221D17,#15120E);border:1px solid #B08038;border-radius:6px;
+  padding:26px 28px;color:#F5EBD9;
+}
+[data-skin="qiufen"] #settle .settle-eyebrow{ color:#D2B070; }
+[data-skin="qiufen"] #settle .settle-score .sm{
+  background:none;-webkit-text-fill-color:#9BE870;color:#9BE870;
+  filter:drop-shadow(0 0 22px rgba(155,232,112,.45));
+}
+
+/* ── 3.5 纸上剧场（paperstage）：绛红大幕舞台战 + 谢幕节目单结算 ── */
+[data-skin="paperstage"] .battle{
+  background:radial-gradient(ellipse at 50% 30%,rgba(62,24,27,.94),rgba(24,11,13,.98));
+}
+[data-skin="paperstage"] .battle-bg{ display:none; }
+[data-skin="paperstage"] .battle-wrap{
+  background:#F7EDD7;border:2px solid #9F3A32;border-radius:3px;
+  outline:1px solid rgba(159,58,50,.45);outline-offset:-7px;
+  box-shadow:0 3px 0 #D8C29E, 0 6px 0 #BFA176, 0 32px 76px rgba(0,0,0,.58);
+  backdrop-filter:none;
+}
+[data-skin="paperstage"] .battle-wrap::before{
+  content:'THEATRE PLAYBILL  /  纸上剧场 · 竞演幕';display:block;margin-bottom:10px;padding-bottom:7px;
+  border-bottom:1px dashed rgba(159,58,50,.42);color:#9F3A32;
+  font:800 12px/1.3 var(--font-display);letter-spacing:.16em;
+}
+[data-skin="paperstage"] #evOverlay .sheet{
+  background:#F7EDD7;border:1px solid #9F3A32;border-radius:3px;
+  box-shadow:0 3px 0 #D8C29E, 0 24px 60px rgba(24,11,13,.45);backdrop-filter:none;
+}
+[data-skin="paperstage"] #curtain.show{
+  background:radial-gradient(ellipse at 50% 45%,#3A181B,#1A0C0E);backdrop-filter:none;color:#F7EDD7;
+}
+[data-skin="paperstage"] #settle{
+  background:linear-gradient(160deg,#E2CCA8,#C9AA7E);
+}
+[data-skin="paperstage"] #settle .settle-hero{
+  background:#F7EDD7;border:2px solid #9F3A32;outline:1px solid rgba(159,58,50,.36);outline-offset:-7px;
+  padding:26px 28px;border-radius:3px;
+  box-shadow:0 3px 0 #D8C29E, 0 6px 0 #BFA176;
+}
+[data-skin="paperstage"] #settle .settle-score .sm{
+  background:none;-webkit-text-fill-color:#9F3A32;color:#9F3A32;filter:none;
+}
+
+/* ── 3.6 珐琅万象（enamel）：金丝开光斗艳 + 景泰蓝鎏金结算 ── */
+[data-skin="enamel"] .battle{
+  background:radial-gradient(ellipse at 50% 35%,rgba(21,42,66,.95),rgba(7,16,28,.98));
+}
+[data-skin="enamel"] .battle-bg{ display:none; }
+[data-skin="enamel"] .battle-wrap{
+  background:linear-gradient(180deg,#152A42,#0D1E32);
+  border:1.5px solid #C9A227;border-radius:8px;
+  box-shadow:inset 0 0 0 3px rgba(9,20,34,.85), inset 0 0 0 4px rgba(201,162,39,.34), 0 32px 80px rgba(0,0,0,.68);
+  backdrop-filter:none;
+}
+[data-skin="enamel"] .battle-wrap::before{
+  content:'景泰蓝开光  /  金丝斗艳局';display:block;margin-bottom:10px;padding-bottom:7px;
+  border-bottom:1px solid rgba(201,162,39,.38);color:#E8C45A;
+  font:800 12.5px/1.3 var(--font-display);letter-spacing:.18em;
+}
+[data-skin="enamel"] #evOverlay .sheet{
+  background:#12253B;border:1.5px solid #C9A227;border-radius:8px;backdrop-filter:none;
+}
+[data-skin="enamel"] #settle{
+  background:radial-gradient(ellipse 120% 80% at 50% 0%,#17304B,#091524);
+}
+[data-skin="enamel"] #settle .settle-hero{
+  border:1.5px solid #C9A227;border-radius:8px;padding:24px 28px;
+  background:linear-gradient(180deg,rgba(21,42,66,.9),rgba(11,24,40,.96));
+  box-shadow:inset 0 0 0 3px rgba(9,20,34,.85), inset 0 0 0 4px rgba(201,162,39,.25);
+}
+[data-skin="enamel"] #settle .settle-score .sm{
+  background:linear-gradient(120deg,#F2EDE3,#E8C45A 55%,#C9A227);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 20px rgba(201,162,39,.32));
+}
+
+/* ── 3.7 围炉听雪 / 行于天穹 / 春声先至 / 盛夏环游 / 镜中残局：统一高光闭环 ── */
+[data-skin="weilu"] .battle{
+  background:radial-gradient(ellipse at 50% 35%,rgba(22,38,52,.94),rgba(7,13,20,.98));
+}
+[data-skin="weilu"] .battle-wrap{
+  background:linear-gradient(180deg,#12202D,#0B131B);border:1px solid rgba(217,118,47,.46);
+  box-shadow:inset 0 1px 0 rgba(232,180,120,.24), 0 30px 76px rgba(0,0,0,.68);
+}
+[data-skin="weilu"] #settle{
+  background:radial-gradient(ellipse 120% 70% at 50% 0%,#1A2D3D,#081018);
+}
+[data-skin="weilu"] #settle .settle-score .sm{
+  background:linear-gradient(120deg,#EDF5FB,#E8B478 52%,#D9762F);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+
+[data-skin="skyland"] .battle{
+  background:radial-gradient(ellipse at 50% 35%,rgba(234,244,255,.95),rgba(208,228,248,.98));
+}
+[data-skin="skyland"] .battle-wrap,
+[data-skin="skyland"] #evOverlay .sheet{
+  background:rgba(255,255,255,.95);border:1px solid rgba(232,180,74,.52);
+  box-shadow:0 24px 64px rgba(32,54,79,.16);
+}
+[data-skin="skyland"] #settle{
+  background:radial-gradient(ellipse 120% 80% at 50% 0%,#F5FAFF,#D8E9FA);
+}
+[data-skin="skyland"] #settle .settle-score .sm{
+  background:linear-gradient(120deg,#20364F,#2E7CF6 55%,#E8B44A);
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:none;
+}
+
+[data-skin="chunsheng"] .battle{
+  background:radial-gradient(ellipse at 50% 35%,rgba(221,230,226,.95),rgba(192,208,204,.98));
+}
+[data-skin="chunsheng"] .battle-wrap,
+[data-skin="chunsheng"] #evOverlay .sheet{
+  background:rgba(244,249,247,.96);border:1px solid rgba(54,184,170,.48);
+  box-shadow:0 24px 60px rgba(23,39,40,.16);
+}
+[data-skin="chunsheng"] #settle{
+  background:radial-gradient(ellipse 120% 80% at 50% 0%,#EAF1EE,#C7D6D2);
+}
+[data-skin="chunsheng"] #settle .settle-score .sm{
+  background:linear-gradient(120deg,#172728,#36B8AA 55%,#D2A04A);
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:none;
+}
+
+[data-skin="shengxia"] .battle{
+  background:radial-gradient(ellipse at 50% 35%,rgba(255,244,214,.95),rgba(246,227,184,.98));
+}
+[data-skin="shengxia"] .battle-wrap,
+[data-skin="shengxia"] #evOverlay .sheet{
+  background:#FFFBF0;border:2px solid rgba(255,106,61,.45);
+  box-shadow:0 24px 60px rgba(176,120,56,.20);
+}
+[data-skin="shengxia"] #settle{
+  background:radial-gradient(ellipse 120% 80% at 50% 0%,#FFF8E3,#F4DDB0);
+}
+[data-skin="shengxia"] #settle .settle-score .sm{
+  background:linear-gradient(120deg,#15372F,#FF6A3D 52%,#16B8C4);
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:none;
+}
+
+[data-skin="mirror"] .battle{
+  background:radial-gradient(ellipse at 50% 35%,rgba(21,26,32,.96),rgba(7,9,12,.99));
+}
+[data-skin="mirror"] .battle-bg{ display:none; }
+[data-skin="mirror"] .battle-wrap,
+[data-skin="mirror"] #evOverlay .sheet{
+  background:linear-gradient(165deg,#171D24,#0D1015);border:1px solid rgba(201,164,92,.44);
+  box-shadow:inset 0 1px 0 rgba(232,237,242,.22), 0 30px 80px rgba(0,0,0,.74);
+}
+[data-skin="mirror"] #settle{
+  background:radial-gradient(ellipse 120% 80% at 50% 0%,#1A2028,#080A0D);
+}
+[data-skin="mirror"] #settle .settle-score .sm{
+  background:linear-gradient(120deg,#E8EDF2,#C9A45C 58%,#8FA6BE);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   四、交互触感分化（Tactility by Medium）
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 构成宣言：铅字印刷机械卡位 + CMYK 套色错位 */
+[data-skin="poster"] :is(.btn,.act-card,.slot,.bt-card,.bt-stance,.ev-choice){
+  transition:transform 80ms linear, box-shadow 80ms linear, background-color 80ms linear, border-color 80ms linear;
+}
+[data-skin="poster"] :is(.act-card,.bt-card,.ev-choice):hover{
+  transform:translate(-2px,-2px);
+  box-shadow:6px 6px 0 #17171A;
+  border-color:#17171A;
+}
+[data-skin="poster"] :is(.act-card:hover .act-name,.bt-card:hover .bt-card-name,.btn.primary:hover){
+  text-shadow:1.5px 0 0 rgba(226,49,39,.55), -1.5px 0 0 rgba(31,79,216,.55);
+}
+[data-skin="poster"] .btn:active{
+  transform:translate(2px,2px);
+  box-shadow:1px 1px 0 #17171A;
+}
+
+/* 竹林幽语：墨渗宣纸，零跳动、仅沉墨微暖 */
+[data-skin="zhulin"] :is(.btn,.act-card,.bt-card,.bt-stance,.ev-choice):hover{
+  transform:none;
+  border-color:#426C56;
+}
+[data-skin="zhulin"] .btn:active{ transform:none;filter:brightness(.96); }
+
+/* 开播前七秒：广电推子/按键零弹性直切 */
+[data-skin="onair"] :is(.btn,.act-card,.bt-card,.bt-stance,.ev-choice){
+  transition:border-color 90ms linear, background-color 90ms linear, color 90ms linear;
+}
+[data-skin="onair"] :is(.btn,.act-card,.bt-card,.bt-stance,.ev-choice):hover{
+  transform:none;
+}
+
+/* 纸上剧场：物理卡纸轻抬叠影 */
+[data-skin="paperstage"] :is(.act-card,.bt-card):hover{
+  transform:translateY(-3px) rotate(-.4deg);
+  box-shadow:0 4px 0 #D8C29E, 0 8px 0 #BFA176, 0 14px 26px rgba(32,18,14,.18);
+}
+
+/* 珐琅万象：格内金丝提亮，无模糊光晕外溢 */
+[data-skin="enamel"] :is(.act-card,.bt-card,.slot):hover{
+  transform:translateY(-2px);
+  border-color:#E8C45A;
+  box-shadow:inset 0 1px 0 rgba(232,196,90,.42), 0 10px 22px rgba(4,10,18,.52);
+}
+
+/* 钟鸣秋分：黄铜表冠精密卡点 */
+[data-skin="qiufen"] :is(.act-card,.bt-card):hover{
+  transform:translateY(-2px);
+  border-color:#B08038;
+  box-shadow:inset 0 0 0 1px rgba(176,128,56,.35), 0 8px 20px rgba(42,33,26,.14);
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   五、皮肤画廊：分类策展条 + 全套微缩材质徽记 + 虹膜切肤过场
+   ══════════════════════════════════════════════════════════════════ */
+.sk-filters{
+  display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;
+}
+.sk-fbtn{
+  padding:5px 12px;border-radius:var(--r-sm);font-size:11px;font-weight:800;
+  color:var(--ink-2);background:var(--surface);border:1px solid var(--line);
+  transition:all .2s var(--ease);
+}
+.sk-fbtn:hover{ color:var(--ink);border-color:var(--line-2); }
+.sk-fbtn.on{
+  color:#fff;background:var(--accent);border-color:var(--accent);
+}
+[data-skin="poster"] .sk-fbtn.on{ color:#17171A;background:#F5C518;border-color:#17171A; }
+[data-skin="enamel"] .sk-fbtn.on{ color:#0B1829;background:#E8C45A;border-color:#E8C45A; }
+
+/* 为各套皮肤的画廊缩略图赋予标志性微缩版式印记 */
+.sk-card[data-skin-card="weilu"] .sk-pv::after{
+  content:'雪夜';position:absolute;right:8px;bottom:6px;padding:2px 6px;
+  color:#F7EBDD;background:rgba(217,118,47,.88);border:1px solid rgba(255,224,180,.45);
+  font:700 10px/1.2 "Songti SC","SimSun",serif;letter-spacing:.12em;
+}
+.sk-card[data-skin-card="skyland"] .sk-pv::after{
+  content:'SKY';position:absolute;right:8px;bottom:6px;padding:2px 6px;
+  color:#20364F;background:rgba(255,255,255,.86);border:1px solid #E8B44A;
+  font:800 9px/1.1 var(--mono);letter-spacing:.14em;
+}
+.sk-card[data-skin-card="chunsheng"] .sk-pv::after{
+  content:'DAWN';position:absolute;right:8px;bottom:6px;padding:2px 6px;
+  color:#172728;background:rgba(210,160,74,.86);
+  font:800 9px/1.1 var(--mono);letter-spacing:.12em;
+}
+.sk-card[data-skin-card="paperstage"] .sk-pv::after{
+  content:'剧场';position:absolute;right:8px;bottom:6px;padding:2px 6px;
+  color:#FCF5E7;background:#9F3A32;border:1px dashed rgba(252,245,231,.65);
+  font:700 10px/1.2 "Georgia","Songti SC",serif;letter-spacing:.1em;
+}
+.sk-card[data-skin-card="shengxia"] .sk-pv::after{
+  content:'SOLAR';position:absolute;right:8px;bottom:6px;padding:2px 6px;
+  color:#FFFDF5;background:#FF6A3D;border-radius:999px;
+  font:800 9px/1.1 var(--mono);letter-spacing:.1em;
+}
+.sk-card[data-skin-card="qiufen"] .sk-pv::after{
+  content:'IX·III';position:absolute;right:8px;bottom:6px;padding:2px 6px;
+  color:#9BE870;background:#1A1612;border:1px solid #B08038;
+  font:700 9.5px/1.1 "Georgia",serif;letter-spacing:.1em;
+}
+.sk-card[data-skin-card="poster"] .sk-pv{
+  border-radius:0;
+}
+.sk-card[data-skin-card="poster"] .sk-pv::before{
+  filter:none;opacity:1;inset:0;height:100%;
+  background:linear-gradient(-28deg,#E23127 0 28%,transparent 28% 72%,#1F4FD8 72% 100%);
+}
+.sk-card[data-skin-card="poster"] .sk-pv::after{
+  content:'00°';position:absolute;right:7px;bottom:6px;padding:2px 6px;
+  color:#17171A;background:#F5C518;border:1.5px solid #17171A;
+  font:900 9.5px/1.1 var(--mono);
+}
+.sk-card[data-skin-card="mirror"] .sk-pv::after{
+  content:'CHESS';position:absolute;right:8px;bottom:6px;padding:2px 6px;
+  color:#C9A45C;background:rgba(11,13,16,.88);border:1px solid rgba(201,164,92,.6);
+  font:800 8.5px/1.1 var(--mono);letter-spacing:.14em;
+}
+.sk-card[data-skin-card="enamel"] .sk-pv::after{
+  content:'掐丝';position:absolute;right:8px;bottom:6px;padding:2px 6px;
+  color:#0E1F33;background:linear-gradient(120deg,#E8C45A,#C9A227);
+  font:800 10px/1.2 "Songti SC","SimSun",serif;letter-spacing:.08em;
+}
+.sk-card[data-skin-card="guofeng"] .sk-pv::after{
+  content:'朱金';position:absolute;right:8px;bottom:6px;padding:2px 5px;
+  color:#FBF2E2;background:#D9452F;border:1px solid #E0B44A;
+  font:700 9.5px/1.1 "Songti SC","SimSun",serif;
+}
+
+/* 切肤虹膜过场（同步更新 DOM + GPU 合成无阻塞揭示） */
+.skin-wipe{
+  position:fixed;inset:0;z-index:9990;pointer-events:none;
+  background:radial-gradient(circle at var(--wx,50%) var(--wy,50%),
+    color-mix(in srgb,var(--w-ac,#FF4D9D) 26%, var(--w-bg,#0A0712)),
+    var(--w-bg,#0A0712) 68%);
+  clip-path:circle(150vmax at var(--wx,50%) var(--wy,50%));
+  animation:skinWipeReveal .38s cubic-bezier(.22,.9,.24,1) forwards;
+}
+@keyframes skinWipeReveal{
+  0%{ opacity:.92; clip-path:circle(150vmax at var(--wx,50%) var(--wy,50%)); }
+  100%{ opacity:0; clip-path:circle(0px at var(--wx,50%) var(--wy,50%)); }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .skin-wipe{ display:none !important; animation:none !important; }
+  [data-skin="poster"] :is(.act-card,.bt-card,.ev-choice):hover,
+  [data-skin="paperstage"] :is(.act-card,.bt-card):hover,
+  [data-skin="enamel"] :is(.act-card,.bt-card,.slot):hover,
+  [data-skin="qiufen"] :is(.act-card,.bt-card):hover{
+    transform:none !important;
+  }
+}

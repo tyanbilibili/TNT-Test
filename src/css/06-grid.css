@@ -27,7 +27,7 @@
 @keyframes avatarSheen{0%,100%{opacity:.3;transform:translateX(-16%);}50%{opacity:.85;transform:translateX(16%);}}
 .m-body{flex:1;min-width:0;}
 .m-top{display:flex;align-items:baseline;gap:7px;margin-bottom:3px;}
-.m-name{font-size:13px;font-weight:800;letter-spacing:.02em;}
+.m-name{font-family:var(--font-display);font-size:13px;font-weight:800;letter-spacing:.02em;}
 .m-slot-tag{font-size:9px;font-weight:800;padding:1px 6px;border-radius:5px;
   background:color-mix(in srgb,var(--mc),transparent 78%);color:var(--mc);}
 [data-tone="light"] .m-slot-tag{background:color-mix(in srgb,var(--mc),transparent 86%);}
