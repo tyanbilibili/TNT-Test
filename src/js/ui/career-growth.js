@@ -1,5 +1,5 @@
 /* 公司成长面板：经营许可点、三棵成长树、玩法解锁与下一局挑战变异 */
-import { esc } from '../core/util.js';
+import { esc, restoreHomeDisplay } from '../core/util.js';
 import {
   CAREER_MUTATIONS,
   CAREER_STAFF,
@@ -108,34 +108,11 @@ export function openCareerGrowthPanel(){
   root.querySelectorAll('[data-career-close]').forEach(btn => {
     btn.onclick = () => {
       root.innerHTML = '';
-      const h = document.getElementById('home');
-      if(h){
-        const skin = document.documentElement.getAttribute('data-skin');
-        h.style.display = (skin === 'chunsheng' || skin === 'paperstage' || skin === 'shengxia') ? 'block' : 'flex';
-      }
+      restoreHomeDisplay();
     };
   });
 }
 
-let bridgeInstalled = false;
-
 export function installCareerGrowthBridge(){
-  if(bridgeInstalled || typeof document === 'undefined') return;
-  bridgeInstalled = true;
-  const ensureButton = () => {
-    const box = document.getElementById('dailyChallenge');
-    const inner = box && box.querySelector('.dc-inner');
-    if(!inner || inner.querySelector('#dcCareer')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'dcCareer';
-    btn.className = 'dc-copy';
-    btn.title = '查看公司成长';
-    btn.textContent = '🏢 公司';
-    btn.onclick = openCareerGrowthPanel;
-    inner.appendChild(btn);
-  };
-  const observer = new MutationObserver(ensureButton);
-  observer.observe(document.body, {subtree:true, childList:true});
-  ensureButton();
+  /* 已由 home.js 直接渲染 #dcCareer 按钮，不再使用全局 MutationObserver */
 }

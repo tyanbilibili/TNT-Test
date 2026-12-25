@@ -30,8 +30,9 @@ export const mut = {
   zlPulling:        false,
   zlTimers:         [],
   gachaPool:        'zhulin',   // 当前打开的卡池 id（v1.6.2 四季并列）
-  gameRng:          null,   // 由 main.js 引导（依赖 makeRng）
-  saveData:         null,   // 由 main.js 引导（依赖 loadGame）
+  focusMember:      null,       // 左栏点击聚焦高亮的成员索引（null=不高亮）
+  gameRng:          null,       // 由 main.js 引导（依赖 makeRng）
+  saveData:         null,       // 由 main.js 引导（依赖 loadGame）
 };
 
 /* ══════════ 核心常量与全局对象（原为 const，内容可变） ══════════ */
@@ -75,9 +76,13 @@ export const state = {
   production:{active:null, lastWeek:-1, releases:[]},
   commission:null,
   fixedStart:false,
+  pureRanked:false,     // 纯净排位开关：冻结局外数值优势与传承包，确保对局计入段位
   challenge:null,       // {code, date, seed}
   rankCode:null,        // 单机排位用分享码（每日挑战优先使用 challenge.code）
   /* v1.16.0 生涯续档：跨赛季传承开关由开局选项写入 */
   careerCarry:null,     // {coins, fans, infra, staff, albums} | null
+  prevSlots:null,       // 昨日排班快照（供一键套用昨日排班）
+  priceHistory:{},      // 各投资标的近 10 日价格序列（迷你趋势折线用）
+  rivals:{},            // 本局已交手男团宿敌记忆 { [teamName]: { met, lastWon, margin } }
 };
 

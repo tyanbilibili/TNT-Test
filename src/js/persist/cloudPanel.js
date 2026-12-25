@@ -21,8 +21,10 @@
 */
 import { mut } from '../core/store.js';
 import { $, esc } from '../core/util.js';
+import { careerLevelInfo } from '../data/career-growth.js';
 import { CHOICE_EVENTS } from '../data/events.js';
 import { ACHIEVEMENTS, ENDINGS } from '../data/progress.js';
+import { nextRankLabel } from '../data/rank.js';
 import {
   isLoggedIn, loadCloudSave, login, logout, register, saveCloudSave,
 } from './cloudSave.js';
@@ -90,6 +92,8 @@ function isEmptySave(d) {
   return !d.count
     && !(d.history || []).length
     && !(d.gems > 0)
+    && !(d.rank && d.rank.games > 0)
+    && !(d.careerGrowth && d.careerGrowth.pointsEarned > 0)
     && !Object.keys(d.eventSeen || {}).length
     && !Object.keys(d.achievements || {}).length
     && !Object.keys(d.endings || {}).length
@@ -280,9 +284,15 @@ function recentLabel(d) {
 
 /* 一份存档的关键指标（用于首页状态与冲突对比） */
 function statsRows(d) {
+  const rk = d.rank || {};
+  const rankTxt = rk.games ? `${nextRankLabel(rk.tierIndex || 0, rk.divisionIndex || 0)}（${rk.points ?? 500}分）` : '未定级';
+  const cg = careerLevelInfo(d.careerGrowth?.pointsEarned || 0);
+  const compTxt = `Lv.${cg.level} · ${cg.name}`;
   return [
     ['💎 钻石', String(d.gems || 0)],
     ['🎮 游戏次数', String(d.count || 0)],
+    ['🎖️ 单机段位', rankTxt],
+    ['🏢 公司等级', compTxt],
     ['📊 标准均分', avgOf((d.modeStats || {})['标准'])],
     ['📊 困难均分', avgOf((d.modeStats || {})['困难默认'])],
     ['📖 事件图鉴', `${Object.keys(d.eventSeen || {}).length}/${CHOICE_EVENTS.length}`],

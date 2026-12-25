@@ -1,13 +1,7 @@
 /* data/progress.js
    进度数据：周目标、成就、结局、状态、暴击、难度
-   —— v1.6.1 架构重构从单文件拆出，逻辑与 v1.6.0 一致
+   —— 纯数据定义，不导入 core/game/ui
 */
-import { state } from '../core/store.js';
-import { buffMult } from '../core/util.js';
-import { executeDay, rollStatus } from '../game/play.js';
-import { diffSummary } from '../game/settle.js';
-import { checkAchievements, isDefaultDiff } from '../persist/save.js';
-import { startGame } from '../ui/home.js';
 
 export const ACCIDENTS = [
   {text:'舞台事故！扭伤脚踝，损失不小', effects:{stamina:-25, mood:-15, skill:0, fame:-2, fans:-2000}, moneyLoss:8000},

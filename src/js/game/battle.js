@@ -11,10 +11,11 @@ import {
   EXPOSURE_LIST, STANCE_LIST, STYLE_STANCE_HINT,
 } from '../data/battle.js';
 import { traitHas } from '../data/members.js';
+import { bestStageDuo } from './bonds.js';
 import { addBuff, renderAll, journalPush } from './play.js';
 import { addLog, burstConfetti, toast } from '../ui/fx.js';
 import { battleAudio } from '../ui/audio.js';
-import { saveGame } from '../persist/save.js';
+import { discoverTrait, saveGame } from '../persist/save.js';
 
 /* ══════════════════════════════════════════════════════════════
    ① 手牌点数 / 技能 / 指令可用性
@@ -153,10 +154,37 @@ export function battleInit(){
   const oppCards = battleOppCards(weekIdx, state.difficulty, team);
   const plan = planOppStances(team, oppCards);
 
+  /* 宿敌记忆（跨局 + 本季）：老对手再遇会触发针对性变阵与复仇赏金 */
+  const histRival = (mut.saveData?.rivalries && mut.saveData.rivalries[team.name]) || null;
+  const runRival = (state.rivals && state.rivals[team.name]) || null;
+  const metTotal = (histRival ? (histRival.wins || 0) + (histRival.losses || 0) : 0);
+  let rival = null;
+  if(metTotal > 0){
+    const revenge = histRival.lastWon === false;
+    const adapted = (histRival.wins || 0) > (histRival.losses || 0);
+    if(adapted){
+      /* 上次被我们击败，本场中后局尝试变阵（用镜头/轮换打乱死板脚本） */
+      plan.stances[1] = plan.stances[1] === 'rush' ? 'cam' : 'swap';
+    }
+    rival = {
+      wins: histRival.wins || 0,
+      losses: histRival.losses || 0,
+      revenge,
+      adapted,
+      seasonMet: runRival ? runRival.met : 0,
+    };
+  }
+
+  /* 唱跳燃曲专辑打歌联动：本周发行燃曲专辑，全员手牌 +1 */
+  const albumBoost = state.album?.stageBoostWeek === weekIdx ? 1 : 0;
+  /* 双人舞台小分队连携：手牌存在高羁绊/王牌搭档时开局气势 +1 */
+  const duo = bestStageDuo(hand.map(h => h.mi));
+
   const hasGab = hand.some(h => {
     const sk = battleSkillOf(MEMBERS[h.mi]);
     return sk && sk.id === 'gab';
   });
+  if(hasGab) try{ discoverTrait('eloquent'); }catch(e){}
 
   state.battle = {
     active: true,
@@ -165,9 +193,12 @@ export function battleInit(){
     myWins: 0, oppWins: 0,
     team,
     venue,
+    rival,
+    duo,
+    albumBoost,
     rehearsalProtection: hand.some(card => stage?.practiced.includes(card.mi)),
     hand: hand.map((h, i) => ({
-      ...h, idx: i, used: false,
+      ...h, power: h.power + albumBoost, idx: i, used: false,
       skill: battleSkillOf(MEMBERS[h.mi]),
       powerMod: 0,          /* 全力失败过劳 / 逆袭特技等临时修正 */
     })),
@@ -176,7 +207,7 @@ export function battleInit(){
     oppPlan: plan,
     exposure: 2 + (hasGab ? 1 : 0),
     exposureMax: 2 + (hasGab ? 1 : 0),
-    momentum: 0,
+    momentum: duo ? 1 : 0,
     momentumMax: 3,
     picked: -1,
     pickedStance: null,
@@ -656,12 +687,20 @@ export function renderBattle(){
     const avail = stanceAvailable(bt, st.id);
     const picked = bt.pickedStance === st.id;
     const locked = bt.phase !== 'pick';
+    let descText = st.desc;
+    if(st.id === 'swap'){
+      const other = bt.hand.find((h, i) => i !== bt.picked && !h.used);
+      const otherM = other ? MEMBERS[other.mi] : null;
+      descText = other && other.skill && otherM
+        ? `当前接管：${otherM.name} · ${other.skill.icon}${other.skill.name}（强效 +3，手牌 −1）`
+        : '表现=手牌−1，替补支援 +2（无可用特技）';
+    }
     return `<button class="bt-stance ${picked ? 'picked' : ''} ${!avail ? 'off' : ''}"
       data-stance="${st.id}" ${!avail || locked ? 'disabled' : ''}
-      title="${esc(st.desc)}">
+      title="${esc(descText)}">
       <span class="bt-stance-ico">${st.icon}</span>
       <span class="bt-stance-name">${esc(st.name)}</span>
-      <span class="bt-stance-desc">${esc(st.desc)}</span>
+      <span class="bt-stance-desc">${esc(descText)}</span>
       ${st.costsExposure ? `<span class="bt-stance-cost">曝光 −${st.costsExposure}</span>` : ''}
     </button>`;
   }).join('');
@@ -751,6 +790,15 @@ export function renderBattle(){
         <span class="bt-res-pips">${team.emoji} ${esc(team.name)}</span>
       </div>
     </div>
+
+    ${bt.rival ? `<div class="bt-rival-banner">
+      <span>🔥 <b>宿敌重逢</b> · 历史交手 ${bt.rival.wins} 胜 ${bt.rival.losses} 负</span>
+      <small>${bt.rival.revenge ? '上次惜败！本场复仇夺冠奖金额外 +25%' : (bt.rival.adapted ? '对手已针对我方习惯微调中局战术' : '老对手再度同台')}</small>
+    </div>` : ''}
+    ${bt.duo || bt.albumBoost ? `<div class="bt-duo-banner">
+      ${bt.duo ? `<span>💞 <b>舞台连携</b> · ${esc(bt.duo.label)}（${esc(bt.duo.tag)}）→ 开局气势 +1</span>` : ''}
+      ${bt.albumBoost ? `<span>💿 <b>唱跳燃曲打歌加成</b> → 全员手牌 +1</span>` : ''}
+    </div>` : ''}
 
     ${intelHtml}
 
@@ -1007,8 +1055,22 @@ export function finishBattle(won){
 export function battleApplyReward(won){
   const bt = state.battle;
   const rank = mut.saveData.battleRank || (mut.saveData.battleRank = {wins:0, losses:0, points:0, bestStreak:0, streak:0});
+  /* 写入本季与跨局宿敌记忆 */
+  if(bt && bt.team){
+    const tn = bt.team.name;
+    if(!state.rivals) state.rivals = {};
+    const sr = state.rivals[tn] || { met:0, lastWon:null };
+    sr.met++; sr.lastWon = !!won;
+    state.rivals[tn] = sr;
+    if(!mut.saveData.rivalries || typeof mut.saveData.rivalries !== 'object') mut.saveData.rivalries = {};
+    const gr = mut.saveData.rivalries[tn] || { wins:0, losses:0, lastWon:null };
+    if(won) gr.wins++; else gr.losses++;
+    gr.lastWon = !!won;
+    mut.saveData.rivalries[tn] = gr;
+  }
   if(won){
-    const money = Math.round(15000 * (1 + bt.weekIdx * 0.15));
+    const revengeBonus = bt.rival?.revenge ? 1.25 : 1;
+    const money = Math.round(15000 * (1 + bt.weekIdx * 0.15) * revengeBonus);
     state.coins += money;
     addBuff('fans', 1.3, 3, '涨粉×1.3', '🏆 周榜夺冠', false);
     actives().forEach(m => { m.fame = clamp(m.fame + 2); });
@@ -1018,7 +1080,7 @@ export function battleApplyReward(won){
     rank.points += 3;
     rank.streak = Math.max(0, rank.streak) + 1;
     rank.bestStreak = Math.max(rank.bestStreak || 0, rank.streak);
-    addLog(`🏆 周榜对战胜利！击败「${bt.team.name}」${bt.myWins}:${bt.oppWins} → 资金 +${fmtM(money)}、全员名气 +2、涨粉×1.3（3 天）、经纪人评分 +2 · 赛季积分 +3（当前 ${rank.points}）`, 'good');
+    addLog(`🏆 周榜对战胜利！击败「${bt.team.name}」${bt.myWins}:${bt.oppWins}${bt.rival?.revenge?'（🔥宿敌复仇赏金 +25%）':''} → 资金 +${fmtM(money)}、全员名气 +2、涨粉×1.3（3 天）、经纪人评分 +2 · 赛季积分 +3（当前 ${rank.points}）`, 'good');
     try{ saveGame(); }catch(e){}
     return { won: true, money };
   } else {

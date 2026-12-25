@@ -20,6 +20,8 @@ const audio = {
   bgmVol: 0.7,         // 0..1
   sfxVol: 0.8,
   ducked: false,
+  duckFactor: 0.28,
+  tempo: 1,
   currentSkin: null,   // requested track, also used by the dock label
   activeTrack: null,
   loading: null,
@@ -87,11 +89,17 @@ function makeAudio(srcObj, { loop = false, volume = 1 } = {}){
 
 function effectiveBgmVolume(track = audio.activeTrack || audio.currentSkin){
   const base = audio.bgmVol * (BGM_TRACKS[track]?.vol ?? 0.55);
-  return audio.ducked ? base * 0.28 : base;
+  return audio.ducked ? base * (audio.duckFactor || 0.28) : base;
 }
 
 function applyBgmVolume(){
-  if(audio.bgmA && !audio.fadeTimer) audio.bgmA.volume = Math.min(1, effectiveBgmVolume());
+  if(audio.bgmA && !audio.fadeTimer){
+    audio.bgmA.volume = Math.min(1, effectiveBgmVolume());
+    try{
+      audio.bgmA.preservesPitch = true;
+      audio.bgmA.playbackRate = audio.tempo || 1;
+    }catch(e){}
+  }
 }
 
 /* ── 解锁（自动播放策略） ── */
@@ -266,10 +274,16 @@ export function playStanceSfx(stanceId){
   playSfx(clip);
 }
 
-/* ── 对战闪避 ── */
-export function duckBgm(on){
-  if(audio.ducked === !!on) return;
+/* ── 对战/情境闪避与节奏张力 ── */
+export function duckBgm(on, factor = 0.28){
+  audio.duckFactor = factor;
+  if(audio.ducked === !!on && factor === 0.28) return;
   audio.ducked = !!on;
+  applyBgmVolume();
+}
+
+export function setBgmTempo(rate = 1){
+  audio.tempo = Math.max(0.85, Math.min(1.15, Number(rate) || 1));
   applyBgmVolume();
 }
 
@@ -414,8 +428,8 @@ export function refreshDock(){
 
 /* ── 对战便捷封装 ── */
 export const battleAudio = {
-  open(){ duckBgm(true); playSfx('battle_select'); },
-  close(){ duckBgm(false); },
+  open(){ duckBgm(true, 0.34); setBgmTempo(1.06); playSfx('battle_select'); },
+  close(){ setBgmTempo(1.0); duckBgm(false); },
   pickCard(){ playSfx('battle_select', { volumeScale:0.7 }); },
   pickStance(id){ playStanceSfx(id); },
   scout(){ playSfx('battle_scout'); },
@@ -428,7 +442,24 @@ export const battleAudio = {
     }, 220);
   },
   over(won){
+    setBgmTempo(1.0);
     duckBgm(false);
     playSfx(won ? 'battle_win' : 'battle_lose');
+  },
+};
+
+/* ── 情境音效（突发事件 / 终局结算） ── */
+export const sceneAudio = {
+  eventOpen(){ duckBgm(true, 0.56); playSfx('ui_select', { volumeScale:0.65 }); },
+  eventOutcome(celebrate, shake){
+    if(celebrate) playSfx('battle_momentum', { volumeScale:0.7 });
+    else if(shake) playSfx('ui_error', { volumeScale:0.7 });
+    else playSfx('ui_confirm', { volumeScale:0.6 });
+  },
+  eventClose(){ duckBgm(false); },
+  settle(score){
+    if(score >= 90) playSfx('battle_win', { volumeScale:0.95 });
+    else if(score >= 75) playSfx('battle_momentum', { volumeScale:0.85 });
+    else playSfx('ui_confirm', { volumeScale:0.7 });
   },
 };

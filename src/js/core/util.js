@@ -4,9 +4,28 @@
 */
 import { mut } from './store.js';
 import { MEMBERS, state } from './store.js';
+import { ACTIVITIES } from '../data/activities.js';
 import { INVEST_ASSETS } from '../data/economy.js';
 import { TRAIT_BY_ID, traitHas } from '../data/members.js';
-import { memberDayActs } from '../game/play.js';
+
+/* 当日某成员已排入的所有行动对象（原在 game/play.js，下沉至 core 以切断 core→game 逆向依赖） */
+export function memberDayActs(mi){
+  const out = [];
+  (state.slots || []).forEach(s=>{
+    if(s && Array.isArray(s.members) && s.members.indexOf(mi) >= 0){
+      const a = ACTIVITIES.find(x=>x.id===s.actId);
+      if(a) out.push(a);
+    }
+  });
+  return out;
+}
+
+/* 恢复首页默认显示（清除内联 display:none，交还给各皮肤 CSS 控制 flex/block/grid） */
+export function restoreHomeDisplay(){
+  if(typeof document === 'undefined') return;
+  const h = document.getElementById('home');
+  if(h) h.style.display = '';
+}
 
 /* 汇总某成员某个钩子的效果（多个特性叠加） */
 export function traitOf(m, key){
@@ -42,16 +61,27 @@ export const evKey = i => 'e'+i;
 
 /* ===== v1.2.0 随机种子挑战 =====
    游戏逻辑统一走 gameRng（可播种），视觉特效走 Math.random（避免污染种子序列）。
-   同一 seed + 同一套操作 → 完全相同的结果，便于分享种子比拼分数。 */
-export function makeRng(seed){
-  let s = (seed >>> 0) || 1;
-  return function(){
+   同一 seed + 同一套操作 → 完全相同的结果，便于分享种子比拼分数。
+   支持 getState() / restoreState() 以便局内中途存档在 O(1) 内精确恢复随机序列。 */
+export function makeRng(seed, savedInternal = null, savedCalls = 0){
+  const init = (seed >>> 0) || 1;
+  let s = (savedInternal !== null && savedInternal !== undefined) ? (savedInternal >>> 0) : init;
+  let calls = Math.max(0, Number(savedCalls) || 0);
+  const fn = function(){
+    calls++;
     s = (s + 0x6D2B79F5) >>> 0;                       // mulberry32
     let t = s;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  fn.getState = () => ({ seed: init, internal: s, calls });
+  fn.restoreState = (st) => {
+    if(!st || typeof st !== 'object') return;
+    if(typeof st.internal === 'number') s = st.internal >>> 0;
+    if(typeof st.calls === 'number') calls = Math.max(0, st.calls);
+  };
+  return fn;
 }
 
 export function seedToText(n){ return (n>>>0).toString(36).toUpperCase(); }

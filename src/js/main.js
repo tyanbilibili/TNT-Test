@@ -18,9 +18,10 @@
      改到入口按序赋值，彻底断开。
 */
 
-import { mut } from './core/store.js';
+import { mut, state } from './core/store.js';
 import { makeRng } from './core/util.js';
 import { loadGame, saveGame, claimDailyGems } from './persist/save.js';
+import { saveActiveRun } from './persist/runSave.js';
 import { initCloudSync } from './persist/cloudPanel.js';
 import { initTheme, applySkin, onSkinApplied, openSkinShop } from './ui/skin.js';
 import { initOnAir } from './ui/onair.js';
@@ -62,19 +63,42 @@ Object.assign(window, {
   openZlGacha, openGacha,
 });
 
-/* ══════════ 3. 限定皮肤素材 ══════════
-   v1.6.2：素材按皮肤分包，切到哪套就补画哪套
-   v1.7.0：晴空巡礼同样走 paintSkinAssets（映射表在 data/assets.js） */
-paintSkinAssets('weilu');
-paintSkinAssets('skyland');
-paintSkinAssets('chunsheng');
-paintSkinAssets('paperstage');
-paintSkinAssets('shengxia');
-paintSkinAssets('qiufen');
-paintSkinAssets('poster');
-paintSkinAssets('mirror');
-paintSkinAssets('enamel');
-onSkinApplied((id) => paintSkinAssets(id));
+/* ══════════ 3. 限定皮肤素材（按需懒加载） ══════════
+   首屏只挂载当前装备皮肤的舞台与首页图，切肤/进店时再按需补画，
+   显著减少首屏 WebP 解码与内存占用；已挂载皮肤记入缓存，不重复写入 DOM。 */
+const paintedSkins = new Set();
+const HERO_ASSETS_BY_SKIN = {
+  skyland:   [['shHall', 'bg'], ['shChar', 'img'], ['skHall', 'main']],
+  chunsheng: [['csHall', 'bg'], ['csFigure', 'img']],
+  paperstage:[['psBackdrop', 'bg'], ['psFigure', 'img']],
+  shengxia:  [['sxSky', 'bg'], ['sxFigure', 'img']],
+  qiufen:    [['qfHall', 'bg'], ['qfFigure', 'img']],
+  poster:    [['poSheet', 'bg']],
+  mirror:    [['miHall', 'bg']],
+  enamel:    [['enHall', 'bg']],
+};
+
+function paintHeroScene(skinId){
+  const list = HERO_ASSETS_BY_SKIN[skinId];
+  if(!list) return;
+  for(const [elId, kind] of list){
+    const el = document.getElementById(elId);
+    if(!el) continue;
+    const src = kind === 'bg' ? HERO_BG[skinId]
+      : kind === 'img' ? HERO_IMG[skinId]
+      : (SKIN_IMG[skinId] && SKIN_IMG[skinId].bg_main);
+    if(src) el.style.backgroundImage = `url("${src}")`;
+  }
+}
+
+function ensureSkinVisuals(skinId){
+  if(!skinId || paintedSkins.has(skinId)) return;
+  paintedSkins.add(skinId);
+  paintSkinAssets(skinId);
+  paintHeroScene(skinId);
+}
+
+onSkinApplied((id) => ensureSkinVisuals(id));
 /* v1.10.2：入场遮罩层的生命周期。
    皮肤切换时重新计时，播完即由 CSS 依据 data-intro-done 彻底 display:none。
    不依赖动画终态 —— 春声的电平条曾因 fill-mode:both 停在亮态而残留在首页。 */
@@ -102,56 +126,6 @@ function syncZlinStage(){
     el.classList.toggle(hero.cls, onHome && skin === sid);
   }
 }
-/* 晴空 hero 的两张图不进 KEYS（只有它有），单独挂：
-   一张是整屏的拱廊背景，一张是站进去的人物立绘。 */
-function paintHeroScene(){
-  /* 首页：整屏拱廊 + 人物 */
-  const hall = document.getElementById('shHall');
-  if(hall && HERO_BG.skyland) hall.style.backgroundImage = `url("${HERO_BG.skyland}")`;
-  const ch = document.getElementById('shChar');
-  if(ch && HERO_IMG.skyland) ch.style.backgroundImage = `url("${HERO_IMG.skyland}")`;
-  /* 春季首页：晨光空场、透明人物背影与一小枝早春白花 */
-  const csHall = document.getElementById('csHall');
-  if(csHall && HERO_BG.chunsheng) csHall.style.backgroundImage = `url("${HERO_BG.chunsheng}")`;
-  const csFigure = document.getElementById('csFigure');
-  if(csFigure && HERO_IMG.chunsheng) csFigure.style.backgroundImage = `url("${HERO_IMG.chunsheng}")`;
-  const psBackdrop = document.getElementById('psBackdrop');
-  if(psBackdrop && HERO_BG.paperstage) psBackdrop.style.backgroundImage = `url("${HERO_BG.paperstage}")`;
-  const psFigure = document.getElementById('psFigure');
-  if(psFigure && HERO_IMG.paperstage) psFigure.style.backgroundImage = `url("${HERO_IMG.paperstage}")`;
-  /* 夏季首页：整屏日光游乐园 + 走入园区的人物。
-     摩天轮、彩旗、日光晕走 STAGE_MAP（它们都是通用键），这里只补两张专属图。 */
-  const sxSky = document.getElementById('sxSky');
-  if(sxSky && HERO_BG.shengxia) sxSky.style.backgroundImage = `url("${HERO_BG.shengxia}")`;
-  const sxFigure = document.getElementById('sxFigure');
-  if(sxFigure && HERO_IMG.shengxia) sxFigure.style.backgroundImage = `url("${HERO_IMG.shengxia}")`;
-  /* 秋分首页：整屏斜阳钟表铺 + 工作台前的背影。
-     挂钟墙、齿轮、夜光晕、怀表链走 STAGE_MAP（都是通用键），
-     这里只补两张专属图。 */
-  const qfHall = document.getElementById('qfHall');
-  if(qfHall && HERO_BG.qiufen) qfHall.style.backgroundImage = `url("${HERO_BG.qiufen}")`;
-  const qfFigure = document.getElementById('qfFigure');
-  if(qfFigure && HERO_IMG.qiufen) qfFigure.style.backgroundImage = `url("${HERO_IMG.qiufen}")`;
-  /* 构成宣言首页：整屏招贴底（程序化纸纹）。
-     人物层已按用户决定移除——几何组/色块矩阵/斜线束接管右下主视觉。 */
-  const poSheet = document.getElementById('poSheet');
-  if(poSheet && HERO_BG.poster) poSheet.style.backgroundImage = `url("${HERO_BG.poster}")`;
-  /* 镜中残局首页：整屏玻璃棋厅（HERO_BG 注入 miHall）。
-     远景雾网/倒影/悬浮盘/棋罐走 STAGE_MAP（都是通用键），这里只补整屏一张。 */
-  const miHall = document.getElementById('miHall');
-  if(miHall && HERO_BG.mirror) miHall.style.backgroundImage = `url("${HERO_BG.mirror}")`;
-  /* 珐琅万象首页：整屏景泰蓝釉板（HERO_BG 注入 enHall）。
-     缠枝远景/开光主体/金丝前景走 STAGE_MAP（都是通用键），这里只补整屏一张。 */
-  const enHall = document.getElementById('enHall');
-  if(enHall && HERO_BG.enamel) enHall.style.backgroundImage = `url("${HERO_BG.enamel}")`;
-  /* 游戏内：用抽卡横幅那张全景（bg_main）当整屏背景。
-     首页是拱廊（走进去的空镜），游戏内是全景（退后一步看整个世界），
-     两张图各管一段，语义上正好衔接。 */
-  const ghall = document.getElementById('skHall');
-  const main = SKIN_IMG.skyland && SKIN_IMG.skyland.bg_main;
-  if(ghall && main) ghall.style.backgroundImage = `url("${main}")`;
-}
-paintHeroScene();
 onSkinApplied(syncZlinStage);
 window.addEventListener('load', syncZlinStage);
 const gachaBtn = document.getElementById('btnZlGacha');
@@ -180,6 +154,18 @@ bindShell();
 initAudioDock();
 onSkinForAudio(mut.saveData?.skin || document.documentElement.dataset.skin || 'neon');
 window.addEventListener('pointerdown', () => unlockAudio(), { once:true });
+
+/* 切后台 / 关闭页签前自动保存局内断点（避免手机端杀后台丢失 30 天长局） */
+const autoPersistActiveRun = () => {
+  const gameEl = document.getElementById('game');
+  if(gameEl && gameEl.style.display === 'block' && !state.over && !state.executing && state.day >= 1){
+    saveActiveRun();
+  }
+};
+window.addEventListener('pagehide', autoPersistActiveRun);
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden') autoPersistActiveRun();
+});
 
 /* 存档游戏次数为 0（从未完成过一局）时，自动弹出新手教程 */
 if (mut.saveData.count === 0) showTutorial();

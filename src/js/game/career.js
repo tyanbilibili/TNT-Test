@@ -71,6 +71,11 @@ export function closeSeason(score, opts = {}){
   return c.carry;
 }
 
+export function peekCarry(){
+  const c = ensureCareer();
+  return c.carry || null;
+}
+
 export function takeCarry(){
   const c = ensureCareer();
   if(!c.carry) return null;

@@ -5,6 +5,7 @@
 */
 import { state, MEMBERS } from '../core/store.js';
 import { actives } from '../core/util.js';
+import { duoProfileOf } from '../data/members.js';
 
 const MAX_BOND = 100;
 
@@ -66,12 +67,42 @@ export function dayBondSummary(mi){
   });
   if(bestIdx < 0) return null;
   const t = bondTier(bestV);
+  const profile = duoProfileOf(mi, bestIdx);
   return {
     partner: MEMBERS[bestIdx],
+    partnerIdx: bestIdx,
     value: bestV,
     tier: t,
+    profile,
     count: partners.size,
   };
+}
+
+/* 周榜舞台小分队连携：检查上场手牌中是否存在高羁绊/王牌双人组 */
+export function bestStageDuo(memberIdxs){
+  const uniq = [...new Set((memberIdxs || []).filter(i => Number.isInteger(i) && i >= 0))];
+  let best = null;
+  for(let a = 0; a < uniq.length; a++){
+    for(let b = a + 1; b < uniq.length; b++){
+      const i = uniq[a], j = uniq[b];
+      const v = bondOf(i, j);
+      const profile = duoProfileOf(i, j);
+      const qualified = v >= 30 || (profile && v >= 15);
+      if(!qualified) continue;
+      if(!best || v > best.bond){
+        best = {
+          a: i,
+          b: j,
+          bond: v,
+          profile,
+          label: profile ? profile.name : `${MEMBERS[i]?.name || ''} × ${MEMBERS[j]?.name || ''}`,
+          tag: profile ? profile.tag : bondTier(v).label,
+          momentumBonus: 1,
+        };
+      }
+    }
+  }
+  return best;
 }
 
 export function resetBonds(){
@@ -86,7 +117,9 @@ export function bondListHtml(){
       const v = bondOf(i, j);
       if(v <= 0) continue;
       const t = bondTier(v);
-      rows.push(`<div class="bond-row"><span>${MEMBERS[i].emoji}${MEMBERS[i].name}</span><span>×</span><span>${MEMBERS[j].emoji}${MEMBERS[j].name}</span><b>${t.label} ${v}</b></div>`);
+      const prof = duoProfileOf(i, j);
+      const tagHtml = prof ? `<small style="color:var(--accent);margin-left:4px">「${prof.name}」</small>` : '';
+      rows.push(`<div class="bond-row"><span>${MEMBERS[i].emoji}${MEMBERS[i].name}</span><span>×</span><span>${MEMBERS[j].emoji}${MEMBERS[j].name}${tagHtml}</span><b>${t.label} ${v}</b></div>`);
     }
   }
   if(!rows.length) return `<div class="bond-empty">还没有并肩作战的羁绊——同档安排两人以上会自动升温。</div>`;

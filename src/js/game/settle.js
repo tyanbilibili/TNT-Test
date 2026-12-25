@@ -8,7 +8,7 @@ import { ALBUM_NEED, MEMBERS, state } from '../core/store.js';
 import { $, activeN, actives, buffMult, checkMoodPenalty, clamp, drainMultOf, esc, fanMult, fmtM, hasStaff, isIOSUA, marketValue, perfMult, rnd, seedToText, synergyOf, traitOf } from '../core/util.js';
 import { ACTIVITIES } from '../data/activities.js';
 import { INVEST_ASSETS } from '../data/economy.js';
-import { TRAIT_BY_ID } from '../data/members.js';
+import { MEMBER_DEFS, TRAIT_BY_ID, traitHas } from '../data/members.js';
 import { ACCIDENTS, CRIT_POPUPS, CRIT_TEXTS, DAILY } from '../data/progress.js';
 import { albumTailIncome } from './asset.js';
 import { openChoiceEvent } from './event.js';
@@ -18,8 +18,13 @@ import { bondListHtml, memberBondMult, bumpBonds } from './bonds.js';
 import { journalHtml, adviceList, journalPush } from './journal.js';
 import { closeSeason, careerSummaryHtml, logSeasonClose } from './career.js';
 import { actCostNow, addBuff, applyAction, finalizeDay, grantStatus, refreshStats, renderAll, renderHeader, renderMembers, renderPredict, rollStatus, weekCountSlot, weekProgress } from './play.js';
-import { awardGems, claimChallengeReward, isDefaultDiff, recordSettle, renderSaveBox, saveGame } from '../persist/save.js';
+import { awardGems, claimChallengeReward, discoverTrait, isDefaultDiff, recordSettle, renderSaveBox, saveGame } from '../persist/save.js';
+import { rankResultHtml, settleRankedRun } from '../persist/rank.js';
+import { settleChallengeRun } from '../persist/leaderboard.js';
+import { clearActiveRun } from '../persist/runSave.js';
 import { addLog, animateNum, burstConfetti, curtainProgress, downloadPNG, drawRadar, floatText, hideCurtain, hideExecToast, prepareCapture, renderPanelCanvas, showCritPopup, showRuin, toast } from '../ui/fx.js';
+import { sceneAudio } from '../ui/audio.js';
+import { leaveRunToHome, startGame } from '../ui/home.js';
 import { fmtN } from '../core/util.js';
 
 export function settleWeek(){
@@ -63,10 +68,18 @@ export function settleMemberSlot(m, act, n, opts){
   const mi = (typeof opts.mi === 'number') ? opts.mi : MEMBERS.indexOf(m);
   const coIdxs = opts.coIdxs || (mi >= 0 ? [mi] : []);
   const bondM = coIdxs.length > 1 ? memberBondMult(mi, coIdxs) : 1;
+  const favMatch = mi >= 0 && Array.isArray(MEMBER_DEFS[mi]?.favActs) && MEMBER_DEFS[mi].favActs.includes(act.id);
+  const favGroupM = (act.type === 'group' && !act.production && favMatch) ? 1.06 : 1;
   const careerMult = state.careerEffects?.incomeMult || 1;
-  const incM = (state.difficulty!=='标准' ? state.diff.incomeMult : 1) * bondM * careerMult;
+  const incM = (state.difficulty!=='标准' ? state.diff.incomeMult : 1) * bondM * careerMult * favGroupM;
   const exp = (stable && act.risky) ? 1.075 : 1;        // 预估：巡演按 25%×1.5+25%×0.8+50%×1 的期望
   const exhausted = !isRest && m.stamina<=0;
+  const revealedTraits = [];
+  const markTrait = id => {
+    if(!stable && traitHas(m, id) && discoverTrait(id)) revealedTraits.push(id);
+  };
+  if(m.mood < 30) markTrait('comeback');
+  if(act.type === 'group') markTrait('ironbody');
   let income=0, fansGain=0, msg='', cls='normal', stamRec=0, moodRec=0, skillRec=0;
   let crit=false, critKind=null, statusPair=-1;
 
@@ -97,9 +110,11 @@ export function settleMemberSlot(m, act, n, opts){
     const mult = (crit ? 1.5 : 1) * buffMult('train') * focus * traitOf(m,'train') * (state.careerEffects?.trainingMult || 1);   // v1.2.1：勤学苦练
     const sk0 = m.skill;
     applyAction(m, {...act.effects, skill:0}, 1, drainMult);
-    m.skill = clamp(Math.round(m.skill + act.effects.skill*mult));
-    skillRec = m.skill - sk0;   // 实际实力提升（含暴击/buff，clamp 后取实际差值）
-    msg = isDance ? (crit ? '✨ 舞蹈顿悟！实力暴击提升' : '✔️ 舞蹈训练') : (mult>1 ? '✨ 声乐顿悟！实力提升' : '✔️ 声乐训练');
+    const favBonus = favMatch ? 1 : 0;
+    m.skill = clamp(Math.round(m.skill + act.effects.skill*mult + favBonus));
+    skillRec = m.skill - sk0;   // 实际实力提升（含暴击/buff/擅长契合，clamp 后取实际差值）
+    markTrait('diligent');
+    msg = (isDance ? (crit ? '✨ 舞蹈顿悟！实力暴击提升' : '✔️ 舞蹈训练') : (mult>1 ? '✨ 声乐顿悟！实力提升' : '✔️ 声乐训练')) + (favBonus ? ' · ⭐擅长契合' : '');
     cls = (crit || mult>1) ? 'good' : 'normal';
     if(crit){ critKind='dance'; statusPair=1; }
   } else {
@@ -123,14 +138,18 @@ export function settleMemberSlot(m, act, n, opts){
       applyAction(m, act.effects, 1.7, drainMult);
       income = Math.round(act.money*perfMult(m)*1.7*exp*incM*incT);
       fansGain = Math.round((act.effects.fans||0)*fanMult(m)*exp*incM*fanT) + Math.round(m.fans*0.03);
-      msg = `✨ ${rnd(CRIT_TEXTS)}`;
+      msg = `✨ ${rnd(CRIT_TEXTS)}${favMatch?' · ⭐擅长契合':''}`;
       crit=true; critKind='show'; statusPair=2;
+      markTrait('spotlight');
     } else {
       applyAction(m, act.effects, 1, drainMult);
       income = Math.round(act.money*perfMult(m)*exp*incM*incT);
       fansGain = Math.round((act.effects.fans||0)*fanMult(m)*exp*incM*fanT);
-      msg = '✔️ 表现稳定';
+      msg = favMatch ? '✔️ 表现稳定 · ⭐擅长契合' : '✔️ 表现稳定';
+      if(!stable && roll >= accP && roll < 0.17) markTrait('steady');
     }
+    if(income > 0) markTrait('magnet');
+    if(fansGain > 0) markTrait('favorite');
     /* 国际巡演：25%×1.5 / 25%×0.8 / 50%正常（预估已在上面按期望计入，跳过随机） */
     if(!stable && act.risky && roll >= accP){
       const rr = rng();
@@ -148,7 +167,7 @@ export function settleMemberSlot(m, act, n, opts){
   income = Math.round(income * buffMult('income'));
   fansGain = Math.round(fansGain * buffMult('fans'));
   m.fans = Math.min(9999999, Math.max(0, m.fans + fansGain));
-  return {income, fansGain, stamRec, moodRec, skillRec, msg, cls, crit, critKind, exhausted, drainMult, statusPair};
+  return {income, fansGain, stamRec, moodRec, skillRec, msg, cls, crit, critKind, exhausted, drainMult, statusPair, revealedTraits};
 }
 
 /* 单个档期：资金不足按档位续贷 → 扣成本 → 逐人结算（共用 settleMemberSlot）→ 排队日志与实时刷新 */
@@ -188,6 +207,12 @@ export function settleSlot(slot, si, add, counts){
     const r = settleMemberSlot(m, act, n, {count: counts[mi], synergy: syn, mi, coIdxs: slot.members.slice()});
     state.coins += r.income;
     if(r.statusPair>=0){ const st = rollStatus(r.statusPair); if(st) grantStatus(st); }   // 一体两面状态（原内联于各分支）
+    if(r.revealedTraits && r.revealedTraits.length){
+      r.revealedTraits.forEach(tid => {
+        const t = TRAIT_BY_ID[tid];
+        if(t) add(()=>{ addLog(`🔓 特性揭秘：「${t.icon}${t.name}」—— ${t.desc}`, 'good'); toast(`🔓 解锁特性词条：${t.name}`, 'good'); }, 120);
+      });
+    }
     if(r.critKind){ const p = CRIT_POPUPS[r.critKind]; if(p) add(()=>showCritPopup(p[0],p[1],p[2]),250); }
     const {income, fansGain, msg, cls, stamRec, moodRec, skillRec, crit, exhausted, drainMult} = r;
     const synTxt = syn.tag ? ` <span style="color:var(--accent-2)">[${syn.note}]</span>` : '';
@@ -366,9 +391,8 @@ export function diffSummary(){
 
 
 export function saveRecord(){
-  const el = document.getElementById('settleModal');
+  const el = document.getElementById('settleModal') || document.getElementById('settleInner');
   if(!el){ toast('结算面板未找到','bad'); return; }
-  if(typeof html2canvas === 'undefined'){ toast('截图功能需要联网加载 html2canvas 库，当前网络不可用时无法保存','bad'); return; }
   const isIOS = isIOSUA();
   /* v1.0.9：iOS 在点击时（用户手势内）同步打开新窗口，避免异步后被浏览器拦截；
      截图完成后把图片写入该窗口，长按即可保存到相册 */
@@ -445,10 +469,16 @@ export function computeScore(){
 
 export function showSettle(){
   state.over = true;
+  clearActiveRun();
   const r = computeScore();
   const { rows, total, rank, totalFans, net, avgFame, dur, bonus } = r;
   const dims = {fameS:rows[0][1], skillS:rows[1][1], stateS:rows[2][1], fanS:rows[3][1], wealthS:rows[4][1]};
   const newly = recordSettle(total, dims, dur) || [];
+  /* 精确同步结算段位与每日挑战榜（直接用 computeScore 的 exact total，杜绝 DOM 动画读分竞态） */
+  let rankRes = null;
+  let lbRes = null;
+  try{ rankRes = settleRankedRun(state, total); }catch(e){}
+  try{ lbRes = settleChallengeRun(state, total); }catch(e){}
   /* v1.16.0：生涯收官 + 复盘数据 */
   try{ closeSeason(total); logSeasonClose(total); }catch(e){}
   const hist = (mut.saveData.history || []).filter(h => typeof h.score === 'number');
@@ -464,6 +494,10 @@ export function showSettle(){
     : `<div class="cmp-row"><span>首局完成</span><b>${total.toFixed(1)}</b><i>已写入历史</i></div>`;
   const achLine = newly.length
     ? `<div class="ach-line">🏅 新解锁：${newly.map(a=>`<span class="ach-chip">${a.icon} ${a.name}</span>`).join('')}</div>`
+    : '';
+  const rankBanner = rankResultHtml(rankRes);
+  const lbBanner = lbRes
+    ? `<div class="score-note" style="margin-top:8px"><b>🏆 每日挑战榜</b> · ${lbRes.improved ? `已刷新今日个人成绩（本机第 #${lbRes.rank}）` : `今日已有更高成绩（本机第 #${lbRes.rank}）`}</div>`
     : '';
 
   const inner = $('settleInner');
@@ -491,6 +525,8 @@ export function showSettle(){
         <span class="gr-total">（共 <b id="gemTotal">0</b> 💎）</span>
       </div>
       ${achLine}
+      ${rankBanner}
+      ${lbBanner}
     </div>
 
     <div class="settle-body">
@@ -559,9 +595,26 @@ export function showSettle(){
   $('game').style.display = 'none';
   $('home').style.display = 'none';
   $('settle').classList.add('show');
-  $('stHome').onclick = ()=>{ location.reload(); };
+  const replayCfg = {
+    days: state.totalDays,
+    mode: state.mode,
+    solo: state.solo,
+    commission: state.commission?.id || null,
+    isChallenge: !!state.challenge,
+    coins: state.solo != null ? (state.totalDays === 30 ? 40000 : 30000) : (state.totalDays === 30 ? 80000 : 60000),
+  };
+  $('stHome').onclick = ()=>{ leaveRunToHome({ discard: true }); };
   $('stSave').onclick = ()=>saveRecord();
-  $('stAgain').onclick = ()=>{ location.reload(); };
+  $('stAgain').onclick = ()=>{
+    if(replayCfg.isChallenge){
+      leaveRunToHome({ discard: true });
+      return;
+    }
+    startGame(replayCfg.days, replayCfg.coins, replayCfg.mode, undefined, {
+      solo: replayCfg.solo,
+      commission: replayCfg.commission,
+    });
+  };
 
   animateNum($('scNum'), 0, total, 1500, v=>v.toFixed(1));
   /* v1.4.0：发放本局钻石，并做一段数字滚动 */
@@ -585,5 +638,6 @@ export function showSettle(){
   saveGame();
   renderSaveBox();
   burstConfetti(80);
+  try{ sceneAudio.settle(total); }catch(e){}
 }
 

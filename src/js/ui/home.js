@@ -4,60 +4,100 @@
 */
 import { mut } from '../core/store.js';
 import { MEMBERS, state } from '../core/store.js';
-import { $, clamp, fmtM, gRnd, makeRng, seedToText, textToSeed } from '../core/util.js';
+import { $, clamp, fmtM, gRnd, makeRng, restoreHomeDisplay, seedToText, textToSeed } from '../core/util.js';
 import { MEMBER_DEFS } from '../data/members.js';
 import { DEFAULT_DIFF, DIFF_LABEL, DIFF_RANGES } from '../data/progress.js';
 import { SKINS, SKIN_BY_ID } from '../data/skins.js';
 import { openEncyc } from '../game/event.js';
 import { assignTraits, beginWeek, closeModal, journalReset, renderAll, resetMarket, resetMembers, rollWeather } from '../game/play.js';
 import { seedBondsFlat } from '../game/bonds.js';
-import { openSaveMgr, renderSaveBox } from '../persist/save.js';
+import { openSaveMgr, renderSaveBox, saveGame } from '../persist/save.js';
 import { addLog, toast } from './fx.js';
 import { closeSkinShop, openSkinShop } from './skin.js';
 import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
-import { dailyChallengeOf, decodeChallenge, encodeChallenge } from '../data/challenge.js';
+import { dailyChallengeOf, decodeChallenge, encodeChallenge, mutationOf, todayKey } from '../data/challenge.js';
 import { availableCommissions, commissionOf } from '../data/commissions.js';
+import { rankEligibility, rankParameterBonus } from '../data/rank.js';
 import { resetOperations } from '../game/operations.js';
 import { journalPush } from '../game/journal.js';
-import { applyCarryFans, applyCarryToState, takeCarry } from '../game/career.js';
-import { applyCareerStartState, careerUnlocks, loadCareerGrowth } from '../persist/careerGrowth.js';
+import { applyCarryFans, applyCarryToState, peekCarry, takeCarry } from '../game/career.js';
+import { applyCareerStartState, careerUnlocks, hasActiveCareerBonus, loadCareerGrowth } from '../persist/careerGrowth.js';
+import { openRankPanel } from '../persist/rank.js';
+import { openChallengeLeaderboard } from '../persist/leaderboard.js';
+import { clearActiveRun, loadActiveRun, restoreActiveRun, saveActiveRun } from '../persist/runSave.js';
+import { openCareerGrowthPanel } from './career-growth.js';
 
 /* 超级皮肤首页舞台的开/关。
    它们是 position:fixed 的整屏插画，若游戏内不关掉会穿透面板，
    在数据区留下一片灰色斑块（实拍踩过）。
    v1.9.0：竹林、晴空、春声先至、纸上剧场共用同一套首页舞台开关。 */
 const HERO_STAGES = [
-  ['skyHero', 'hero-on'],
-  ['chunHero', 'chun-on'],
-  ['paperHero', 'paper-on'],
-  ['shengxiaHero', 'sx-on'],
-  ['qiufenHero', 'qf-on'],
-  ['posterHero', 'po-on'],
-  ['mirrorHero', 'mi-on'],
-  ['enamelHero', 'en-on'],
+  ['skyland',   'skyHero',     'hero-on'],
+  ['chunsheng', 'chunHero',    'chun-on'],
+  ['paperstage','paperHero',   'paper-on'],
+  ['shengxia',  'shengxiaHero','sx-on'],
+  ['qiufen',    'qiufenHero',  'qf-on'],
+  ['poster',    'posterHero',  'po-on'],
+  ['mirror',    'mirrorHero',  'mi-on'],
+  ['enamel',    'enamelHero',  'en-on'],
 ];
 function toggleZlinStage(on){
-  for(const [id, cls] of HERO_STAGES){
+  const curSkin = document.documentElement.getAttribute('data-skin');
+  for(const [sid, id, cls] of HERO_STAGES){
     const el = document.getElementById(id);
     if(!el) continue;
-    if(on) el.classList.add(cls);
-    else el.classList.remove(cls);
+    el.classList.toggle(cls, Boolean(on && curSkin === sid));
   }
 }
 
-/* 回到主页：放弃本局并刷新 */
+/* 无刷新返回首页（默认自动保存局内断点，也可传入 discard:true 清理已结束对局） */
+export function leaveRunToHome(opts = {}){
+  if(mut.tlTimer){ clearTimeout(mut.tlTimer); mut.tlTimer = null; }
+  mut.tlSteps = [];
+  if(opts.save && !state.over && state.seed) saveActiveRun();
+  if(opts.discard) clearActiveRun();
+  state.executing = false;
+  state.eventOpen = false;
+  state.battle = null;
+  state.battleDone = null;
+  document.body.classList.remove('executing');
+  closeModal();
+  const gameEl = $('game'); if(gameEl) gameEl.style.display = 'none';
+  const settleEl = $('settle'); if(settleEl) settleEl.classList.remove('show');
+  const battleEl = $('battle'); if(battleEl) battleEl.classList.remove('show');
+  const curtainEl = $('curtain'); if(curtainEl) curtainEl.classList.remove('show');
+  restoreHomeDisplay();
+  toggleZlinStage(true);
+  renderHome();
+}
+
+/* 回到主页：保存当前局内进度并平滑返回首页（不重载全页、不打断 BGM） */
 export function backHome(){
-  if(confirm('确定放弃本局游戏并回到主页吗？本局进度将丢失。')) location.reload();
+  const saved = !state.over && saveActiveRun();
+  leaveRunToHome({ save: false });
+  if(saved) toast('💾 本季进度已自动保存，可随时在首页继续', 'good');
+}
+
+/* 从断点快照恢复未完赛季 */
+export function resumeSavedRun(){
+  const snap = loadActiveRun();
+  if(!snap){ toast('未找到可继续的赛季存档', 'bad'); renderDailyChallengeBar(); return false; }
+  if(!restoreActiveRun(snap)){ toast('存档数据损坏，无法恢复', 'bad'); return false; }
+  const homeEl = $('home'); if(homeEl) homeEl.style.display = 'none';
+  const gameEl = $('game'); if(gameEl) gameEl.style.display = 'block';
+  toggleZlinStage(false);
+  const settleEl = $('settle'); if(settleEl) settleEl.classList.remove('show');
+  const logEl = $('log'); if(logEl) logEl.innerHTML = '';
+  addLog(`📂 已恢复至第 ${state.day} 天进度（${state.mode} · 种子 ${seedToText(state.seed)}，随机序列无缝衔接）`, 'good');
+  renderAll();
+  toast(`▶️ 已恢复第 ${state.day} 天行程`, 'good');
+  return true;
 }
 
 
 export function backToHome(){
   $('modalRoot').innerHTML='';
-  const h = $('home');
-  if(h) {
-    const skin = document.documentElement.getAttribute('data-skin');
-    h.style.display = (skin === 'chunsheng' || skin === 'paperstage' || skin === 'shengxia') ? 'block' : 'flex';
-  }
+  restoreHomeDisplay();
   toggleZlinStage(true);
   renderSaveBox();
 }
@@ -184,7 +224,21 @@ export function renderDailyChallengeBar(){
   try{ ch = dailyChallengeOf(); }catch(e){ return; }
   const commission = commissionOf(ch.commission);
   const done = !!(mut.saveData.challengeDone && mut.saveData.challengeDone[ch.date]);
+  const savedRun = loadActiveRun();
+  const resumeHtml = savedRun ? `
+    <div class="resume-run-bar" id="resumeRunBar">
+      <span class="rr-ico" aria-hidden="true">💾</span>
+      <div class="rr-txt">
+        <b>继续未完赛季 · DAY ${savedRun.state.day}/${savedRun.state.totalDays === 'INF' ? '∞' : savedRun.state.totalDays}</b>
+        <small>${savedRun.state.mode}${savedRun.state.difficulty !== '标准' ? ' · ' + savedRun.state.difficulty : ''} · 💰 ${fmtM(savedRun.state.coins)} · 种子 ${seedToText(savedRun.state.seed)}</small>
+      </div>
+      <div class="rr-actions">
+        <button type="button" class="dc-go" id="btnResumeRun">▶️ 继续本季</button>
+        <button type="button" class="dc-copy" id="btnDiscardRun" title="放弃此局断点">放弃</button>
+      </div>
+    </div>` : '';
   box.innerHTML = `
+    ${resumeHtml}
     <div class="dc-inner">
       <span class="dc-ico" aria-hidden="true">🗓️</span>
       <div class="dc-txt">
@@ -194,6 +248,9 @@ export function renderDailyChallengeBar(){
       </div>
       <button type="button" class="dc-go" id="dcGo">${done ? '再打一局' : '接受挑战 →'}</button>
       <button type="button" class="dc-copy" id="dcCopy" title="复制分享码">复制码</button>
+      <button type="button" class="dc-copy" id="dcLeaderboard" title="查看挑战排行榜">🏆 排行榜</button>
+      <button type="button" class="dc-copy" id="dcRank" title="查看单机段位">🎖️ 段位</button>
+      <button type="button" class="dc-copy" id="dcCareer" title="查看公司成长">🏢 公司</button>
     </div>
     <details class="commission-chooser">
       <summary>经纪人委托与分享码</summary>
@@ -207,7 +264,7 @@ export function renderDailyChallengeBar(){
       </div>`).join('')}
       <form id="commissionCodeForm" class="commission-code">
         <label for="commissionCode">分享码</label>
-        <input id="commissionCode" placeholder="TNT2-…" maxlength="40" required>
+        <input id="commissionCode" placeholder="TNT2/TNT3-…" maxlength="40" required>
         <button type="submit" class="dc-copy">开局</button>
       </form>
     </details>`;
@@ -215,17 +272,31 @@ export function renderDailyChallengeBar(){
   if(go) go.onclick = ()=>{
     const seedInput = $('seedInput');
     if(seedInput) seedInput.value = seedToText(ch.seed);
-    startCommissionRun(ch, {code:ch.code, date:ch.date, seed:ch.seed});
+    startCommissionRun(ch, {code:ch.code, date:ch.date, seed:ch.seed, mutation:ch.mutation});
     journalPush({ kind:'challenge', icon:'🗓️', text:`接受每日挑战 ${ch.code}`, ok:true });
   };
   const cp = $('dcCopy');
   if(cp) cp.onclick = ()=>{
-    const code = encodeChallenge(ch.seed, ch.days, ch.mode, ch.commission);
+    const code = encodeChallenge(ch.seed, ch.days, ch.mode, ch.commission, ch.mutation);
     try{
       if(navigator.clipboard && navigator.clipboard.writeText){
         navigator.clipboard.writeText(code).then(()=>toast('📋 分享码已复制：'+code), ()=>toast('分享码：'+code));
       } else toast('分享码：'+code);
     }catch(e){ toast('分享码：'+code); }
+  };
+  const lb = $('dcLeaderboard');
+  if(lb) lb.onclick = ()=>openChallengeLeaderboard(todayKey(), '每日挑战排行榜');
+  const rk = $('dcRank');
+  if(rk) rk.onclick = ()=>openRankPanel();
+  const cr = $('dcCareer');
+  if(cr) cr.onclick = ()=>openCareerGrowthPanel();
+  const resumeBtn = $('btnResumeRun');
+  if(resumeBtn) resumeBtn.onclick = ()=>resumeSavedRun();
+  const discardBtn = $('btnDiscardRun');
+  if(discardBtn) discardBtn.onclick = ()=>{
+    clearActiveRun();
+    toast('已清除未完赛季断点');
+    renderDailyChallengeBar();
   };
   box.querySelectorAll('[data-commission]').forEach(button => {
     button.onclick = () => startCommissionRun({
@@ -245,8 +316,10 @@ function startCommissionRun(run, challenge = null){
   state.diff = {...DEFAULT_DIFF};
   const def = commissionOf(run.commission);
   const coins = def?.coins ?? (run.mode === '困难' ? 60000 : 80000);
+  const mutId = run.mutation || challenge?.mutation || null;
   startGame(run.days, coins, challenge ? '每日挑战' : def?.name || '种子挑战', run.seed, {
     commission:run.commission, challenge, fixedStart:true,
+    mutation:mutId ? mutationOf(mutId) : null,
     rankCode:challenge?.code || run.code || null,
   });
 }
@@ -296,10 +369,71 @@ export function renderDiffRow(){
   renderDiffPanel();
 }
 
+function runSettings(){
+  if(!mut.saveData.settings) mut.saveData.settings = {energySaver:false, reducedFx:false, autoSyncCloud:true, pureRanked:true, useCarry:false};
+  return mut.saveData.settings;
+}
+
+function updateRankEligBar(panel){
+  const bar = panel && panel.querySelector('#rankEligBar');
+  if(!bar) return;
+  const s = runSettings();
+  const carry = peekCarry();
+  const useCarry = !s.pureRanked && !!s.useCarry && !!carry;
+  const careerActive = !s.pureRanked && hasActiveCareerBonus();
+  const elig = rankEligibility({
+    difficulty: state.difficulty,
+    totalDays: 30,
+    solo: null,
+    diff: state.diff,
+    careerCarry: useCarry,
+    careerGrowthApplied: careerActive,
+  });
+  const bonus = rankParameterBonus(state.diff);
+  if(elig.eligible){
+    bar.className = 'rank-elig-bar ok';
+    bar.innerHTML = `<span>🎖️ <b>30 天团体开局可计排位分</b>${bonus.total ? ` · 当前难度加成 <b>+${bonus.total}%</b>` : ' · 困难基准倍率'}</span>`;
+  } else {
+    bar.className = 'rank-elig-bar warn';
+    bar.innerHTML = `<span>⚠️ <b>当前配置不计段位</b>：${elig.reasons.join('、')}</span>
+      <button type="button" class="dc-copy" id="btnAlignRank">一键对齐排位标准</button>`;
+    const alignBtn = bar.querySelector('#btnAlignRank');
+    if(alignBtn) alignBtn.onclick = () => {
+      state.diff.stamMult = Math.max(state.diff.stamMult, DEFAULT_DIFF.stamMult);
+      state.diff.moodMult = Math.max(state.diff.moodMult, DEFAULT_DIFF.moodMult);
+      state.diff.incomeMult = Math.min(state.diff.incomeMult, DEFAULT_DIFF.incomeMult);
+      state.diff.slots = Math.min(state.diff.slots, DEFAULT_DIFF.slots);
+      state.diff.costGrow = Math.max(state.diff.costGrow, DEFAULT_DIFF.costGrow);
+      state.diff.weatherDays = Math.min(state.diff.weatherDays, DEFAULT_DIFF.weatherDays);
+      s.pureRanked = true;
+      s.useCarry = false;
+      saveGame();
+      renderDiffPanel();
+      toast('✅ 已对齐纯净排位标准，30 天团体局将计入段位分', 'good');
+    };
+  }
+}
+
 export function renderDiffPanel(){
   const panel = $('diffPanel');
   if(!panel) return;
-  if(state.difficulty==='标准'){ panel.style.display='none'; panel.innerHTML=''; return; }
+  const s = runSettings();
+  const carry = peekCarry();
+  if(state.difficulty==='标准'){
+    if(!carry){
+      panel.style.display='none'; panel.innerHTML=''; return;
+    }
+    panel.style.display='block';
+    panel.innerHTML = `
+      <div class="run-policy-row">
+        <label class="rp-check"><input type="checkbox" id="chkUseCarry" ${s.useCarry?'checked':''}>
+          <span>📦 带入上季传承包（💰 +${fmtM(carry.coins)} · 粉丝 +${fmtM(carry.fanBase)} · 保留基建班底）</span>
+        </label>
+      </div>`;
+    const cInp = panel.querySelector('#chkUseCarry');
+    if(cInp) cInp.onchange = () => { s.useCarry = cInp.checked; saveGame(); };
+    return;
+  }
   panel.style.display = 'block';
   const cfg = DIFF_RANGES[state.difficulty] || DIFF_RANGES['困难'];
   const keys = ['stamMult','moodMult','incomeMult','slots','costGrow','weatherDays'];
@@ -317,6 +451,15 @@ export function renderDiffPanel(){
         <input type="range" data-diffkey="${k}" min="${lo}" max="${hi}" step="${step}" value="${state.diff[k]}">
         <span class="dval" data-dval="${k}">${fmtV(k, state.diff[k])}</span></div>`;
     }).join('')}
+    <div class="run-policy-row">
+      <label class="rp-check"><input type="checkbox" id="chkPureRanked" ${s.pureRanked?'checked':''}>
+        <span>🎖️ 纯净排位（暂停公司数值加成与传承包，确保本局计入段位）</span>
+      </label>
+      ${carry ? `<label class="rp-check ${s.pureRanked?'dim':''}"><input type="checkbox" id="chkUseCarry" ${!s.pureRanked && s.useCarry?'checked':''} ${s.pureRanked?'disabled':''}>
+        <span>📦 带入上季传承包（💰 +${fmtM(carry.coins)}，开启后不计段位）</span>
+      </label>` : ''}
+    </div>
+    <div id="rankEligBar" class="rank-elig-bar"></div>
     <div class="diffnote">收益倍率最终乘算，作用于演出收入与涨粉；档期次数仅团体模式生效（单人特训固定 3 档）。成本倍率 p：第 y 天开销 = 基础×(1+p×(y-1))；困难封顶 2 倍，随心所欲无上限。</div>`;
   panel.querySelectorAll('[data-diffkey]').forEach(inp=>{
     inp.oninput = ()=>{
@@ -324,8 +467,23 @@ export function renderDiffPanel(){
       state.diff[k] = (k==='slots'||k==='weatherDays') ? parseInt(inp.value,10) : parseFloat(inp.value);
       const val = panel.querySelector(`[data-dval="${k}"]`);
       if(val) val.textContent = fmtV(k, state.diff[k]);
+      updateRankEligBar(panel);
     };
   });
+  const pInp = panel.querySelector('#chkPureRanked');
+  if(pInp) pInp.onchange = () => {
+    s.pureRanked = pInp.checked;
+    if(s.pureRanked) s.useCarry = false;
+    saveGame();
+    renderDiffPanel();
+  };
+  const cInp = panel.querySelector('#chkUseCarry');
+  if(cInp) cInp.onchange = () => {
+    s.useCarry = cInp.checked;
+    saveGame();
+    updateRankEligBar(panel);
+  };
+  updateRankEligBar(panel);
 }
 
 
@@ -355,11 +513,22 @@ export function startGame(days, coins, mode, seed, options = {}){
   state.bonds = {};
   state.challenge = options.challenge || null;
   state.rankCode = options.rankCode || null;
-  state.mutation = options.mutation || null;
+  state.mutation = options.mutation
+    ? (typeof options.mutation === 'string' ? mutationOf(options.mutation) : options.mutation)
+    : null;
   state.fixedStart = !!options.fixedStart;
+  const s = mut.saveData?.settings || {};
+  const pureRanked = options.pureRanked !== undefined
+    ? !!options.pureRanked
+    : (state.difficulty !== '标准' && !state.fixedStart && s.pureRanked !== false);
+  state.pureRanked = pureRanked;
+  state.prevSlots = null;
+  state.rivals = {};
+  state.priceHistory = {};
+  mut.focusMember = null;
   resetOperations(options.commission);
   state.careerCarry = null;
-  applyCareerStartState(state, {fixedStart:state.fixedStart});
+  applyCareerStartState(state, {fixedStart:state.fixedStart, pureRanked});
   if(['brand','festival','documentary'].includes(state.commission?.id)) state.careerGrowthApplied = true;
   try{ journalReset(); seedBondsFlat(); }catch(e){}
   resetMarket(); resetMembers();   // v1.1.2：运行时状态统一重置（原为两处内联逐字段重置）
@@ -370,8 +539,9 @@ export function startGame(days, coins, mode, seed, options = {}){
     m.fame  = clamp(m.baseFame  + (gRnd(11)-5));            // 名气 -5 ~ +5
     m.fans  = Math.max(1000, Math.round(m.baseFans * (0.85 + mut.gameRng()*0.30))); // 粉丝 85%~115%
   });
-  /* v1.16.0：生涯传承包在属性重置之后注入，避免被覆盖 */
-  if(!state.fixedStart){
+  /* 生涯传承包只在非固定开局、非纯净排位且玩家主动勾选启用时才消耗并注入 */
+  const wantCarry = options.useCarry !== undefined ? !!options.useCarry : !!s.useCarry;
+  if(!state.fixedStart && !pureRanked && wantCarry){
     applyCarryIfAny();
     applyCarryFans();
   }
@@ -400,6 +570,7 @@ export function startGame(days, coins, mode, seed, options = {}){
   rollWeather(false);
   beginWeek();   // v1.2.0：生成第 1 周目标
   renderAll();
+  saveActiveRun();
   tutProbe('startGame');   // v1.0.10：新手教程操作探测（用户点击模式卡片后自动下一步）
 }
 

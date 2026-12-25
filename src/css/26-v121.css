@@ -1,0 +1,164 @@
+/* 26-v121.css
+   v1.21.0 全面深度优化样式：断点续玩、排位资格条、快捷排班、实时红线预警、
+   成员定位聚焦、特性渐进揭秘、股市迷你趋势线、专辑企划与宿敌舞台战
+   —— 全程仅使用新类前缀，零越界、零修改皮肤共享布局契约，兼容 320px 窄屏
+*/
+
+/* ── 首页：断点续玩条（位于 #dailyChallenge 内） ── */
+.resume-run-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  padding:10px 14px;margin-bottom:8px;border-radius:14px;
+  background:color-mix(in srgb,var(--accent) 12%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line));
+  max-width:100%;box-sizing:border-box;
+}
+.resume-run-bar .rr-ico{font-size:18px;flex:none;}
+.resume-run-bar .rr-txt{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;}
+.resume-run-bar .rr-txt b{font-size:12.5px;color:var(--ink);}
+.resume-run-bar .rr-txt small{font-size:11px;color:var(--ink-2);word-break:break-word;}
+.resume-run-bar .rr-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+
+/* ── 首页：排位模式开关与实时资格条（位于 #diffPanel 内） ── */
+.run-policy-row{
+  display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;
+  border-top:1px dashed var(--line);text-align:left;
+}
+.rp-check{
+  display:flex;align-items:flex-start;gap:8px;font-size:11.5px;line-height:1.45;
+  color:var(--ink-2);cursor:pointer;
+}
+.rp-check input{margin-top:2px;accent-color:var(--accent);flex:none;}
+.rp-check.dim{opacity:.5;cursor:not-allowed;}
+.rank-elig-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:8px;padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.45;
+  text-align:left;max-width:100%;box-sizing:border-box;
+}
+.rank-elig-bar.ok{
+  background:color-mix(in srgb,var(--ok) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--ok) 36%,transparent);
+  color:var(--ink);
+}
+.rank-elig-bar.warn{
+  background:color-mix(in srgb,var(--warn) 14%,transparent);
+  border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);
+  color:var(--ink);
+}
+
+/* ── 排班台：快捷工具条 & 拖拽状态（位于 #slotHint 内） ── */
+.slot-tools{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;
+  margin-top:6px;max-width:100%;
+}
+.slot-tool-btn{
+  padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;
+  color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);
+  cursor:pointer;transition:all .2s ease;white-space:nowrap;
+}
+.slot-tool-btn:hover:not(:disabled){
+  color:var(--ink);border-color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 12%,var(--surface-2));
+}
+.slot-tool-btn:disabled{opacity:.42;cursor:not-allowed;}
+.slot.dragging{opacity:.45;transform:scale(.98);}
+.slot.drag-over{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
+.slot.mem-hl{
+  border-color:var(--mc,var(--accent));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--mc,var(--accent)) 70%,transparent) inset;
+}
+.slot-move{
+  display:flex;flex-direction:column;gap:2px;flex:none;
+}
+.slot-mv{
+  width:18px;height:14px;border-radius:4px;font-size:9px;line-height:1;
+  display:grid;place-items:center;color:var(--ink-3);background:var(--surface);
+  border:1px solid var(--line);cursor:pointer;padding:0;
+}
+.slot-mv:hover:not(:disabled){color:var(--ink);border-color:var(--accent);}
+.slot-mv:disabled{opacity:.28;cursor:default;}
+
+/* ── 成员卡：聚焦态、定位徽标、特性揭秘态 ── */
+.member.focused{
+  background:color-mix(in srgb,var(--mc) 14%,var(--surface-2));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--mc) 55%,transparent) inset;
+}
+.m-role-line{
+  font-size:9.5px;color:var(--ink-3);margin-bottom:4px;
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.m-spec-pill{
+  padding:0 5px;border-radius:4px;font-size:9px;font-weight:700;
+  color:var(--mc);background:color-mix(in srgb,var(--mc) 14%,transparent);
+}
+.trait.known{
+  border-color:color-mix(in srgb,var(--ok) 48%,var(--line));
+  color:var(--ink);
+}
+
+/* ── 预估面板：红线预警与实时进度 ── */
+.pred-alerts{
+  display:flex;flex-direction:column;gap:5px;margin-bottom:10px;
+}
+.pred-alert{
+  padding:6px 9px;border-radius:9px;font-size:10.5px;line-height:1.45;font-weight:700;
+}
+.pred-alert.bad{
+  background:color-mix(in srgb,var(--bad) 14%,transparent);
+  border:1px solid color-mix(in srgb,var(--bad) 42%,transparent);
+  color:var(--bad);
+}
+.pred-alert.warn{
+  background:color-mix(in srgb,var(--warn) 14%,transparent);
+  border:1px solid color-mix(in srgb,var(--warn) 42%,transparent);
+  color:var(--gold,var(--warn));
+}
+.pred-partial{
+  font-size:10px;color:var(--ink-3);margin-bottom:8px;
+}
+
+/* ── 股市迷你折线图 ── */
+.inv-spark-wrap{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:6px 0 4px;padding:4px 8px;border-radius:8px;
+  background:color-mix(in srgb,var(--surface-2) 60%,transparent);
+}
+.inv-spark{display:block;width:120px;height:26px;flex:none;}
+.inv-spark-meta{font-size:10px;color:var(--ink-3);min-width:0;text-align:right;}
+
+/* ── 专辑概念企划选择器 & 时代作品库 ── */
+.album-concepts{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;
+}
+@media (max-width:560px){.album-concepts{grid-template-columns:1fr;}}
+.ac-btn{
+  padding:7px 8px;border-radius:10px;text-align:left;cursor:pointer;
+  background:var(--surface-2);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:2px;transition:all .2s;
+}
+.ac-btn.on{
+  border-color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 14%,var(--surface-2));
+}
+.ac-btn b{font-size:11px;color:var(--ink);}
+.ac-btn small{font-size:9.5px;color:var(--ink-3);line-height:1.35;}
+.discog-list{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
+.discog-item{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;
+  padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);
+  font-size:11.5px;
+}
+.discog-item small{color:var(--ink-3);font-size:10px;}
+
+/* ── 周榜宿敌与双人舞台连携 ── */
+.bt-rival-banner{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  padding:7px 11px;border-radius:10px;margin:6px 0 8px;font-size:11px;
+  background:color-mix(in srgb,var(--bad) 12%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--bad) 36%,var(--line));
+}
+.bt-duo-banner{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  padding:7px 11px;border-radius:10px;margin:4px 0 8px;font-size:11px;
+  background:color-mix(in srgb,var(--ok) 12%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--ok) 36%,var(--line));
+}

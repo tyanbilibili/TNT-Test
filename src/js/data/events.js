@@ -1275,6 +1275,54 @@ EVENT_CHAINS.push(
       },
     ],
   },
+  {
+    id:'stageEncore',
+    name:'全开麦安可夜',
+    steps:[
+      {
+        title:'深夜练习室的全开麦提议', emoji:'🎤',
+        desc:'马嘉祺与丁程鑫带头提出：下一场舞台不放垫音、全员全开麦加练一套新走位。团队士气高涨，但排练时间所剩无几。',
+        options:[
+          {label:'全力支持全开麦加练', desc:'投入声乐与灯光彩排成本，磨出硬实力', coins:-10000, stamina:-8, skill:+4, mood:+5, player:+5, chainDelay:2},
+          {label:'保留半开麦稳妥过渡', desc:'控制风险，减少体力消耗', skill:+2, mood:+1, player:+2, chainDelay:1},
+          {label:'否决方案，按原编排演出', desc:'省心省力，但少年们眼神黯了下来', mood:-6, player:-3, chainDelay:1},
+        ],
+      },
+      {
+        title:'安可舞台灯光亮起', emoji:'✨',
+        desc:'现场数万支灯牌连成海洋，七个人站上延伸台前最后一次对视，等待你确认现场收音推流方案。',
+        options:[
+          {label:'全程高清直拍同步推流', desc:'把真唱实力交给全网检验，一战出圈', coins:+15000, fans:+26000, fame:+4, mood:+6, player:+6},
+          {label:'精选高光片段次日宣发', desc:'稳健运营，口碑持续发酵', coins:+10000, fans:+14000, fame:+2, player:+3},
+          {label:'仅保留现场记忆不额外宣传', desc:'给到场粉丝独家体验', mood:+8, fans:+6000, player:+2},
+        ],
+      },
+    ],
+  },
+  {
+    id:'duoChallenge',
+    name:'双人默契企划',
+    steps:[
+      {
+        title:'节目组邀约双人合宿直播', emoji:'💞',
+        desc:'平台临时发起「少年双人默契夜」特别企划，宋亚轩、刘耀文、严浩翔、贺峻霖等人跃跃欲试，希望在轻松氛围里展现真实日常。',
+        options:[
+          {label:'策划双人接歌与厨艺挑战', desc:'投入轻策划费，打造高糖高笑点名场面', coins:-6000, fans:+12000, mood:+6, player:+4, chainDelay:1},
+          {label:'自由发挥不设脚本', desc:'成本为零，全看少年们的临场接梗', fans:+8000, mood:+4, player:+3, chainDelay:1},
+          {label:'把直播改成单人轮流念稿', desc:'绝对安全但少了灵魂', mood:-4, fans:-2000, player:-3, chainDelay:1},
+        ],
+      },
+      {
+        title:'双人名场面冲上热搜', emoji:'🔥',
+        desc:'昨晚直播里的自然互动被剪成无数二创，评论区都在催更后续合作舞台。',
+        options:[
+          {label:'趁热拍一支双人练习室花絮', desc:'低成本收割高黏性粉丝', coins:-4000, fans:+20000, fame:+3, mood:+5, player:+5},
+          {label:'把热度引流到团体主舞台', desc:'稳固团粉大盘，收益均衡', coins:+12000, fans:+12000, fame:+2, player:+4},
+          {label:'冷处理避免过度捆绑', desc:'节奏克制，稳住路人盘', fame:+1, player:+2},
+        ],
+      },
+    ],
+  },
 );
 
 EVENT_CHAINS.forEach(chain => {

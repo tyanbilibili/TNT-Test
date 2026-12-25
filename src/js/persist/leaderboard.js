@@ -1,25 +1,15 @@
-/* 挑战排行榜：本机成绩始终可用，云端集合存在时再异步合并。
-   该模块通过 game/event.js 的引导挂载，不改共享首页 DOM。 */
+/* 挑战排行榜：本机成绩与 saveData 双向同步，云端集合存在时再异步合并。 */
+import { mut } from '../core/store.js';
+import { restoreHomeDisplay } from '../core/util.js';
+import { MUTATION_BY_ID } from '../data/challenge.js';
 import { cloudConfig, getToken, getUserId, isLoggedIn } from './cloudSave.js';
 
-const LOCAL_KEY = 'tst_challenge_leaderboard_v1';
+export const LEADERBOARD_KEY = 'tst_challenge_leaderboard_v1';
+const LOCAL_KEY = LEADERBOARD_KEY;
 const MAX_LOCAL = 50;
 const COLLECTION = (typeof window !== 'undefined' && window.__GAME_LEADERBOARD_COLLECTION__) || 'challenge_scores';
 const API_BASE = (typeof window !== 'undefined' && window.__GAME_LEADERBOARD_API__) || cloudConfig.API_BASE;
 const GAME_ID = cloudConfig.GAME_ID;
-let gameState = null;
-const MUTATION_NAMES = {
-  lean:'精打细算',
-  storm:'舆情风暴',
-  training:'高压训练',
-  restless:'无法安睡',
-};
-const MUTATION_DESCS = {
-  lean:'演出收入与涨粉 ×0.85',
-  storm:'每日事件触发率 +20%',
-  training:'训练收益 ×1.25，演出收入 ×0.9',
-  restless:'休息与心情恢复 ×0.8',
-};
 
 function localDateKey(d = new Date()){
   const y = d.getFullYear();
@@ -31,13 +21,23 @@ function localDateKey(d = new Date()){
 function readLocal(){
   try{
     const raw = localStorage.getItem(LOCAL_KEY);
-    const data = raw ? JSON.parse(raw) : {};
-    return data && typeof data === 'object' ? data : {};
+    if(raw){
+      const data = JSON.parse(raw);
+      if(data && typeof data === 'object') return data;
+    }
+    if(mut.saveData && mut.saveData.leaderboard && typeof mut.saveData.leaderboard === 'object'){
+      return mut.saveData.leaderboard;
+    }
+    return {};
   }catch(e){ return {}; }
 }
 
 function writeLocal(data){
   try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); }catch(e){}
+  if(mut.saveData){
+    mut.saveData.leaderboard = data;
+    try{ if(typeof mut.onAuxSave === 'function') mut.onAuxSave(); }catch(e){}
+  }
 }
 
 function normalizeEntry(entry){
@@ -215,7 +215,7 @@ function formatNumber(value){
 function renderLeaderboardBody(result, date){
   const entries = result.entries || [];
   const rows = entries.map((entry, index) => {
-    const mutationName = MUTATION_NAMES[entry.mutation] || entry.mutation;
+    const mutationName = MUTATION_BY_ID[entry.mutation]?.name || entry.mutation;
     const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
     return `<button class="hist-row" type="button">
       <span class="hr-score">${medal}</span>
@@ -255,11 +255,7 @@ export async function openChallengeLeaderboard(date, title = '每日挑战排行
   root.querySelectorAll('[data-lb-close]').forEach(btn => {
     btn.onclick = () => {
       root.innerHTML = '';
-      const h = document.getElementById('home');
-      if(h){
-        const skin = document.documentElement.getAttribute('data-skin');
-        h.style.display = (skin === 'chunsheng' || skin === 'paperstage' || skin === 'shengxia') ? 'block' : 'flex';
-      }
+      restoreHomeDisplay();
     };
   });
   const refresh = async () => {
@@ -273,41 +269,11 @@ export async function openChallengeLeaderboard(date, title = '每日挑战排行
   await refresh();
 }
 
-let bridgeInstalled = false;
-let settleTimer = null;
-let settleRecordedKey = '';
-let mutationRunKey = null;
-
-function syncMutation(){
-  const game = document.getElementById('game');
-  if(!gameState || !game || game.style.display !== 'block') return;
-  const runKey = `${gameState.seed}|${gameState.mode}|${gameState.challenge?.code || ''}|${gameState.fixedStart ? 1 : 0}`;
-  if(mutationRunKey === runKey) return;
-  mutationRunKey = runKey;
-  const challenge = gameState.challenge;
-  const mutationId = (challenge && challenge.mutation)
-    || globalThis.__TNT_PENDING_MUTATION
-    || null;
-  if(mutationId){
-    gameState.mutation = {
-      id:mutationId,
-      name:MUTATION_NAMES[mutationId] || mutationId,
-      icon:'🧬',
-      desc:MUTATION_DESCS[mutationId] || '每日挑战规则已生效',
-    };
-  }else{
-    gameState.mutation = null;
-  }
-  globalThis.__TNT_PENDING_MUTATION = null;
-}
-
-function recordCurrentSettle(){
-  if(!gameState || !gameState.over || !gameState.challenge || !gameState.commission || gameState.commission.result !== 'success') return;
-  const scoreText = document.getElementById('scNum')?.textContent || '';
-  const score = Number(scoreText);
-  if(!Number.isFinite(score) || score <= 0) return;
-  const key = `${gameState.challenge.date}|${gameState.seed}|${gameState.day}|${score}`;
-  if(settleRecordedKey === key) return;
+/* 终局结算直接写入每日挑战榜单（精确分数，零 DOM 轮询） */
+export function settleChallengeRun(gameState, exactScore){
+  if(!gameState || !gameState.challenge || !gameState.commission || gameState.commission.result !== 'success') return null;
+  const score = Number(exactScore);
+  if(!Number.isFinite(score) || score <= 0) return null;
   const result = recordChallengeLeaderboard({
     date:gameState.challenge.date,
     code:gameState.challenge.code || `DAILY-${gameState.challenge.date}`,
@@ -319,78 +285,10 @@ function recordCurrentSettle(){
     mutation:gameState.mutation?.id || gameState.challenge.mutation || '',
     objectiveMet:true,
   });
-  settleRecordedKey = key;
-  if(result) submitChallengeLeaderboard(result.entry).catch(()=>{});
-}
-
-function scheduleSettleRecord(){
-  if(settleTimer) clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => {
-    settleTimer = null;
-    recordCurrentSettle();
-  }, 1800);
+  if(result && result.entry) submitChallengeLeaderboard(result.entry).catch(()=>{});
+  return result;
 }
 
 export function installLeaderboardBridge(){
-  if(bridgeInstalled || typeof document === 'undefined') return;
-  bridgeInstalled = true;
-  import('../core/store.js').then(mod => {
-    gameState = mod.state;
-    syncMutation();
-  }).catch(()=>{});
-
-  const ensureButton = () => {
-    const box = document.getElementById('dailyChallenge');
-    const inner = box && box.querySelector('.dc-inner');
-    if(!inner || inner.querySelector('#dcLeaderboard')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'dcLeaderboard';
-    btn.className = 'dc-copy';
-    btn.title = '查看挑战排行榜';
-    btn.textContent = '🏆 排行榜';
-    btn.onclick = () => {
-      const date = localDateKey();
-      openChallengeLeaderboard(date, '每日挑战排行榜');
-    };
-    inner.appendChild(btn);
-    const copy = box.querySelector('#dcCopy');
-    if(copy && !copy.dataset.lbCopyHook){
-      copy.dataset.lbCopyHook = '1';
-      copy.onclick = () => {
-        const ch = globalThis.__TNT_DAILY_CHALLENGE;
-        if(!ch) return;
-        const code = `TNT3-${ch.mode === '困难' ? 'H' : ch.mode === '随心所欲' ? 'F' : 'S'}${ch.days}-${String(ch.commission).toUpperCase()}-${String(ch.mutation).toUpperCase()}-${String(ch.seed >>> 0).toString(36).toUpperCase()}`;
-        try{
-          if(navigator.clipboard && navigator.clipboard.writeText){
-            navigator.clipboard.writeText(code).then(
-              ()=>{},
-              ()=>{},
-            );
-          }
-        }catch(e){}
-      };
-    }
-    const codeInput = box.querySelector('#commissionCode');
-    if(codeInput) codeInput.placeholder = 'TNT2/TNT3-…';
-    const go = box.querySelector('#dcGo');
-    if(go && !go.dataset.lbMutationHook){
-      go.dataset.lbMutationHook = '1';
-      go.addEventListener('click', () => {
-        globalThis.__TNT_PENDING_MUTATION = globalThis.__TNT_DAILY_MUTATION || null;
-      }, true);
-    }
-  };
-
-  const observer = new MutationObserver(() => {
-    ensureButton();
-    syncMutation();
-    const settle = document.getElementById('settle');
-    if(settle && settle.classList.contains('show')) scheduleSettleRecord();
-  });
-  observer.observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:['style','class'] });
-  ensureButton();
-  syncMutation();
+  /* 已由 home.js 与 settle.js 直接集成，不再挂载全局 MutationObserver */
 }
-
-installLeaderboardBridge();

@@ -1,9 +1,7 @@
 /* data/economy.js
    经济数据：投资、天气、基建、宣发、专辑、员工
-   —— v1.6.1 架构重构从单文件拆出，逻辑与 v1.6.0 一致
+   —— 纯数据定义，不导入 core/game/ui
 */
-import { buffMult } from '../core/util.js';
-import { eventMarketImpact } from '../game/event.js';
 
 /* 投资市场：4 支股票，价格 ×10，波动加大
    v1.2.0 再平衡：safe 日收益 1%→0.4%（30 天复利 +34.8%→+12.7%，不再是零风险最优解）；
@@ -58,4 +56,26 @@ export const PROMO_TIERS = [
   {id:'s', name:'小投', emoji:'📣', cost:15000, mult:1.4, days:3},
   {id:'m', name:'中投', emoji:'📢', cost:40000, mult:1.9, days:3},
   {id:'l', name:'大投', emoji:'🔥', cost:80000, mult:2.6, days:3}
+];
+
+/* 专辑概念企划方向：让发片从纯点按钮升级为结合当周局势的主动企划 */
+export const ALBUM_CONCEPTS = [
+  {
+    id:'guofeng', name:'国风叙事企划', emoji:'🏮',
+    titles:['《少年游·新卷》','《山海有回音》','《竹影听风录》','《长安少年行》'],
+    tailCoinsMult:1.18, tailFansMult:1.05, fameBonus:2,
+    desc:'重口碑沉淀：发行即全员名气 +2，长尾营收 +18%',
+  },
+  {
+    id:'youth', name:'青春合唱企划', emoji:'🌅',
+    titles:['《十八岁的夏夜》','《我们在发光》','《追风练习曲》','《楼顶的晚风》'],
+    tailCoinsMult:1.0, tailFansMult:1.25, moodBonus:6,
+    desc:'重粉丝共鸣：发行即全员心情 +6，长尾涨粉 +25%',
+  },
+  {
+    id:'stage', name:'唱跳燃曲企划', emoji:'⚡',
+    titles:['《破界宣言》','《全开麦时刻》','《聚光灯风暴》','《零秒引爆》'],
+    tailCoinsMult:1.10, tailFansMult:1.10, stageBoost:1,
+    desc:'重打歌舞台：长尾营收与涨粉 +10%，本周周榜全员手牌 +1',
+  },
 ];

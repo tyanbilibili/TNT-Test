@@ -4,14 +4,16 @@
 */
 import { mut } from '../core/store.js';
 import { ALBUM_NEED, state } from '../core/store.js';
-import { $, activeN, actives, effTxt, esc, fmtM, hasStaff, marketValue } from '../core/util.js';
-import { INFRA, INFRA_COST, INVEST_ASSETS, PROMO_TIERS, STAFF, investFeeOf } from '../data/economy.js';
+import { $, activeN, actives, clamp, effTxt, esc, fmtM, hasStaff, marketValue } from '../core/util.js';
+import { ALBUM_CONCEPTS, INFRA, INFRA_COST, INVEST_ASSETS, PROMO_TIERS, STAFF, investFeeOf } from '../data/economy.js';
 import { WEEK_GOALS } from '../data/progress.js';
 import { addBuff, finalizeDay, renderAll, weekProgress } from './play.js';
 import { addLog, burstConfetti } from '../ui/fx.js';
 import { ALBUM_COST, ALBUM_TAIL_DAYS } from '../core/store.js';
 import { fmtN } from '../core/util.js';
 import { journalPush } from './journal.js';
+import { recordDiscographyWork } from '../persist/save.js';
+import { saveActiveRun } from '../persist/runSave.js';
 
 export function infraCost(id){ return INFRA_COST[state.infra[id]||0]; }
 
@@ -28,6 +30,7 @@ export function upgradeInfra(id){
   addLog(`🏗️ ${it.emoji}${it.name} 升至 ${state.infra[id]} 级！`,'good');
   try{ journalPush({ kind:'infra', icon:'🏗️', text:`${it.name} 升至 Lv.${state.infra[id]}`, delta:-cost }); }catch(e){}
   renderAll();
+  saveActiveRun();
 }
 
 export function buyPromo(id){
@@ -39,24 +42,39 @@ export function buyPromo(id){
   addLog(`📣 宣发投放「${t.name}」：花费 ${fmtM(t.cost)}，${t.days} 天内涨粉×${t.mult}`,'good');
   try{ journalPush({ kind:'promo', icon:'📣', text:`宣发「${t.name}」`, delta:-t.cost }); }catch(e){}
   renderAll();
+  saveActiveRun();
 }
 
-export function releaseAlbum(){
+export function releaseAlbum(conceptId){
   if(state.over || state.executing) return;
   if(state.album.releasedDay != null){ addLog('🎵 本季专辑已发行，等待长尾收益','warn'); return; }
   if(state.album.progress < ALBUM_NEED){ addLog(`🎵 专辑进度不足（${state.album.progress}/${ALBUM_NEED}，需累积训练档期）`,'bad'); return; }
   if(state.coins < ALBUM_COST){ addLog(`💰 制作费不足（需 ${fmtM(ALBUM_COST)}）`,'bad'); return; }
+  const concept = ALBUM_CONCEPTS.find(c => c.id === (conceptId || mut.albumConcept)) || ALBUM_CONCEPTS[0];
   const list = actives();
   const avgSkill = Math.round(list.reduce((s,m)=>s+m.skill,0)/list.length);
+  const titleIdx = Math.abs(((state.seed || 1) + state.day * 7)) % concept.titles.length;
+  const title = concept.titles[titleIdx];
   state.coins -= ALBUM_COST;
   state.album.releasedDay = state.day;
   state.album.quality = avgSkill;
+  state.album.concept = concept.id;
+  state.album.title = title;
+  if(concept.stageBoost) state.album.stageBoostWeek = Math.floor((state.day - 1) / 7);
   state.track.albums++;
-  list.forEach(m=>{ m.fans = Math.min(9999999, m.fans + Math.round(avgSkill*40)); });
-  addLog(`🎵 专辑发行！质量 ${avgSkill}（按当前平均实力）· 制作费 ${fmtM(ALBUM_COST)} · 立即涨粉 ${fmtN(Math.round(avgSkill*40*list.length))}，${ALBUM_TAIL_DAYS} 天内持续产出长尾收益`,'good');
-  try{ journalPush({ kind:'album', icon:'🎵', text:`发行专辑（质量 ${avgSkill}）`, delta:-ALBUM_COST, ok:true }); }catch(e){}
+  list.forEach(m=>{
+    m.fans = Math.min(9999999, m.fans + Math.round(avgSkill*40));
+    if(concept.fameBonus) m.fame = clamp(m.fame + concept.fameBonus);
+    if(concept.moodBonus) m.mood = clamp(m.mood + concept.moodBonus);
+  });
+  addLog(`🎵 专辑${title}（${concept.emoji}${concept.name}）正式发行！质量 ${avgSkill} · 制作费 ${fmtM(ALBUM_COST)} · 立即涨粉 ${fmtN(Math.round(avgSkill*40*list.length))}，${ALBUM_TAIL_DAYS} 天内持续产出长尾收益`,'good');
+  try{
+    journalPush({ kind:'album', icon:'🎵', text:`发行专辑${title}（${concept.name} · 质量 ${avgSkill}）`, delta:-ALBUM_COST, ok:true });
+    recordDiscographyWork({ kind:'album', title, concept:concept.name, quality:avgSkill, day:state.day });
+  }catch(e){}
   burstConfetti(30);
   renderAll();
+  saveActiveRun();
 }
 
 /* 每日专辑长尾收益（在日末结算时调用） */
@@ -65,10 +83,12 @@ export function albumTailIncome(add){
   const since = state.day - state.album.releasedDay;
   if(since >= ALBUM_TAIL_DAYS) return;
   const q = state.album.quality;
-  const coins = Math.round(q*180), fans = Math.round(q*260);
+  const concept = ALBUM_CONCEPTS.find(c => c.id === state.album.concept);
+  const coins = Math.round(q * 180 * (concept?.tailCoinsMult || 1));
+  const fans = Math.round(q * 260 * (concept?.tailFansMult || 1));
   state.coins += coins;
   actives().forEach(m=>{ m.fans = Math.min(9999999, m.fans + Math.round(fans/activeN())); });
-  add(()=>addLog(`🎵 专辑长尾热度（${since+1}/${ALBUM_TAIL_DAYS} 天）：+${fmtM(coins)} · 涨粉 +${fmtN(fans)}`,'good'), 300);
+  add(()=>addLog(`🎵 专辑${state.album.title||''}长尾热度（${since+1}/${ALBUM_TAIL_DAYS} 天）：+${fmtM(coins)} · 涨粉 +${fmtN(fans)}`,'good'), 300);
 }
 
 
@@ -88,6 +108,7 @@ export function hireStaff(id){
     addLog(`🧑‍💼 专职助理到岗：每日档期增至 ${state.slotCount} 个`,'good');
   }
   renderAll();
+  saveActiveRun();
 }
 
 export function openAssets(tab){
@@ -130,11 +151,29 @@ export function renderAssets(){
 }
 
 
+function sparkSvg(series, up){
+  const pts = Array.isArray(series) && series.length >= 2 ? series : [1, 1];
+  const min = Math.min(...pts), max = Math.max(...pts);
+  const span = Math.max(1, max - min);
+  const coords = pts.map((v, idx) => {
+    const x = Math.round((idx / Math.max(1, pts.length - 1)) * 116) + 2;
+    const y = Math.round(22 - ((v - min) / span) * 18) + 2;
+    return `${x},${y}`;
+  }).join(' ');
+  const stroke = up ? 'var(--ok)' : 'var(--bad)';
+  return `<svg class="inv-spark" viewBox="0 0 120 26" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords}"/></svg>`;
+}
+
 export function investHtml(){
+  const avgFame = Math.round(actives().reduce((s,m)=>s+m.fame,0)/activeN());
+  const fameUpChance = Math.round((0.25 + Math.max(0, Math.min(1, (avgFame - 25) / 60)) * 0.65) * 100);
   const cards = INVEST_ASSETS.map(a=>{
     const have = state.holdings[a.id]||0;
     const ch = a.changePct||0;
     const chCls = ch>0?'up':(ch<0?'down':'');
+    const hist = (state.priceHistory && state.priceHistory[a.id]) || [a.initPrice, a.price];
+    const up = hist[hist.length - 1] >= hist[0];
+    const hi = Math.max(...hist), lo = Math.min(...hist);
     return `<div class="inv-card">
       <div class="inv-top">
         <span class="inv-emoji">${a.emoji}</span>
@@ -143,6 +182,10 @@ export function investHtml(){
           <b>${fmtM(a.price)}</b>
           <em class="${chCls}">${ch>=0?'+':''}${ch}%</em>
         </div>
+      </div>
+      <div class="inv-spark-wrap">
+        ${sparkSvg(hist, up)}
+        <span class="inv-spark-meta">近 ${hist.length} 日 · 低 ${fmtM(lo)} / 高 ${fmtM(hi)}</span>
       </div>
       <div class="inv-op">
         <span class="inv-hold">持有 ${have} 股 · 市值 ${fmtM(have*a.price)}</span>
@@ -156,7 +199,7 @@ export function investHtml(){
     </div>`;
   }).join('');
   return `
-    ${state.movieHeat ? `<div class="inv-heat ${state.movieHeat>0?'up':'down'}">🎬 影视股舆情：${state.movieHeat>0?'利好':'利空'} ${Math.abs(state.movieHeat).toFixed(2)}（每日衰减）</div>` : ''}
+    <div class="inv-heat ${(state.movieHeat||0)>=0?'up':'down'}">🎬 圈内风向：当前团体均名气 ${avgFame}（影视股看涨倾向 ${fameUpChance}%）${state.movieHeat ? ` · 舆情${state.movieHeat>0?'利好':'利空'} ${Math.abs(state.movieHeat).toFixed(2)}` : ' · 舆情平稳'}</div>
     <div class="inv-grid">${cards}</div>
     <div class="loan-area">
       <div class="loan-head">
@@ -212,12 +255,19 @@ export function bizHtml(){
   const released = a.releasedDay != null;
   const pct = Math.round(a.progress / ALBUM_NEED * 100);
   const tailLeft = released ? Math.max(0, ALBUM_TAIL_DAYS - (state.day - a.releasedDay)) : 0;
+  const curConcept = mut.albumConcept || ALBUM_CONCEPTS[0].id;
+  const conceptPick = `<div class="album-concepts">${ALBUM_CONCEPTS.map(c => `
+    <button type="button" class="ac-btn ${curConcept===c.id?'on':''}" data-concept="${c.id}">
+      <b>${c.emoji} ${esc(c.name)}</b>
+      <small>${esc(c.desc)}</small>
+    </button>`).join('')}</div>`;
   const albumBox = released
-    ? `<div class="album-card done">🎵 专辑已发行（质量 ${a.quality}）· 长尾剩 ${tailLeft} 天</div>`
+    ? `<div class="album-card done">🎵 专辑${esc(a.title||'')}已发行（质量 ${a.quality}）· 长尾剩 ${tailLeft} 天</div>`
     : `<div class="album-card">
-        <div class="album-top"><b>🎵 专辑进度</b><span>${a.progress}/${ALBUM_NEED}（训练档期累计）</span></div>
+        <div class="album-top"><b>🎵 专辑企划进度</b><span>${a.progress}/${ALBUM_NEED}（训练档期累计）</span></div>
         <div class="wbar"><i style="width:${pct}%"></i></div>
-        <button class="btn tiny ${a.progress<ALBUM_NEED||state.coins<ALBUM_COST?'off':''}" data-album="1">发行专辑 ${fmtM(ALBUM_COST)}</button>
+        ${conceptPick}
+        <button class="btn tiny ${a.progress<ALBUM_NEED||state.coins<ALBUM_COST?'off':''}" data-album="1">按所选企划发行专辑 ${fmtM(ALBUM_COST)}</button>
       </div>`;
   const staff = STAFF.map(s=>{
     const owned = hasStaff(s.id);
@@ -288,8 +338,11 @@ export function bindAssets(){
   body.querySelectorAll('[data-promo]').forEach(b=>{
     b.onclick = ()=>buyPromo(b.dataset.promo);
   });
+  body.querySelectorAll('[data-concept]').forEach(b=>{
+    b.onclick = ()=>{ mut.albumConcept = b.dataset.concept; renderAssets(); };
+  });
   const albumBtn = body.querySelector('[data-album]');
-  if(albumBtn) albumBtn.onclick = ()=>releaseAlbum();
+  if(albumBtn) albumBtn.onclick = ()=>releaseAlbum(mut.albumConcept);
   body.querySelectorAll('[data-staff]').forEach(b=>{
     b.onclick = ()=>{ if(!b.disabled) hireStaff(b.dataset.staff); };
   });
@@ -305,6 +358,7 @@ export function borrow(amt){
   addLog(`🏦 借款 ${fmtM(amt)}，日息 5% · 必须还清后才能再借，第 ${state.loanDue} 天结算前未还清直接破产！`,'warn');
   try{ journalPush({ kind:'loan', icon:'🏦', text:`借款 ${fmtM(amt)}（D${state.loanDue} 到期）`, delta:amt, day:state.day }); }catch(e){}
   renderAll();
+  saveActiveRun();
 }
 
 export function repay(amt){
@@ -316,13 +370,14 @@ export function repay(amt){
   if(state.debt<=0){ state.loanDue=null; addLog(`💳 已还清全部贷款！剩余资金 ${fmtM(state.coins)}`,'good'); }
   else { addLog(`💳 还款 ${fmtM(amt)}，剩余欠款 ${fmtM(state.debt)}（到期 D${state.loanDue}）`,'good'); }
   renderAll();
+  saveActiveRun();
 }
 
 export function investTrade(assetId, delta){
   if(state.over || state.executing) return;
   const a = INVEST_ASSETS.find(x=>x.id===assetId);
   const qty = Math.abs(delta);
-  const feeRate = investFeeOf(a);        // v1.2.0：买卖双向手续费，抑制无脑高频套利
+  const feeRate = investFeeOf(a) * (state.careerEffects?.investmentFeeMult || 1);        // v1.2.0 + 公司投资风控减免
   if(delta>0){
     const gross = a.price*qty;
     const fee = Math.max(1, Math.round(gross*feeRate));
@@ -342,6 +397,7 @@ export function investTrade(assetId, delta){
     addLog(`📉 卖出 ${a.emoji}${a.name} ${sell} 股（+${fmtM(gross)} - 手续费 ${fmtM(fee)}）`,'warn');
   }
   renderAll();
+  saveActiveRun();
 }
 
 /* 每日股价波动（在 finalizeDay 结算后更新）v1.0.2-fix1：稳健稳赚1%/黄金看涨中波动/影视随热度/科技±10~20% */
@@ -374,6 +430,10 @@ export function updatePrices(){
     a.prevPrice = a.price;
     a.price = np;
     a.changePct = Math.round((np/a.prevPrice-1)*100);
+    if(!state.priceHistory || typeof state.priceHistory !== 'object') state.priceHistory = {};
+    const h = state.priceHistory[a.id] || [a.prevPrice];
+    h.push(np);
+    state.priceHistory[a.id] = h.slice(-10);
     report.push(`${a.emoji}${a.name} ${a.changePct>=0?'+':''}${a.changePct}%`);
   });
   if(stockUp) state.stockUp--;      // v1.1.2：整轮波动结束后才消耗「明天股市必涨」

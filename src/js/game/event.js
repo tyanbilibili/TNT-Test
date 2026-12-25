@@ -6,16 +6,14 @@ import { mut } from '../core/store.js';
 import { state } from '../core/store.js';
 import { $, activeN, actives, checkMoodPenalty, clamp, esc, evKey, fmtM, hasStaff, rnd, specialTxt } from '../core/util.js';
 import { CHOICE_EVENTS } from '../data/events.js';
-import { TRAIT_BY_ID, traitHas } from '../data/members.js';
+import { TRAITS, TRAIT_BY_ID, traitHas } from '../data/members.js';
 import { ACHIEVEMENTS, ENDINGS } from '../data/progress.js';
 import { addBuff, applySpecial, finalizeDay } from './play.js';
-import { achWallHtml, endingWallHtml, saveGame } from '../persist/save.js';
-import { addLog, burstConfetti, shatterFX } from '../ui/fx.js';
+import { achWallHtml, discoverTrait, endingWallHtml, saveGame } from '../persist/save.js';
+import { addLog, burstConfetti, shatterFX, toast } from '../ui/fx.js';
+import { sceneAudio } from '../ui/audio.js';
 import { backToHome } from '../ui/home.js';
 import { fmtN } from '../core/util.js';
-import { installLeaderboardBridge } from '../persist/leaderboard.js';
-import { installRankBridge } from '../persist/rank.js';
-import { installCareerGrowthBridge } from '../ui/career-growth.js';
 
 /* v1.2.0：事件 → 股市舆情联动（影视股对本团舆情最敏感；负面事件同时也是做空/抄底信号） */
 export function eventMarketImpact(delta, label){
@@ -134,6 +132,7 @@ export function openChoiceEvent(){
     </div>`;
   const ov = $('evOverlay');
   if(ov) ov.classList.add('show');
+  try{ sceneAudio.eventOpen(); }catch(e){}
   $('evX').onclick = closeEventDirect;
   sheet.querySelectorAll('.ev-choice').forEach(btn=>{
     btn.onclick = ()=>chooseEvent(+btn.dataset.ci);
@@ -156,6 +155,11 @@ export function chooseEvent(i){
       if(best(alt) > best(out)){
         out = alt;
         addLog(`💬 ${m.name} 的「能言善辩」发挥作用：趁势扭转局面`,'good');
+        if(discoverTrait('eloquent')){
+          const t = TRAIT_BY_ID.eloquent;
+          addLog(`🔓 特性揭秘：「${t.icon}${t.name}」—— ${t.desc}`, 'good');
+          toast(`🔓 解锁特性词条：${t.name}`, 'good');
+        }
       }
     });
   }
@@ -260,11 +264,13 @@ export function showEventResult(ev, opt, out, chainResult){
   $('evX2').onclick = closeResult;
   $('evDone').onclick = closeResult;
   const ov = $('evOverlay'); if(ov) ov.classList.add('show');
+  try{ sceneAudio.eventOutcome(celebrate, shake); }catch(e){}
   if(celebrate){ burstConfetti(25); shatterFX(); }   // v1.1.0：正向结果播放玻璃碎裂特效；v1.1.2 按项计数判定
 }
 
 export function closeResult(){
   state.eventOpen = false;
+  try{ sceneAudio.eventClose(); }catch(e){}
   const ov = $('evOverlay'); if(ov) ov.classList.remove('show');
   const sheet = $('evSheet'); if(sheet) sheet.innerHTML = '';
   Promise.resolve(finalizeDay()).catch(e => console.error('finalizeDay 出错', e));
@@ -272,6 +278,7 @@ export function closeResult(){
 
 export function closeEventDirect(){
   state.eventOpen = false;
+  try{ sceneAudio.eventClose(); }catch(e){}
   const ov = $('evOverlay'); if(ov) ov.classList.remove('show');
   mut.currentEvent = null;
   Promise.resolve(finalizeDay()).catch(e => console.error('finalizeDay 出错', e));
@@ -332,10 +339,41 @@ export function eventsBody(){
     <div class="enc-grid">${items}</div>`;
 }
 
-/* v1.2.1：事件图鉴 / 成就 / 结局图鉴统一到「查看图鉴」的三个标签页 */
+function traitsCodexBody(){
+  const seen = mut.saveData.traitSeen || {};
+  const knownCount = TRAITS.filter(t => seen[t.id]).length;
+  const rows = TRAITS.map(t => {
+    const cnt = seen[t.id] || 0;
+    const ok = cnt > 0;
+    return `<div class="enc-card ${ok?'':'locked'}">
+      <div class="enc-head">${t.icon} ${esc(t.name)} <small style="color:var(--ink-3)">${ok ? `已揭秘 · 触发 ${cnt} 次` : '未揭秘'}</small></div>
+      <div class="enc-options" style="display:block"><div class="enc-opt ${ok?'chosen':'lock'}">${ok ? `✅ ${esc(t.desc)}` : '🔒 在排班实战、事件或周榜中触发一次即可永久揭秘效果'}</div></div>
+    </div>`;
+  }).join('');
+  return `<div class="sub">成员特性在实战触发后自动揭秘，跨局永久收录（已揭秘 ${knownCount}/${TRAITS.length}）</div><div class="enc-grid">${rows}</div>`;
+}
+
+function worksCodexBody(){
+  const list = mut.saveData.discography || [];
+  if(!list.length){
+    return `<div class="sub">在赛季中发行专辑或完成团综正片/特辑播出后，代表作会陈列于此。</div>
+      <div class="save-hint" style="padding:18px 0;text-align:center">暂无代表作档案</div>`;
+  }
+  const rows = list.map(w => `<div class="discog-item">
+    <div><b>${w.kind==='series'?'📺':'💿'} ${esc(w.title)}</b> <small>${esc(w.concept || '')}</small></div>
+    <div><span class="chip up">品质 ${w.quality}</span> <small>${esc(w.mode)} · D${w.day} · ${esc(w.date)}</small></div>
+  </div>`).join('');
+  return `<div class="sub">跨赛季沉淀的专辑与团综代表作（共 ${list.length} 部）</div><div class="discog-list">${rows}</div>`;
+}
+
+/* 事件图鉴 / 成就 / 结局 / 特性词条 / 时代作品库 五大标签页 */
 export function renderEncyc(){
+  const seenTraits = TRAITS.filter(t => mut.saveData.traitSeen && mut.saveData.traitSeen[t.id]).length;
+  const worksN = (mut.saveData.discography || []).length;
   const tabs = [
     {id:'events', label:'📖 事件图鉴', n:`${Object.keys(mut.saveData.eventSeen).length}/${CHOICE_EVENTS.length}`},
+    {id:'traits', label:'✨ 特性图鉴', n:`${seenTraits}/${TRAITS.length}`},
+    {id:'works',  label:'💿 作品陈列', n:`${worksN}`},
     {id:'ach',    label:'🏅 成就',     n:`${Object.keys(mut.saveData.achievements||{}).length}/${ACHIEVEMENTS.length}`},
     {id:'end',    label:'🏁 结局图鉴', n:`${Object.keys(mut.saveData.endings||{}).length}/${ENDINGS.length}`}
   ];
@@ -348,6 +386,10 @@ export function renderEncyc(){
   } else if(mut.encycTab==='end'){
     body = `<div class="sub">五个段位各自记录解锁次数与历史最高分</div>
       <div class="enc-wall">${endingWallHtml().replace(/^<div class="wall-title">[^<]*<\/div>/, '')}</div>`;
+  } else if(mut.encycTab==='traits'){
+    body = traitsCodexBody();
+  } else if(mut.encycTab==='works'){
+    body = worksCodexBody();
   } else {
     body = eventsBody();
   }
@@ -359,9 +401,5 @@ export function renderEncyc(){
     <div class="btnrow"><button class="restart" onclick="backToHome()">🏠 回到首页</button></div>
   </div></div>`;
 }
-
-installLeaderboardBridge();
-installRankBridge();
-installCareerGrowthBridge();
 
 

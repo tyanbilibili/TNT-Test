@@ -1,4 +1,6 @@
-/* 单机排位：本机持久化，和本局五维评级、周榜积分相互独立 */
+/* 单机排位：本机持久化 + saveData/云存档双向同步，和本局五维评级、周榜积分相互独立 */
+import { mut } from '../core/store.js';
+import { restoreHomeDisplay } from '../core/util.js';
 import {
   RANK_DEFAULT,
   RANK_POINT_MAX,
@@ -11,7 +13,7 @@ import {
 } from '../data/rank.js';
 import { recordRankPromotion } from './careerGrowth.js';
 
-const RANK_KEY = 'tst_rank_v1';
+export const RANK_KEY = 'tst_rank_v1';
 let rowSeq = 0;
 
 function storage(){
@@ -26,7 +28,7 @@ function clamp(value, min, max){
   return Math.max(min, Math.min(max, value));
 }
 
-function normalizeRank(data){
+export function normalizeRank(data){
   const out = Object.assign(defaultRank(), data || {});
   out.tierIndex = clamp(Math.floor(Number(out.tierIndex) || 0), 0, RANK_TIERS.length - 1);
   const tier = RANK_TIERS[out.tierIndex];
@@ -47,15 +49,22 @@ export function loadRank(){
   const store = storage();
   try{
     const raw = store && store.getItem(RANK_KEY);
-    return normalizeRank(raw ? JSON.parse(raw) : defaultRank());
+    if(raw) return normalizeRank(JSON.parse(raw));
+    if(mut.saveData && mut.saveData.rank) return normalizeRank(mut.saveData.rank);
+    return defaultRank();
   }catch(e){
     return defaultRank();
   }
 }
 
 function saveRank(data){
+  const clean = normalizeRank(data);
   const store = storage();
-  try{ if(store) store.setItem(RANK_KEY, JSON.stringify(data)); }catch(e){}
+  try{ if(store) store.setItem(RANK_KEY, JSON.stringify(clean)); }catch(e){}
+  if(mut.saveData){
+    mut.saveData.rank = clean;
+    try{ if(typeof mut.onAuxSave === 'function') mut.onAuxSave(); }catch(e){}
+  }
 }
 
 function advance(data){
@@ -202,8 +211,9 @@ export function recordRankedMatch(input = {}){
   const next = rebuildRank(history);
   saveRank(next);
   const saved = next.history.find(item => item.runId === runId) || row;
+  let promotionAward = null;
   if(saved.transition === 'promote'){
-    try{ recordRankPromotion({runId, before:saved.before, after:saved.after}); }catch(e){}
+    try{ promotionAward = recordRankPromotion({runId, before:saved.before, after:saved.after}); }catch(e){}
   }
   return {
     ...result,
@@ -212,6 +222,7 @@ export function recordRankedMatch(input = {}){
     transition:saved.transition,
     before:saved.before,
     after:saved.after,
+    promotionAward,
     rank:next,
   };
 }
@@ -284,50 +295,23 @@ export function openRankPanel(){
   root.querySelectorAll('[data-rank-close]').forEach(btn => {
     btn.onclick = () => {
       root.innerHTML = '';
-      const h = document.getElementById('home');
-      if(h){
-        const skin = document.documentElement.getAttribute('data-skin');
-        h.style.display = (skin === 'chunsheng' || skin === 'paperstage' || skin === 'shengxia') ? 'block' : 'flex';
-      }
+      restoreHomeDisplay();
     };
   });
 }
-
-let bridgeInstalled = false;
-let gameState = null;
-let settleTimer = null;
-let recordedRun = '';
 
 function formatDelta(delta){
   return `${delta >= 0 ? '+' : ''}${delta}`;
 }
 
-function injectRankResult(result){
-  const inner = document.getElementById('settleInner');
-  if(!inner || inner.querySelector('[data-rank-result]')) return;
-  const node = document.createElement('section');
-  node.className = 'score-note';
-  node.dataset.rankResult = '1';
-  const rank = result.rank;
-  const text = result.eligible
-    ? (result.changed
-      ? `段位 ${formatDelta(result.delta)} 分 · ${tierLabel(rank.tierIndex, rank.divisionIndex)} · ${rank.points}/${RANK_POINT_MAX}`
-      : `本局不计段位分：${(result.reasons || []).join('、')}`)
-    : `本局不计段位分：${(result.reasons || []).join('、')}`;
-  node.innerHTML = `<b>🎖️ 单机段位</b><br>${escapeHtml(text)}`;
-  inner.appendChild(node);
-}
-
-function recordSettleRank(){
-  if(!gameState || !gameState.over) return;
-  const scoreText = document.getElementById('scNum')?.textContent || '';
-  const score = Number(scoreText);
-  if(!Number.isFinite(score) || score <= 0) return;
+/* 终局结算同步入口：直接使用 computeScore() 的精确分数，彻底杜绝 DOM 动画读取竞态与重载丢分 */
+export function settleRankedRun(gameState, exactScore, opts = {}){
+  if(!gameState) return null;
+  const score = Number(exactScore);
+  if(!Number.isFinite(score) || score < 0) return null;
   const code = gameState.rankCode || gameState.challenge?.code || '';
-  const runId = `${gameState.seed}|${gameState.mode}|${gameState.difficulty}|${gameState.totalDays}|${gameState.solo ?? ''}|${code}|${score}`;
-  if(recordedRun === runId) return;
-  recordedRun = runId;
-  const result = recordRankedMatch({
+  const runId = `${gameState.seed}|${gameState.mode}|${gameState.difficulty}|${gameState.totalDays}|${gameState.solo ?? ''}|${code}|${score}|${gameState.day}`;
+  return recordRankedMatch({
     runId,
     seed:gameState.seed,
     mode:gameState.mode,
@@ -343,49 +327,44 @@ function recordSettleRank(){
     weeksTotal:gameState.track?.weeksTotal || 0,
     battleWins:gameState.track?.battleWins || 0,
     battleLosses:gameState.track?.battleLosses || 0,
-    bankrupt:(gameState.coins || 0) - (gameState.debt || 0) < 0,
+    bankrupt:!!opts.bankrupt || ((gameState.coins || 0) - (gameState.debt || 0) < 0),
     dailyDate:gameState.challenge?.date || null,
     shareCode:gameState.challenge ? null : code,
   });
-  injectRankResult(result);
 }
 
-function scheduleSettleRank(){
-  if(settleTimer) clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => {
-    settleTimer = null;
-    recordSettleRank();
-  }, 1800);
+export function rankResultHtml(result){
+  if(!result) return '';
+  const rank = result.rank || loadRank();
+  const tier = RANK_TIERS[rank.tierIndex] || RANK_TIERS[0];
+  const pct = Math.round((rank.points || 0) / RANK_POINT_MAX * 100);
+  if(!result.eligible || !result.changed){
+    const why = (result.reasons && result.reasons.length) ? result.reasons.join(' · ') : '未满足排位计分条件';
+    return `<div class="score-note" data-rank-result="1" style="margin-top:10px">
+      <b>${tier.icon} 单机段位 · ${escapeHtml(tierLabel(rank.tierIndex, rank.divisionIndex))}（${rank.points}/${RANK_POINT_MAX}）</b><br>
+      <span style="opacity:.82">本局未计入排位：${escapeHtml(why)}</span>
+    </div>`;
+  }
+  const badge = result.transition === 'promote'
+    ? `<span class="chip up">🎉 段位晋升${result.promotionAward?.award ? ` · 经营许可点 +${result.promotionAward.award}` : ''}</span>`
+    : result.transition === 'demote'
+      ? `<span class="chip down">📉 段位回落</span>`
+      : result.protectedLoss
+        ? `<span class="chip">🛡️ 晋级保护生效</span>`
+        : '';
+  return `<div class="score-note" data-rank-result="1" style="margin-top:10px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between">
+      <b>${tier.icon} 单机段位 · ${escapeHtml(tierLabel(rank.tierIndex, rank.divisionIndex))}</b>
+      <span class="chip ${result.delta >= 0 ? 'up' : 'down'}">段位分 ${formatDelta(result.delta)}${result.bonus?.total ? `（难度加成 +${result.bonus.total}%）` : ''}</span>
+      ${badge}
+    </div>
+    <div class="wbar" style="margin-top:6px"><i style="width:${pct}%"></i></div>
+    <div style="font-size:11px;opacity:.82;margin-top:4px">当前进度 ${rank.points} / ${RANK_POINT_MAX}${result.replaced ? ' · 已刷新今日挑战最高排位记录' : ''}</div>
+  </div>`;
 }
 
 export function installRankBridge(){
-  if(bridgeInstalled || typeof document === 'undefined') return;
-  bridgeInstalled = true;
-  import('../core/store.js').then(mod => {
-    gameState = mod.state;
-  }).catch(()=>{});
-
-  const ensureButton = () => {
-    const box = document.getElementById('dailyChallenge');
-    const inner = box && box.querySelector('.dc-inner');
-    if(!inner || inner.querySelector('#dcRank')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'dcRank';
-    btn.className = 'dc-copy';
-    btn.title = '查看单机段位';
-    btn.textContent = '🎖️ 段位';
-    btn.onclick = openRankPanel;
-    inner.appendChild(btn);
-  };
-
-  const observer = new MutationObserver(() => {
-    ensureButton();
-    const settle = document.getElementById('settle');
-    if(settle && settle.classList.contains('show')) scheduleSettleRank();
-  });
-  observer.observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:['style','class'] });
-  ensureButton();
+  /* 已由 home.js 与 settle.js 直接集成，不再挂载全局 MutationObserver */
 }
 
 export { rankEligibility, rankParameterBonus };

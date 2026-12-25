@@ -1,4 +1,5 @@
-/* 经纪人公司成长：本地长期进度、经营许可点与玩法解锁 */
+/* 经纪人公司成长：本地长期进度、经营许可点与玩法解锁（与 saveData / 云存档双向同步） */
+import { mut } from '../core/store.js';
 import {
   CAREER_LEVELS,
   CAREER_MUTATIONS,
@@ -9,7 +10,7 @@ import {
   careerLevelInfo,
 } from '../data/career-growth.js';
 
-const CAREER_GROWTH_KEY = 'tst_career_growth_v1';
+export const CAREER_GROWTH_KEY = 'tst_career_growth_v1';
 
 function storage(){
   try{ return globalThis.localStorage; }catch(e){ return null; }
@@ -33,7 +34,7 @@ export function defaultCareerGrowth(){
   };
 }
 
-function normalize(data){
+export function normalizeCareerGrowth(data){
   const out = Object.assign(defaultCareerGrowth(), data || {});
   out.seasons = Math.max(0, Number(out.seasons) || 0);
   out.pointsEarned = Math.max(0, Number(out.pointsEarned) || 0);
@@ -56,15 +57,22 @@ export function loadCareerGrowth(){
   const store = storage();
   try{
     const raw = store && store.getItem(CAREER_GROWTH_KEY);
-    return normalize(raw ? JSON.parse(raw) : defaultCareerGrowth());
+    if(raw) return normalizeCareerGrowth(JSON.parse(raw));
+    if(mut.saveData && mut.saveData.careerGrowth) return normalizeCareerGrowth(mut.saveData.careerGrowth);
+    return defaultCareerGrowth();
   }catch(e){
     return defaultCareerGrowth();
   }
 }
 
 function save(data){
+  const clean = normalizeCareerGrowth(data);
   const store = storage();
-  try{ if(store) store.setItem(CAREER_GROWTH_KEY, JSON.stringify(data)); }catch(e){}
+  try{ if(store) store.setItem(CAREER_GROWTH_KEY, JSON.stringify(clean)); }catch(e){}
+  if(mut.saveData){
+    mut.saveData.careerGrowth = clean;
+    try{ if(typeof mut.onAuxSave === 'function') mut.onAuxSave(); }catch(e){}
+  }
 }
 
 export function companyLevelInfo(growth = loadCareerGrowth()){
@@ -156,28 +164,56 @@ export function selectCareerMutation(id){
   return {ok:true, growth};
 }
 
+export function hasActiveCareerBonus(growth = loadCareerGrowth()){
+  const effects = calculateCareerEffects(growth);
+  return !!(
+    growth.selectedMutation ||
+    effects.startCoinsMult !== 1 ||
+    effects.incomeMult !== 1 ||
+    effects.trainingMult !== 1 ||
+    effects.bondGainMult !== 1 ||
+    effects.eventLossMult !== 1 ||
+    effects.investmentFeeMult !== 1 ||
+    effects.costMult !== 1 ||
+    Object.values(effects.staff || {}).some(Boolean)
+  );
+}
+
 export function applyCareerStartState(state, options = {}){
   const growth = loadCareerGrowth();
-  const effects = calculateCareerEffects(growth);
+  const fullEffects = calculateCareerEffects(growth);
+  const pure = !!options.fixedStart || !!options.pureRanked;
   state.careerGrowth = growth;
-  state.careerUnlocks = new Set(effects.unlocks);
-  state.careerEffects = effects;
-  state.careerGrowthApplied = !options.fixedStart && (
-    growth.pointsEarned > 0 || growth.spentPoints > 0 || !!growth.selectedMutation ||
-    effects.startCoinsMult !== 1 || effects.incomeMult !== 1 || effects.trainingMult !== 1 ||
-    effects.bondGainMult !== 1 || effects.eventLossMult !== 1 || effects.costMult !== 1
-  );
-  if(!options.fixedStart){
-    state.coins = Math.round((state.coins || 0) * effects.startCoinsMult);
-    if(growth.selectedMutation && growth.selectedMutation === 'focus'){
-      const mutation = CAREER_MUTATIONS.find(m => m.id === growth.selectedMutation);
-      if(mutation) state.mutation = {...mutation};
-    }
-    Object.entries(effects.staff).forEach(([id, enabled]) => {
-      if(enabled && state.staff) state.staff[id] = true;
-    });
+  state.careerUnlocks = pure ? new Set() : new Set(fullEffects.unlocks);
+  if(pure){
+    const neutral = {
+      unlocks:[],
+      companyLevel:fullEffects.companyLevel,
+      companyName:fullEffects.companyName,
+      startCoinsMult:1,
+      incomeMult:1,
+      trainingMult:1,
+      bondGainMult:1,
+      eventLossMult:1,
+      investmentFeeMult:1,
+      costMult:1,
+      staff:{},
+    };
+    state.careerEffects = neutral;
+    state.careerGrowthApplied = false;
+    return neutral;
   }
-  return effects;
+  state.careerEffects = fullEffects;
+  state.careerGrowthApplied = hasActiveCareerBonus(growth);
+  state.coins = Math.round((state.coins || 0) * fullEffects.startCoinsMult);
+  if(growth.selectedMutation && growth.selectedMutation === 'focus'){
+    const mutation = CAREER_MUTATIONS.find(m => m.id === growth.selectedMutation);
+    if(mutation) state.mutation = {...mutation};
+  }
+  Object.entries(fullEffects.staff).forEach(([id, enabled]) => {
+    if(enabled && state.staff) state.staff[id] = true;
+  });
+  return fullEffects;
 }
 
 export function careerGrowthSummaryHtml(){

@@ -4,7 +4,7 @@
 */
 import { mut } from '../core/store.js';
 import { MEMBERS, SAVE_HISTORY_MAX, SAVE_KEY, state } from '../core/store.js';
-import { $, esc, evKey, isIOSUA } from '../core/util.js';
+import { $, esc, evKey, isIOSUA, restoreHomeDisplay } from '../core/util.js';
 import { CHOICE_EVENTS } from '../data/events.js';
 import { CODE_CHARS, CODE_PREFIX } from '../data/index.js';
 import { MEMBER_DEFS } from '../data/members.js';
@@ -14,6 +14,9 @@ import { closeModal } from '../game/play.js';
 import { saveRecord } from '../game/settle.js';
 import { downloadPNG, drawRadar, prepareCapture, renderPanelCanvas, toast } from '../ui/fx.js';
 import { backToHome } from '../ui/home.js';
+import { CAREER_GROWTH_KEY, defaultCareerGrowth, normalizeCareerGrowth } from './careerGrowth.js';
+import { LEADERBOARD_KEY } from './leaderboard.js';
+import { RANK_KEY, normalizeRank } from './rank.js';
 import { isLoggedIn } from './cloudSave.js';
 import {
   afterPlaySync, cloudStatusText, initCloudSync,
@@ -111,7 +114,13 @@ export function defaultSave(){
            streak:0,                // 连续登录天数
            streakClaimed:[],        // 已领里程碑 day 列表
            career:null,             // game/career.js 生成
-           settings:{ energySaver:false, reducedFx:false, autoSyncCloud:true } };
+           rank:null,               // 单机段位（统一进存档，随云端与编号同步）
+           careerGrowth:null,       // 公司成长树与许可点（统一进存档）
+           leaderboard:{},          // 每日挑战本机榜记录
+           traitSeen:{},            // 已在实战中揭秘的成员特性词条 { [traitId]: count }
+           discography:[],          // 时代作品陈列室（跨局沉淀已发行专辑与团综代表作）
+           rivalries:{},            // 跨局周榜宿敌交锋档案 { [teamName]: { wins, losses } }
+           settings:{ energySaver:false, reducedFx:false, autoSyncCloud:true, pureRanked:true, useCarry:false } };
 }
 
 /* v1.1.2：事件图鉴键迁移——旧版以事件标题为键，统一为索引键 'e0'..'eN'（改标题不再丢进度） */
@@ -162,9 +171,39 @@ export function migrateSave(d){
   if(typeof d.streak !== 'number' || d.streak < 0) d.streak = 0;
   if(!Array.isArray(d.streakClaimed)) d.streakClaimed = [];
   if(d.career === undefined) d.career = null;
-  if(!d.settings || typeof d.settings !== 'object') d.settings = {energySaver:false, reducedFx:false, autoSyncCloud:true};
+  if(!d.settings || typeof d.settings !== 'object') d.settings = {energySaver:false, reducedFx:false, autoSyncCloud:true, pureRanked:true, useCarry:false};
   /* v1.17.0：游玩后自动同步开关（旧存档没有该字段 → 默认开） */
   if(typeof d.settings.autoSyncCloud !== 'boolean') d.settings.autoSyncCloud = true;
+  if(typeof d.settings.pureRanked !== 'boolean') d.settings.pureRanked = true;
+  if(typeof d.settings.useCarry !== 'boolean') d.settings.useCarry = false;
+  if(!d.traitSeen || typeof d.traitSeen !== 'object') d.traitSeen = {};
+  if(!Array.isArray(d.discography)) d.discography = [];
+  if(!d.rivalries || typeof d.rivalries !== 'object') d.rivalries = {};
+
+  /* 统一段位 / 公司成长 / 本机挑战榜进主存档（自动吸收历史独立 localStorage 键） */
+  if(d.rank && typeof d.rank === 'object'){
+    d.rank = normalizeRank(d.rank);
+  } else {
+    try{
+      const rawR = typeof localStorage !== 'undefined' ? localStorage.getItem(RANK_KEY) : null;
+      d.rank = rawR ? normalizeRank(JSON.parse(rawR)) : normalizeRank(null);
+    }catch(e){ d.rank = normalizeRank(null); }
+  }
+  if(d.careerGrowth && typeof d.careerGrowth === 'object'){
+    d.careerGrowth = normalizeCareerGrowth(d.careerGrowth);
+  } else {
+    try{
+      const rawC = typeof localStorage !== 'undefined' ? localStorage.getItem(CAREER_GROWTH_KEY) : null;
+      d.careerGrowth = rawC ? normalizeCareerGrowth(JSON.parse(rawC)) : defaultCareerGrowth();
+    }catch(e){ d.careerGrowth = defaultCareerGrowth(); }
+  }
+  if(!d.leaderboard || typeof d.leaderboard !== 'object' || Array.isArray(d.leaderboard)){
+    try{
+      const rawL = typeof localStorage !== 'undefined' ? localStorage.getItem(LEADERBOARD_KEY) : null;
+      const parsedL = rawL ? JSON.parse(rawL) : null;
+      d.leaderboard = (parsedL && typeof parsedL === 'object' && !Array.isArray(parsedL)) ? parsedL : {};
+    }catch(e){ d.leaderboard = {}; }
+  }
 
   /* v1.6.2：卡池进度从扁平字段迁到 pools.<poolId>
      老存档的 zlPulls / zlPity 就是竹林幽语的进度，必须继承，否则老玩家的保底清零。 */
@@ -183,18 +222,45 @@ export function migrateSave(d){
   return d;
 }
 
+export function syncAuxiliaryStorage(d){
+  if(!d || typeof localStorage === 'undefined') return;
+  try{
+    if(d.rank) localStorage.setItem(RANK_KEY, JSON.stringify(normalizeRank(d.rank)));
+    if(d.careerGrowth) localStorage.setItem(CAREER_GROWTH_KEY, JSON.stringify(normalizeCareerGrowth(d.careerGrowth)));
+    if(d.leaderboard && typeof d.leaderboard === 'object') localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(d.leaderboard));
+  }catch(e){}
+}
+
 export function loadGame(){
   try{
     const s = localStorage.getItem(SAVE_KEY);
-    if(s) return migrateSave(JSON.parse(s));
+    if(s){
+      const migrated = migrateSave(JSON.parse(s));
+      syncAuxiliaryStorage(migrated);
+      return migrated;
+    }
   }catch(e){}
-  return defaultSave();
+  const fresh = migrateSave(defaultSave());
+  syncAuxiliaryStorage(fresh);
+  return fresh;
 }
 
 export function saveGame(){
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(mut.saveData)); }catch(e){}
+  try{
+    if(mut.saveData){
+      localStorage.setItem(SAVE_KEY, JSON.stringify(mut.saveData));
+      syncAuxiliaryStorage(mut.saveData);
+    }
+  }catch(e){}
   scheduleCloudSync();
 }
+
+mut.onAuxSave = () => {
+  try{
+    if(mut.saveData) localStorage.setItem(SAVE_KEY, JSON.stringify(mut.saveData));
+  }catch(e){}
+  scheduleCloudSync();
+};
 
 /* ═══════════ 云存档（v1.17.0 重做） ═══════════
    同步状态机、登录/注册、冲突对比的 UI 全在 persist/cloudPanel.js，
@@ -202,6 +268,36 @@ export function saveGame(){
      1. saveGame 后触发节流同步（断网照常游玩，联网补传）
      2. 一局结算后触发「游玩后自动同步」
      3. 把写存档 / 迁移 / 刷新首页卡片 / toast 的能力注入给 cloudPanel */
+
+/* 实战首次触发成员特性时解锁词条说明并写入存档（返回 true 表示首次揭秘） */
+export function discoverTrait(traitId){
+  if(!mut.saveData || !traitId) return false;
+  if(!mut.saveData.traitSeen || typeof mut.saveData.traitSeen !== 'object') mut.saveData.traitSeen = {};
+  const prev = mut.saveData.traitSeen[traitId] || 0;
+  mut.saveData.traitSeen[traitId] = prev + 1;
+  if(prev === 0){
+    saveGame();
+    return true;
+  }
+  return false;
+}
+
+/* 时代作品陈列室：跨局记录已发行专辑与播出团综代表作 */
+export function recordDiscographyWork(entry){
+  if(!mut.saveData || !entry) return;
+  if(!Array.isArray(mut.saveData.discography)) mut.saveData.discography = [];
+  mut.saveData.discography.unshift({
+    kind: entry.kind || 'album',
+    title: String(entry.title || '未命名企划'),
+    concept: String(entry.concept || ''),
+    quality: Math.round(Number(entry.quality) || 0),
+    day: Number(entry.day) || state.day || 1,
+    mode: String(entry.mode || state.mode || '标准'),
+    date: new Date().toLocaleDateString('zh-CN'),
+  });
+  mut.saveData.discography = mut.saveData.discography.slice(0, 40);
+  saveGame();
+}
 
 export function isDefaultDiff(){
   return Object.keys(DEFAULT_DIFF).every(k=>state.diff[k]===DEFAULT_DIFF[k]);   // v1.1.2：默认值只存 DEFAULT_DIFF 一处
@@ -349,7 +445,6 @@ export function showHistory(i){
 export function saveHistoryImg(){
   const el = document.getElementById('historyModal');
   if(!el) return;
-  if(typeof html2canvas === 'undefined'){ toast('截图功能需要联网加载 html2canvas 库','bad'); return; }
   const restore = prepareCapture(el);                 // v1.1.2：与 saveRecord 共用样式临时改写（原缺 overlay 处理，已对齐）
   const fname = '历史结算_'+Date.now()+'.png';
   renderPanelCanvas(el).then(canvas=>{
@@ -412,13 +507,19 @@ export function hashBytes(bytes){
 
 export function toCheck(h){ return bytesToCode(new Uint8Array([(h>>>24)&255,(h>>>16)&255,(h>>>8)&255,h&255])).padStart(6, CODE_CHARS[0]); }
 
-/* 紧凑化：事件图鉴键名换为数字索引、历史记录数组化、dims 保留 1 位小数 */
+/* 紧凑化：事件图鉴键名换为数字索引、历史记录数组化、dims 保留 1 位小数
+   v2 完整打包卡池、成就、结局、段位、公司成长、特性图鉴与时代作品库 */
 export function compactSave(d){
-  /* v1.4.0：加入钻石与皮肤（原实现遗漏，导致编号导出再导入会丢失钻石和已购皮肤）
-     g=钻石  k=已拥有皮肤  s=当前皮肤  dl=上次每日奖励日期 */
-  const c = { v:1, count:d.count, ms:d.modeStats, sc:d.soloCount, h:[], ev:{},
-              g: d.gems||0, k: d.skins||['neon','cream'], s: d.skin||'neon', dl: d.lastDaily||'' };
-  d.history.forEach(h=>{
+  const c = {
+    v:2, count:d.count, ms:d.modeStats, sc:d.soloCount, h:[], ev:{},
+    g: d.gems||0, k: d.skins||['neon','cream'], s: d.skin||'neon', dl: d.lastDaily||'',
+    pl: d.pools||{}, ac: d.achievements||{}, en: d.endings||{},
+    br: d.battleRank||null, st: d.streak||0, stc: d.streakClaimed||[],
+    ca: d.career||null, rk: d.rank||null, cg: d.careerGrowth||null,
+    tr: d.traitSeen||{}, wk: (d.discography||[]).slice(0, 30), rv: d.rivalries||{},
+    cd: d.challengeDone||{}, cc: d.challengeClaimed||{}, lb: d.leaderboard||{},
+  };
+  (d.history||[]).forEach(h=>{
     c.h.push([h.date, h.mode, h.difficulty, h.score, h.days, h.solo||'', h.nonDefault?1:0,
       h.dims ? [Math.round(h.dims.fameS*10)/10, Math.round(h.dims.skillS*10)/10, Math.round(h.dims.stateS*10)/10, Math.round(h.dims.fanS*10)/10, Math.round(h.dims.wealthS*10)/10] : null]);
   });
@@ -452,7 +553,22 @@ export function unCompactSave(c){
   if(d.skins.indexOf('cream') < 0) d.skins.push('cream');
   d.skin = (typeof c.s === 'string' && d.skins.indexOf(c.s) >= 0) ? c.s : 'neon';
   d.lastDaily = typeof c.dl === 'string' ? c.dl : '';
-  return d;
+  if(c.pl && typeof c.pl === 'object') d.pools = c.pl;
+  if(c.ac && typeof c.ac === 'object') d.achievements = c.ac;
+  if(c.en && typeof c.en === 'object') d.endings = c.en;
+  if(c.br && typeof c.br === 'object') d.battleRank = c.br;
+  if(typeof c.st === 'number') d.streak = c.st;
+  if(Array.isArray(c.stc)) d.streakClaimed = c.stc;
+  if(c.ca && typeof c.ca === 'object') d.career = c.ca;
+  if(c.rk && typeof c.rk === 'object') d.rank = normalizeRank(c.rk);
+  if(c.cg && typeof c.cg === 'object') d.careerGrowth = normalizeCareerGrowth(c.cg);
+  if(c.tr && typeof c.tr === 'object') d.traitSeen = c.tr;
+  if(Array.isArray(c.wk)) d.discography = c.wk;
+  if(c.rv && typeof c.rv === 'object') d.rivalries = c.rv;
+  if(c.cd && typeof c.cd === 'object') d.challengeDone = c.cd;
+  if(c.cc && typeof c.cc === 'object') d.challengeClaimed = c.cc;
+  if(c.lb && typeof c.lb === 'object') d.leaderboard = c.lb;
+  return migrateSave(d);
 }
 
 export function encodeSaveCode(){
@@ -488,7 +604,7 @@ export function decodeSaveCode(code){
 
 /* v1.0.9：编号弹窗打开时隐藏首页（modalRoot 在 home 之前，不隐藏会被全屏首页盖住），关闭时恢复 */
 export function closeCodeModal(){
-  const h = $('home'); if(h) h.style.display='';
+  restoreHomeDisplay();
   closeModal();
 }
 
@@ -589,11 +705,8 @@ export function onImportFile(ev){
   const r = new FileReader();
   r.onload = ()=>{
     try{
-      const d = JSON.parse(r.result);
+      const d = migrateSave(JSON.parse(r.result));
       if(!d || typeof d.count!=='number') throw new Error('bad');
-      d.soloCount = d.soloCount||[0,0,0,0,0,0,0]; d.history=d.history||[]; d.eventSeen=d.eventSeen||{};
-      d.achievements = d.achievements||{}; d.endings = d.endings||{};   // v1.2.0：补齐新字段
-      migrateEventSeen(d);   // v1.1.2：导入的旧格式存档同样迁移图鉴键
       mut.saveData = d; saveGame();
       toast('✅ 存档导入成功！');
       renderSaveBox();
@@ -701,8 +814,10 @@ export function closeSaveMgr(){
 function applyCloudData(data){
   if(!data || typeof data.count !== 'number') return false;
   try{
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-    mut.saveData = loadGame();      // 复用既有迁移 / 字段补齐逻辑
+    const clean = migrateSave(JSON.parse(JSON.stringify(data)));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(clean));
+    syncAuxiliaryStorage(clean);
+    mut.saveData = clean;
     return true;
   }catch(e){ return false; }
 }

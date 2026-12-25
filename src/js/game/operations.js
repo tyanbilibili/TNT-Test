@@ -1,6 +1,8 @@
 import { MEMBERS, state } from '../core/store.js';
 import { fmtM, fmtN } from '../core/util.js';
 import { commissionOf } from '../data/commissions.js';
+import { duoProfileOf } from '../data/members.js';
+import { recordDiscographyWork } from '../persist/save.js';
 import { bondOf } from './bonds.js';
 import { journalPush } from './journal.js';
 
@@ -59,10 +61,13 @@ export function recordProduction(stage, cast){
     const {pair} = p.pilot;
     const leadTogether = pair.every(i => cast.includes(i));
     const bond = bondOf(...pair);
+    const duo = pair.length === 2 ? duoProfileOf(pair[0], pair[1]) : null;
+    const duoBonus = (p.plan === 'fixed' && leadTogether && duo) ? 4 : 0;
     p.shoots.push({
       cast,
       day:state.day,
-      quality:castCondition(cast) + (p.plan === 'fixed' && leadTogether ? 8 + Math.min(10, bond / 10) : 0)
+      duoName: duoBonus ? duo.name : '',
+      quality:castCondition(cast) + (p.plan === 'fixed' && leadTogether ? 8 + Math.min(10, bond / 10) : 0) + duoBonus
     });
   }
   if(stage === 'promo') p.promoted = true;
@@ -92,8 +97,20 @@ function closeSeries(kind){
   state.coins += payout;
   cast.forEach(i => { MEMBERS[i].fans = Math.min(9999999, MEMBERS[i].fans + Math.floor(fans / cast.length)); });
   const label = { full:'正片播出', special:'特辑播出', missed:'错过播出' }[kind];
-  const summary = kind === 'missed' ? label : `${label} · 品质 ${quality} · ${cast.length} 人出镜 · +${fmtM(payout)}${rotation ? ` · 轮换额外涨粉 ${fmtN(rotation)}` : ''}`;
+  const duoHit = p.shoots.find(s => s.duoName)?.duoName || '';
+  const summary = kind === 'missed' ? label : `${label} · 品质 ${quality} · ${cast.length} 人出镜 · +${fmtM(payout)}${rotation ? ` · 轮换额外涨粉 ${fmtN(rotation)}` : ''}${duoHit ? ` · ${duoHit}` : ''}`;
   state.production.releases.push({ day:state.day, kind, cast, quality, promoted:p.promoted, summary });
+  if(kind !== 'missed'){
+    try{
+      recordDiscographyWork({
+        kind:'series',
+        title:`《少年团综·第 ${state.production.releases.length} 季》`,
+        concept: p.plan === 'fixed' ? (duoHit || '固定搭档') : '轮换小队',
+        quality,
+        day: state.day,
+      });
+    }catch(e){}
+  }
   state.production.active = null;
   journalPush({ kind:'production', icon:'📺', text:`团综${summary}`, ok:kind !== 'missed' });
   return `团综${summary}`;

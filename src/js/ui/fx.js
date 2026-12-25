@@ -8,6 +8,9 @@ import { state } from '../core/store.js';
 import { $, esc, fmtM, rnd } from '../core/util.js';
 import { cycleExecSpeed, skipDay } from '../game/play.js';
 import { awardGems, checkAchievements, countSettle, renderSaveBox, saveGame } from '../persist/save.js';
+import { clearActiveRun } from '../persist/runSave.js';
+import { rankResultHtml, settleRankedRun } from '../persist/rank.js';
+import { leaveRunToHome } from './home.js';
 import { fmtN } from '../core/util.js';
 import { createSkySparks } from './spark-skyland.js';
 import { createChunSparks } from './spark-chunsheng.js';
@@ -207,7 +210,12 @@ export function drawRadar(id, ratios){
 
 export function showRuin(title, sub, txt){
   state.over = true;
+  clearActiveRun();
   countSettle();
+  /* 破产同样按排位规则结算（带 bankrupt 惩罚），避免逃跑规避扣分 */
+  let rankRes = null;
+  try{ rankRes = settleRankedRun(state, 0, { bankrupt: true }); }catch(e){}
+  const rankBanner = rankResultHtml(rankRes);
   /* v1.4.0：破产也给少量钻石，避免挫败感 */
   const _g = awardGems(0, state.day, state.difficulty);
   const newlyAch = checkAchievements(0);
@@ -230,6 +238,7 @@ export function showRuin(title, sub, txt){
         <span class="gr-total">（共 ${fmtN(mut.saveData.gems || 0)} 💎）</span>
       </div>
       ${achLine}
+      ${rankBanner}
     </div>
     <div class="settle-body">
       <section class="panel">
@@ -241,14 +250,14 @@ export function showRuin(title, sub, txt){
       </section>
     </div>
     <div class="settle-actions">
-      <button class="btn primary" id="ruinHome">🔄 重新开始</button>
+      <button class="btn primary" id="ruinHome">🏠 返回首页</button>
     </div>
     <div class="vtag">时代少年团 · 经纪人模拟器 · v${GAME_VERSION}</div>`;
   $('game').style.display = 'none';
   $('home').style.display = 'none';
   $('settle').classList.add('show');
   const b = $('ruinHome');
-  if(b) b.onclick = ()=>location.reload();
+  if(b) b.onclick = ()=>leaveRunToHome({ discard: true });
   saveGame();
   renderSaveBox();
 }
@@ -269,10 +278,32 @@ export function prepareCapture(el){
   return ()=>saved.forEach(([e,k,v])=>{ e.style[k]=v; });    // 截图完成/失败后必须调用恢复
 }
 
-export function renderPanelCanvas(el){
+let h2cPromise = null;
+export function ensureHtml2Canvas(){
+  if(typeof window !== 'undefined' && typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
+  if(h2cPromise) return h2cPromise;
+  h2cPromise = new Promise((resolve, reject) => {
+    if(typeof document === 'undefined'){ reject(new Error('no-dom')); return; }
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    s.async = true;
+    const timer = setTimeout(() => { h2cPromise = null; reject(new Error('timeout')); }, 8000);
+    s.onload = () => {
+      clearTimeout(timer);
+      if(typeof window.html2canvas === 'function') resolve(window.html2canvas);
+      else { h2cPromise = null; reject(new Error('missing-export')); }
+    };
+    s.onerror = () => { clearTimeout(timer); h2cPromise = null; reject(new Error('network-error')); };
+    document.head.appendChild(s);
+  });
+  return h2cPromise;
+}
+
+export async function renderPanelCanvas(el){
+  const h2c = await ensureHtml2Canvas();
   const bg = document.body.classList.contains('theme-light') ? '#e6ebf7' : '#12122b';
   const fullH = Math.max(el.scrollHeight||0, el.offsetHeight||0) + 40;
-  return html2canvas(el,{backgroundColor:bg, scale:2, useCORS:true, height:fullH, windowHeight:fullH});
+  return h2c(el,{backgroundColor:bg, scale:2, useCORS:true, height:fullH, windowHeight:fullH});
 }
 
 export function downloadPNG(canvas, fname){

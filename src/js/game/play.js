@@ -4,7 +4,8 @@
 */
 import { mut } from '../core/store.js';
 import { MEMBERS, SPEED_FACTOR, state } from '../core/store.js';
-import { $, activeN, actives, buffMult, clamp, effHtml, effTxt, esc, fmtM, gRnd, marketValue, perfMult, rnd, seedToText, statBar, synergyOf } from '../core/util.js';
+import { $, activeN, actives, buffMult, clamp, effHtml, effTxt, esc, fmtM, gRnd, marketValue, memberDayActs as _memberDayActs, perfMult, rnd, seedToText, statBar, synergyOf } from '../core/util.js';
+import { saveActiveRun } from '../persist/runSave.js';
 import { ACTIVITIES, GRP, REST, TRAIN } from '../data/activities.js';
 import { INVEST_ASSETS, WEATHERS } from '../data/economy.js';
 import { MEMBER_DEFS, TRAITS, TRAIT_BY_ID } from '../data/members.js';
@@ -49,7 +50,14 @@ export function assignTraits(){
 }
 
 /* v1.1.2：行情运行时字段统一在此重置（原在 startGame 内联逐字段重置） */
-export function resetMarket(){ INVEST_ASSETS.forEach(a=>{ a.price=a.initPrice; a.prevPrice=a.initPrice; a.changePct=0; }); state.movieHeat = 0; }
+export function resetMarket(){
+  state.priceHistory = {};
+  INVEST_ASSETS.forEach(a=>{
+    a.price=a.initPrice; a.prevPrice=a.initPrice; a.changePct=0;
+    state.priceHistory[a.id] = [a.initPrice];
+  });
+  state.movieHeat = 0;
+}
 
 
 export function rollWeather(silent){
@@ -120,20 +128,8 @@ export function applySpecial(s){
   else if(s==='skillBoost'){ actives().forEach(m=>m.skill=clamp(m.skill+5)); }
 }
 
-/* ===== v1.2.0 档期连携/互斥 =====
-   赶场：同一成员当天跑 ≥2 个演出类档期 → 体力额外消耗 +(场次-1)×12%（与本已存在的连排递增叠加）
-   专注：同一成员当天只做训练（或只做休息）且 ≥2 档 → 该赛道恢复/成长 ×1.12
-   由于 renderPredict 与 executeDay 都调用 settleMemberSlot，两边自动一致 */
-export function memberDayActs(mi){
-  const out = [];
-  state.slots.forEach(s=>{
-    if(s && s.members.indexOf(mi) >= 0){
-      const a = ACTIVITIES.find(x=>x.id===s.actId);
-      if(a) out.push(a);
-    }
-  });
-  return out;
-}
+/* 沿用 core/util.js 的单一实现，保持对外导出兼容 */
+export const memberDayActs = _memberDayActs;
 
 /* 当天每人成本：基础值 ×(1 + costGrow×(day-1))（标准模式恒基础值；困难模式封顶 2 倍，随心所欲无上限） */
 export function actCostNow(a){
@@ -209,13 +205,16 @@ export function renderHeader(){
 }
 
 
-/* v1.2.1：成员特性展示——只显示名称，效果保密（玩家需自己摸索） */
+/* 成员特性展示：实战触发前保密，首次在结算/事件中触发后即解锁词条说明并永久写入图鉴 */
 export function traitsHtml(m){
   const ids = (m && m.traits) || [];
   if(!ids.length) return '';
+  const seen = (mut.saveData && mut.saveData.traitSeen) || {};
   return `<div class="traits">${ids.map(id=>{
     const t = TRAIT_BY_ID[id]; if(!t) return '';
-    return `<span class="trait" title="特性：效果未知，需自行摸索">${t.icon} ${t.name}</span>`;
+    const known = !!seen[id];
+    const tip = known ? `${t.name}：${t.desc}` : '特性：实战触发后自动揭秘词条';
+    return `<span class="trait ${known?'known':''}" title="${esc(tip)}">${t.icon} ${t.name}${known?' ✓':''}</span>`;
   }).join('')}</div>`;
 }
 
@@ -225,14 +224,19 @@ export function renderMembers(){
   if(!box) return;
   const list = state.solo!=null ? [state.solo] : MEMBERS.map((_,i)=>i);
   const meta = $('rosterMeta');
-  if(meta) meta.textContent = `${list.length} 人`;
+  if(meta) meta.textContent = mut.focusMember != null ? `${MEMBERS[mut.focusMember]?.name || ''} 已聚焦` : `${list.length} 人`;
   box.innerHTML = list.map(i=>{
     const m = MEMBERS[i];
+    const def = MEMBER_DEFS[i] || {};
     const cnt = state.slots.reduce((n,s)=>n + (s && s.members.indexOf(i)>=0 ? 1 : 0), 0);
     const grpCnt = state.slots.reduce((n,s)=>n + (s && s.members.indexOf(i)>=0 && ACTIVITIES.find(a=>a.id===s.actId).type==='group' ? 1 : 0), 0);
     const fatiguePct = grpCnt>=2 ? Math.round(Math.min((grpCnt-1)*25,150)) : 0;
     const sy = synergyOf(i);
-    return `<div class="member ${m.hospital?'hospital':''}" style="--mc:${m.color};animation-delay:${(i*0.05).toFixed(2)}s" data-mi="${i}">
+    const focused = mut.focusMember === i;
+    const synLine = grpCnt >= 2
+      ? `<div class="m-syn rush">🏃 演出连排 ${grpCnt} 档 · 体力消耗 +${fatiguePct}%</div>`
+      : (sy.tag && sy.tag !== 'rush' ? `<div class="m-syn ${sy.tag}">🎯 ${sy.note}</div>` : '');
+    return `<div class="member ${m.hospital?'hospital':''} ${focused?'focused':''}" style="--mc:${m.color};animation-delay:${(i*0.04).toFixed(2)}s" data-mi="${i}" title="点击聚焦该成员档期，选行动时自动预选">
       <div class="m-avatar">${m.emoji}</div>
       <div class="m-body">
         <div class="m-top">
@@ -242,6 +246,7 @@ export function renderMembers(){
           ${m.mood<30?`<span class="m-slot-tag" style="--mc:var(--gold)">低谷</span>`:''}
           ${m.stamina<15?`<span class="m-slot-tag" style="--mc:var(--bad)">疲劳</span>`:''}
         </div>
+        ${def.specialtyLabel ? `<div class="m-role-line"><span class="m-spec-pill">${esc(def.specialtyLabel)}</span><span>${esc(def.role || '')}</span></div>` : ''}
         <div class="m-bars">
           ${statBar('体力','stam',m.stamina)}
           ${statBar('心情','mood',m.mood)}
@@ -253,8 +258,7 @@ export function renderMembers(){
           <span class="m-bonus">吸金 ${Math.round(perfMult(m)*100)}%</span>
         </div>
         ${traitsHtml(m)}
-        ${grpCnt>=2?`<div class="m-syn rush">🏃 演出连排 ${grpCnt} 档 · 消耗 +${fatiguePct}%</div>`:''}
-        ${sy.tag?`<div class="m-syn ${sy.tag}">${sy.tag==='rush'?'🏃':'🎯'} ${sy.note}</div>`:''}
+        ${synLine}
         ${(()=>{ try{
           const { dayBondSummary } = requireBonds();
           const bs = dayBondSummary(i);
@@ -269,9 +273,24 @@ export function renderMembers(){
     node.onclick = ()=>{
       const i = +node.dataset.mi;
       state.lastMember = i;
-      renderMembers();
+      mut.focusMember = (mut.focusMember === i) ? null : i;
+      box.querySelectorAll('.member').forEach(el => {
+        el.classList.toggle('focused', Number(el.dataset.mi) === mut.focusMember);
+      });
+      if(meta) meta.textContent = mut.focusMember != null ? `${MEMBERS[mut.focusMember]?.name || ''} 已聚焦` : `${list.length} 人`;
+      renderFlow();
     };
   });
+}
+
+export function moveSlot(fromIdx, toIdx){
+  if(state.executing || state.over) return;
+  if(fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= state.slotCount || toIdx >= state.slotCount) return;
+  const tmp = state.slots[fromIdx];
+  state.slots[fromIdx] = state.slots[toIdx];
+  state.slots[toIdx] = tmp;
+  renderAll();
+  saveActiveRun();
 }
 
 export function renderFlow(){
@@ -280,6 +299,7 @@ export function renderFlow(){
   const filled = state.slots.filter(s=>s).length;
   const meta = $('planMeta');
   if(meta) meta.textContent = `${filled} / ${state.slotCount} 档`;
+  let dragFrom = -1;
   box.innerHTML = state.slots.map((s,i)=>{
     const num = String(i+1).padStart(2,'0');
     if(!s){
@@ -297,11 +317,13 @@ export function renderFlow(){
     const cost = actCostNow(act) * s.members.length;
     const exp = act.risky ? 1.075 : 1;
     const inc = Math.round(s.members.reduce((sum,mi)=>sum + act.money*perfMult(MEMBERS[mi])*exp, 0));
+    const memHl = mut.focusMember != null && s.members.includes(mut.focusMember);
+    const hlColor = memHl ? MEMBERS[mut.focusMember].color : '';
     const mems = s.members.map(mi=>{
       const m = MEMBERS[mi];
       return `<span class="slot-mem" style="--mc:${m.color}"><i>${m.emoji}</i>${m.name}</span>`;
     }).join('');
-    return `<div class="slot" data-si="${i}" data-filled="1" style="--si:${i}">
+    return `<div class="slot ${memHl?'mem-hl':''}" data-si="${i}" data-filled="1" draggable="true" style="--si:${i}${hlColor?`;--mc:${hlColor}`:''}">
       <span class="slot-num">${num}</span>
       <span class="slot-emoji">${act.emoji}</span>
       <div class="slot-main">
@@ -312,6 +334,10 @@ export function renderFlow(){
         ${cost?`<span class="slot-cost">-${fmtM(cost)}</span>`:''}
         ${inc?`<span class="slot-inc">+${fmtM(inc)}</span>`:''}
       </div>
+      <div class="slot-move">
+        <button class="slot-mv" data-mv-up="${i}" title="上移此档" ${i===0?'disabled':''}>▲</button>
+        <button class="slot-mv" data-mv-dn="${i}" title="下移此档" ${i===state.slotCount-1?'disabled':''}>▼</button>
+      </div>
       <button class="slot-del" data-del="${i}" title="撤销此档">✕</button>
     </div>`;
   }).join('');
@@ -321,32 +347,77 @@ export function renderFlow(){
   box.querySelectorAll('[data-del]').forEach(n=>{
     n.onclick = e=>{ e.stopPropagation(); removeSlot(+n.dataset.del); };
   });
+  box.querySelectorAll('[data-mv-up]').forEach(n=>{
+    n.onclick = e=>{ e.stopPropagation(); moveSlot(+n.dataset.mvUp, +n.dataset.mvUp - 1); };
+  });
+  box.querySelectorAll('[data-mv-dn]').forEach(n=>{
+    n.onclick = e=>{ e.stopPropagation(); moveSlot(+n.dataset.mvDn, +n.dataset.mvDn + 1); };
+  });
+  box.querySelectorAll('.slot').forEach(n=>{
+    const idx = +n.dataset.si;
+    n.addEventListener('dragstart', e=>{
+      dragFrom = idx;
+      n.classList.add('dragging');
+      if(e.dataTransfer){ e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); }
+    });
+    n.addEventListener('dragend', ()=>{ n.classList.remove('dragging'); box.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over')); });
+    n.addEventListener('dragover', e=>{ e.preventDefault(); n.classList.add('drag-over'); });
+    n.addEventListener('dragleave', ()=>{ n.classList.remove('drag-over'); });
+    n.addEventListener('drop', e=>{
+      e.preventDefault();
+      n.classList.remove('drag-over');
+      const from = dragFrom >= 0 ? dragFrom : Number(e.dataTransfer?.getData('text/plain'));
+      dragFrom = -1;
+      if(Number.isInteger(from) && from >= 0 && from !== idx) moveSlot(from, idx);
+    });
+  });
+
+  /* 快捷排班工具条（安全挂载在 #slotHint，不触碰 #slots 子节点结构） */
+  const hint = $('slotHint');
+  if(hint){
+    const hasPrev = Array.isArray(state.prevSlots) && state.prevSlots.some(Boolean);
+    const dis = state.executing || state.over ? 'disabled' : '';
+    hint.innerHTML = `
+      <div>点击任意行动卡排期 · 拖拽或点 ▲▼ 可调换顺序${mut.focusMember!=null?` · 当前聚焦：<b>${esc(MEMBERS[mut.focusMember].name)}</b>`:''}</div>
+      <div class="slot-tools">
+        <button type="button" class="slot-tool-btn" id="btnPrevSlots" ${(!hasPrev || dis)?'disabled':''} title="沿用上一天的排班（自动避开住院成员）">📋 套用昨日</button>
+        <button type="button" class="slot-tool-btn" data-preset="money" ${dis} title="优先安排高回报演出，状态偏低者自动休整">💰 冲刺吸金</button>
+        <button type="button" class="slot-tool-btn" data-preset="train" ${dis} title="结合本周周榜主题安排声乐/舞蹈训练">🎯 赛前集训</button>
+        <button type="button" class="slot-tool-btn" data-preset="recover" ${dis} title="为低体力与低心情成员快速安排休息与调心">😴 状态休整</button>
+      </div>`;
+    const prevBtn = $('btnPrevSlots');
+    if(prevBtn) prevBtn.onclick = ()=>applyPrevDaySlots();
+    hint.querySelectorAll('[data-preset]').forEach(b=>{
+      b.onclick = ()=>applyQuickPreset(b.dataset.preset);
+    });
+  }
 }
 
 
-/* 全稳定预估面板（加成 + 连排疲劳 + 宅家半恢复 + 巡演收益期望） */
+/* 实时增量预估面板（第 1 档起即实时推算资金、属性变化、连排疲劳与红线预警） */
 export function renderPredict(){
   const el = $('predict');
   if(!el) return;
   const meta = $('predMeta');
   const filled = state.slots.filter(s=>s).length;
   if(meta) meta.textContent = filled ? `${filled} / ${state.slotCount} 档` : '';
-  if(filled < state.slotCount || state.over || state.executing || state.eventOpen){
-    el.innerHTML = `<div class="pred-empty">排满 ${state.slotCount} 个档期后<br>这里会实时推算<b>资金与属性变化</b><br><span style="opacity:.6">（含连排疲劳与宅家恢复）</span></div>`;
+  if(filled === 0 || state.over || state.executing || state.eventOpen){
+    el.innerHTML = `<div class="pred-empty">排入第 1 个档期后<br>这里会<b>实时推算</b>资金、属性与风险预警<br><span style="opacity:.6">（含连排疲劳、低谷红线与宅家恢复）</span></div>`;
     return;
   }
-  /* v1.1.2：预估与实际执行共用 settleMemberSlot（stable：无随机、巡演按期望）
-     v1.2.0：把当天档期连携（赶场/专注）一并传入，预估与实战保持一致 */
   const sim = MEMBERS.map(m=>({...m, traits:(m.traits||[]).slice()}));
   const per = MEMBERS.map(()=>({stamina:0,mood:0,skill:0,fame:0,fans:0}));
   let coins = state.coins;
+  let minCoins = coins;
   const counts = new Array(MEMBERS.length).fill(0);
   state.slots.forEach(s=>{
     if(!s) return;
     const act = ACTIVITIES.find(a=>a.id===s.actId);
+    if(!act) return;
     s.members.forEach(mi=>{
       counts[mi]++;
       coins -= actCostNow(act);
+      if(coins < minCoins) minCoins = coins;
       const r = settleMemberSlot(sim[mi], act, s.members.length, {stable:true, count:counts[mi], synergy:synergyOf(mi), mi, coIdxs:s.members.slice()});
       coins += r.income;
     });
@@ -370,12 +441,28 @@ export function renderPredict(){
   });
 
   const list = state.solo!=null ? [state.solo] : MEMBERS.map((_,i)=>i);
+
+  /* 红线预警：住院风险 / 心情跌破 30 永久扣实力名气 -5 / 资金续贷风险 */
+  const alerts = [];
+  const hospRisk = list.filter(i => sim[i].stamina <= 0).map(i => MEMBERS[i].name);
+  const moodDrop = list.filter(i => !MEMBERS[i].moodHit && MEMBERS[i].mood >= 30 && sim[i].mood < 30).map(i => MEMBERS[i].name);
+  const lowStam = list.filter(i => sim[i].stamina > 0 && sim[i].stamina <= 15).map(i => MEMBERS[i].name);
+  if(hospRisk.length) alerts.push({cls:'bad', txt:`🏥 住院高危：${hospRisk.join('、')} 预计体力归零，日末将送医并扣治疗费！`});
+  if(moodDrop.length) alerts.push({cls:'bad', txt:`⚠️ 低谷红线：${moodDrop.join('、')} 心情将跌破 30，触发永久实力/名气 -5！`});
+  if(minCoins < 0) alerts.push({cls:'warn', txt:`💳 现金流告急：执行中途资金不足，将触发自动续贷（5% 日息）。`});
+  if(lowStam.length) alerts.push({cls:'warn', txt:`🪫 疲劳提醒：${lowStam.join('、')} 结算后体力 ≤ 15，下回合易透支。`});
+  const alertsHtml = alerts.length
+    ? `<div class="pred-alerts">${alerts.map(a=>`<div class="pred-alert ${a.cls}">${a.txt}</div>`).join('')}</div>`
+    : '';
+
   const rows = list.map(i=>{
-    const m = MEMBERS[i], p = per[i];
+    const m = MEMBERS[i], p = per[i], after = sim[i];
     const idle = !scheduled.has(i);
+    const dangerTag = after.stamina <= 0 ? `<span class="chip down">🏥 体力0</span>`
+      : (after.mood < 30 && m.mood >= 30 ? `<span class="chip down">⚠️ 心情${Math.round(after.mood)}</span>` : '');
     const chips = idle
       ? `<span class="chip">宅家半休</span>${restChip(p)}`
-      : [['体力',p.stamina],['心情',p.mood],['实力',p.skill],['名气',p.fame]]
+      : dangerTag + [['体力',p.stamina],['心情',p.mood],['实力',p.skill],['名气',p.fame]]
           .filter(([,v])=>v!==0)
           .map(([k,v])=>`<span class="chip ${v>0?'up':'down'}">${k}${v>0?'+':''}${v}</span>`).join('')
         + (p.fans ? `<span class="chip ${p.fans>0?'up':'down'}">粉${p.fans>0?'+':''}${fmtN(p.fans)}</span>` : '');
@@ -388,12 +475,13 @@ export function renderPredict(){
   const delta = coins - state.coins;
   el.innerHTML = `
     <div class="pred-coins">
-      <span class="lb">预计资金</span>
+      <span class="lb">${filled < state.slotCount ? `增量预估（${filled}/${state.slotCount}档）` : '预计资金'}</span>
       <span class="v ${delta<0?'neg':'pos'}">${fmtM(coins)}</span>
       <span class="chip ${delta>=0?'up':'down'}">${delta>=0?'+':''}${fmtM(delta)}</span>
     </div>
+    ${alertsHtml}
     <div class="pred-list">${rows}</div>
-    <div class="pred-note">💡 同场人数越多，单人收益越高但体力消耗递增；同一成员连排多场演出，体力消耗按 <b>每场 +25%</b> 递增。</div>`;
+    <div class="pred-note">💡 同场人数越多收益越高；同一成员连排多场演出，体力消耗按 <b>每场 +25%</b> 递增。心情跌破 30 将永久扣除实力与名气各 5 点。</div>`;
   function restChip(p){
     const st = Math.round(ACTIVITIES.find(a=>a.id==='rest').effects.stamina*0.5);
     return `<span class="chip up">体力+${st}</span>`;
@@ -630,6 +718,7 @@ export function removeSlot(i){
   else if(state.target!=null && state.target>i) state.target--;
   addLog(`🗑️ 撤销了第 ${i+1} 档，后续档期已自动前移`,'warn');
   renderAll();
+  saveActiveRun();
 }
 
 export function clearSlots(){
@@ -637,6 +726,7 @@ export function clearSlots(){
   state.slots = Array(state.slotCount).fill(null); state.target=null;
   addLog('🗑️ 已清空今日全部安排','warn');
   renderAll();
+  saveActiveRun();
 }
 
 export function quickRest(){
@@ -652,6 +742,128 @@ export function quickRest(){
   state.target=null;
   addLog(`😴 一键休息：已为 ${empty.length} 个体力告急的档位安排休息`,'good');
   renderAll();
+  saveActiveRun();
+}
+
+/* 快捷工具：一键套用昨日排班（自动过滤住院成员与过期制作项，不超支） */
+export function applyPrevDaySlots(){
+  if(state.executing || state.over) return;
+  if(!Array.isArray(state.prevSlots) || !state.prevSlots.some(Boolean)){
+    toast('暂无昨日排班记录'); return;
+  }
+  const next = Array(state.slotCount).fill(null);
+  let budget = state.coins;
+  let copied = 0;
+  let skipped = 0;
+  for(let i = 0; i < Math.min(state.slotCount, state.prevSlots.length); i++){
+    const src = state.prevSlots[i];
+    if(!src) continue;
+    const act = ACTIVITIES.find(a => a.id === src.actId);
+    if(!act || !canScheduleProduction(act)){ skipped++; continue; }
+    const validMembers = (src.members || []).filter(mi => MEMBERS[mi] && (act.id === 'rest' || !MEMBERS[mi].hospital));
+    if(validMembers.length < (act.min || 1)){ skipped++; continue; }
+    const cost = actCostNow(act) * validMembers.length;
+    if(cost > budget){ skipped++; continue; }
+    budget -= cost;
+    next[copied++] = { actId: act.id, members: validMembers };
+  }
+  if(!copied){ toast('昨日排班因成员住院、制作状态或资金限制无法套用', 'bad'); return; }
+  state.slots = next;
+  state.target = next.findIndex(s => !s);
+  if(state.target < 0) state.target = null;
+  addLog(`📋 已套用昨日 ${copied} 个档期${skipped ? `（跳过 ${skipped} 个不可用档期）` : ''}`, 'good');
+  renderAll();
+  saveActiveRun();
+}
+
+/* 快捷排班预设：money(冲刺吸金) / train(赛前集训) / recover(状态休整) */
+export function applyQuickPreset(kind){
+  if(state.executing || state.over) return;
+  const pool = state.solo != null ? [state.solo] : MEMBERS.map((_, i) => i);
+  const next = Array(state.slotCount).fill(null);
+  let budget = state.coins;
+  const load = new Array(MEMBERS.length).fill(0);
+  const pickHealthy = (n, minStam = 34, minMood = 34) => pool
+    .filter(i => !MEMBERS[i].hospital && MEMBERS[i].stamina >= minStam && MEMBERS[i].mood >= minMood)
+    .sort((a, b) => (load[a] - load[b]) || ((MEMBERS[b].stamina + MEMBERS[b].mood) - (MEMBERS[a].stamina + MEMBERS[a].mood)))
+    .slice(0, n);
+  const pickTired = (n, byMood = false) => pool
+    .slice()
+    .sort((a, b) => (load[a] - load[b]) || (byMood ? MEMBERS[a].mood - MEMBERS[b].mood : MEMBERS[a].stamina - MEMBERS[b].stamina))
+    .slice(0, n);
+
+  const stagePrep = state.week?.stage?.venue?.prep || 'vocal';
+  for(let si = 0; si < state.slotCount; si++){
+    if(kind === 'recover'){
+      const lowMood = pool.filter(i => !MEMBERS[i].hospital && MEMBERS[i].mood < 55);
+      if(lowMood.length >= 2 && si % 2 === 1){
+        const grp = pickTired(Math.min(5, lowMood.length), true);
+        next[si] = { actId: 'mood', members: grp };
+        grp.forEach(i => load[i]++);
+      } else {
+        const one = pickTired(1, false);
+        next[si] = { actId: 'rest', members: one };
+        one.forEach(i => load[i]++);
+      }
+      continue;
+    }
+
+    if(kind === 'train'){
+      const healthy = pickHealthy(state.solo != null ? 1 : 7, 28, 32);
+      const wantDance = stagePrep === 'dance' || si % 2 === 1;
+      const danceAct = ACTIVITIES.find(a => a.id === 'dance');
+      const vocalAct = ACTIVITIES.find(a => a.id === 'vocal');
+      if(healthy.length && wantDance && actCostNow(danceAct) <= budget){
+        const one = healthy.slice(0, 1);
+        budget -= actCostNow(danceAct);
+        next[si] = { actId: 'dance', members: one };
+        one.forEach(i => load[i]++);
+      } else if(healthy.length && actCostNow(vocalAct) <= budget){
+        const maxAfford = Math.max(1, Math.min(healthy.length, Math.floor(budget / Math.max(1, actCostNow(vocalAct)))));
+        const grp = healthy.slice(0, maxAfford);
+        budget -= actCostNow(vocalAct) * grp.length;
+        next[si] = { actId: 'vocal', members: grp };
+        grp.forEach(i => load[i]++);
+      } else {
+        const one = pickTired(1, false);
+        next[si] = { actId: 'rest', members: one };
+        one.forEach(i => load[i]++);
+      }
+      continue;
+    }
+
+    /* money：冲刺吸金，优先广告/商演/综艺，确保状态偏低者不透支 */
+    const candidates = ['ad', 'com', 'show', 'live'].map(id => ACTIVITIES.find(a => a.id === id)).filter(Boolean);
+    const healthy = pickHealthy(state.solo != null ? 1 : 3, 38, 36);
+    let placed = false;
+    if(healthy.length){
+      for(const act of candidates){
+        const count = Math.min(act.max, healthy.length);
+        const minStamNeed = Math.abs(act.effects.stamina || 0) + 12;
+        const fit = healthy.filter(i => MEMBERS[i].stamina >= minStamNeed && load[i] < 2).slice(0, count);
+        if(!fit.length) continue;
+        const cost = actCostNow(act) * fit.length;
+        if(cost <= budget){
+          budget -= cost;
+          next[si] = { actId: act.id, members: fit.sort((a,b)=>a-b) };
+          fit.forEach(i => load[i]++);
+          placed = true;
+          break;
+        }
+      }
+    }
+    if(!placed){
+      const one = pickTired(1, false);
+      next[si] = { actId: 'rest', members: one };
+      one.forEach(i => load[i]++);
+    }
+  }
+  state.slots = next;
+  state.target = null;
+  const label = kind === 'money' ? '💰 冲刺吸金' : kind === 'train' ? '🎯 赛前集训' : '😴 状态休整';
+  addLog(`⚡ 已套用快捷排班「${label}」，可在右侧确认预估后微调`, 'good');
+  renderAll();
+  saveActiveRun();
 }
 
 
@@ -669,7 +881,11 @@ export function openAddModal(actId){
     return;
   }
   mut.modal = {actId, picked:new Set()};
-  if(act.type!=='group' && state.lastMember!=null) mut.modal.picked.add(state.lastMember);
+  if(mut.focusMember != null && (act.id === 'rest' || !MEMBERS[mut.focusMember]?.hospital)){
+    mut.modal.picked.add(mut.focusMember);
+  } else if(act.type!=='group' && state.lastMember!=null && (act.id === 'rest' || !MEMBERS[state.lastMember]?.hospital)){
+    mut.modal.picked.add(state.lastMember);
+  }
   renderModal();
   tutProbe('openModal');   // v1.0.10：新手教程操作探测（弹窗打开后自动下一步）
 }
@@ -730,10 +946,11 @@ export function renderModal(){
     const on = mut.modal.picked.has(i);
     const blocked = act.id!=='rest' && m.hospital;
     const dim = blocked || (mx>1 && !on && full);
+    const fav = Array.isArray(MEMBER_DEFS[i]?.favActs) && MEMBER_DEFS[i].favActs.includes(act.id);
     return `<button class="chip-mem ${on?'on':''} ${dim?'dim':''}" id="cm_${i}" data-mi="${i}" style="--mc:${m.color}">
       <span class="cm-av">${m.emoji}</span>
       <span class="cm-body">
-        <span class="cm-name">${m.name}</span>
+        <span class="cm-name">${m.name}${fav?' <small style="color:var(--gold)">⭐擅长</small>':''}</span>
         <span class="cm-mini"><span>体<b>${Math.round(m.stamina)}</b></span><span>心<b>${Math.round(m.mood)}</b></span></span>
       </span>
       ${blocked?`<span class="hosp">🏥</span>`:`<span class="cm-check">✓</span>`}
@@ -802,6 +1019,7 @@ export function confirmAdd(){
   const next = state.slots.findIndex((s,i)=>i>idx && !s);
   state.target = next>=0?next:null;
   closeModal(); renderAll();
+  saveActiveRun();
   tutProbe('slotAdd');     // v1.0.10：新手教程操作探测（档期加入后自动下一步）
 }
 
@@ -860,6 +1078,8 @@ export function skipDay(){
 export function executeDay(){
   if(state.over || state.executing) return;
   if(state.slots.some(s=>!s)){ addLog('⚠️ 还有空档未安排，无法执行','bad'); return; }
+  /* 记录今日排班快照，次日可一键套用 */
+  state.prevSlots = state.slots.map(s => s ? { actId: s.actId, members: s.members.slice() } : null);
   state.executing = true;
   mut.execSpeed = 1;
   document.body.classList.add('executing');   // v1.3.0：执行期间右栏日志提升层级
@@ -924,6 +1144,7 @@ export async function finalizeDay(){
   if(state.day > state.totalDays){ settleFinal(); return; }
   updatePrices();                 // ★ 每日股价波动
   renderAll();
+  saveActiveRun();                // ★ 每日结算完毕自动落盘局内断点
   addLog(`🌅 第 ${state.day} 天开始，请安排今日 ${state.slotCount} 个档期～`,'normal');
 }
 
