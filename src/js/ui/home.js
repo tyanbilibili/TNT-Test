@@ -12,6 +12,7 @@ import { openEncyc } from '../game/event.js';
 import { assignTraits, beginWeek, closeModal, journalReset, renderAll, resetMarket, resetMembers, rollWeather } from '../game/play.js';
 import { seedBondsFlat } from '../game/bonds.js';
 import { openSaveMgr, renderSaveBox, saveGame } from '../persist/save.js';
+import { closeSettings, openSettings } from './audio.js';
 import { addLog, toast } from './fx.js';
 import { closeSkinShop, openSkinShop } from './skin.js';
 import { closeTutorial, showTutorial, tutProbe } from './tutorial.js';
@@ -202,6 +203,8 @@ export function renderHome(){
   $('btnCodexHome').onclick = ()=>openEncyc();
   const saveMgr = $('btnSaveMgr');
   if(saveMgr) saveMgr.onclick = ()=>openSaveMgr();
+  const settingsBtn = $('btnSettings');
+  if(settingsBtn) settingsBtn.onclick = ()=>openSettings();
   const tutBtn = $('btnTut');
   if(tutBtn) tutBtn.onclick = ()=>showTutorial(true);
 }
@@ -587,6 +590,7 @@ export function bindShell(){
   ov('assetOverlay', ()=>closeModal());
   ov('codexOverlay', ()=>closeModal());
   ov('saveOverlay', ()=>closeModal());
+  ov('settingsOverlay', ()=>closeSettings());
   ov('skinOverlay', ()=>closeSkinShop());
   ov('tutOverlay', ()=>closeTutorial());
   ov('confirmOverlay', ()=>closeModal());

@@ -89,10 +89,14 @@ async function run(){
     await page.waitForTimeout(100);
   }
   assert.match(await page.locator('.zg-day').innerText(),/二/);
+  assert.equal(await page.locator('#audioDock').count(), 0);
+  await page.locator('#btnSettingsGame').click();
+  await page.locator('#settingsOverlay.show #setBgmRange').waitFor();
+  await page.locator('#settingsDone').click();
   await page.locator('#btnTheme').click();
   await page.locator('button[data-use="cream"]').click();
   assert.equal(await page.locator('.zg-cover,.zg-ledger,[data-zg-key]').count(),0);
-  await playing('cream');
+  await playing('default');
   await page.locator('button[data-use="zhulin"]').click();
   await playing('zhulin');
   await page.locator('#skinDone').click();

@@ -191,6 +191,9 @@ export function renderHeader(){
       <span class="tb-ico">${(SKIN_BY_ID[document.documentElement.getAttribute('data-skin')]||SKINS[0]).emoji}</span>
       <span class="tb-txt">${esc((SKIN_BY_ID[document.documentElement.getAttribute('data-skin')]||SKINS[0]).name)}</span>
     </button>
+    <button class="tool-btn" id="btnSettingsGame" onclick="openSettings()" title="游戏设置（音量与显示）">
+      <span class="tb-ico">⚙️</span><span class="tb-txt">设置</span>
+    </button>
     <button class="tool-btn" onclick="backHome()" title="放弃本局并回到主页">
       <span class="tb-ico">🏠</span><span class="tb-txt">主页</span>
     </button>
@@ -993,7 +996,7 @@ export function closeModal(){
   const root = $('modalRoot');
   if(root) root.innerHTML = '';
   /* 同步关掉其他可能残留的弹层 */
-  ['evOverlay','assetOverlay','codexOverlay','saveOverlay','skinOverlay','confirmOverlay'].forEach(id=>{
+  ['evOverlay','assetOverlay','codexOverlay','saveOverlay','settingsOverlay','skinOverlay','confirmOverlay'].forEach(id=>{
     const n = $(id); if(n) n.classList.remove('show');
   });
 }

@@ -15,26 +15,31 @@ function url(base, name){
   };
 }
 
-/* 每套皮肤的曲目气质说明（展示用，便于后续换曲） */
+/* 每套皮肤的曲目配置
+   默认主题（全部非卡池限定皮肤）共用从 output.mp4 提取的默认首页 BGM（default.ogg / default.mp3）；
+   卡池限定皮肤各自保留独立曲目文件，便于后续逐一替换。 */
+export const DEFAULT_BGM_FILE = 'default';
+const DEFAULT_BGM = { file: DEFAULT_BGM_FILE, title: '舞台心跳', mood: '默认主题 · 世代之光', vol: 0.38 };
+
 export const BGM_TRACKS = {
-  neon: { id:'neon', title:'午夜返场', mood:'FM 键盘 · 夜行节拍', vol:0.49 },
-  cream: { id:'cream', title:'奶油茶会', mood:'毡钢琴 · 柔弦', vol:0.50 },
-  sakura: { id:'sakura', title:'落樱三拍', mood:'筝弦 · 三拍木扣', vol:0.48 },
-  ocean: { id:'ocean', title:'潮汐频段', mood:'玻璃泛音 · 深海长音', vol:0.52 },
-  autumn: { id:'autumn', title:'橡木唱片', mood:'电钢琴 · 摇摆节拍', vol:0.49 },
-  cyber: { id:'cyber', title:'光栅脉冲', mood:'芯片合成 · 机器切分', vol:0.45 },
-  guofeng: { id:'guofeng', title:'绯灯入阵', mood:'阮拨 · 低鼓', vol:0.48 },
-  zhulin: { id:'zhulin', title:'空山听竹', mood:'气息箫 · 低弦与竹扣', vol:0.51 },
-  weilu: { id:'weilu', title:'雪落灯芯', mood:'发条八音盒 · 炉边低音', vol:0.49 },
-  skyland: { id:'skyland', title:'云上转场', mood:'竖琴 · 气流和声', vol:0.49 },
-  chunsheng: { id:'chunsheng', title:'雾散第一声', mood:'长笛 · 电钢琴', vol:0.49 },
-  paperstage: { id:'paperstage', title:'纸偶三步', mood:'拨弦 · 木扣圆舞', vol:0.46 },
-  shengxia: { id:'shengxia', title:'日光站台', mood:'木琴 · 夏日律动', vol:0.46 },
-  qiufen: { id:'qiufen', title:'第五格余响', mood:'钢琴 · 五拍钟摆', vol:0.48 },
-  poster: { id:'poster', title:'错版节拍', mood:'短铜管 · 断奏切分', vol:0.45 },
-  mirror: { id:'mirror', title:'残局回声', mood:'玻璃泛音 · 疏拍反射', vol:0.50 },
-  enamel: { id:'enamel', title:'釉色回廊', mood:'月琴拨弦 · 磬色泛音', vol:0.47 },
-  onair: { id:'onair', title:'还剩七秒', mood:'短波提示音 · 低频脉冲', vol:0.48 },
+  neon:       { id:'neon',       ...DEFAULT_BGM },
+  cream:      { id:'cream',      ...DEFAULT_BGM },
+  sakura:     { id:'sakura',     ...DEFAULT_BGM },
+  ocean:      { id:'ocean',      ...DEFAULT_BGM },
+  autumn:     { id:'autumn',     ...DEFAULT_BGM },
+  cyber:      { id:'cyber',      ...DEFAULT_BGM },
+  guofeng:    { id:'guofeng',    ...DEFAULT_BGM },
+  zhulin:     { id:'zhulin',     title:'空山听竹',   mood:'气息箫 · 低弦与竹扣',   vol:0.51 },
+  weilu:      { id:'weilu',      title:'雪落灯芯',   mood:'发条八音盒 · 炉边低音', vol:0.49 },
+  skyland:    { id:'skyland',    title:'云上转场',   mood:'竖琴 · 气流和声',       vol:0.49 },
+  chunsheng:  { id:'chunsheng',  title:'雾散第一声', mood:'长笛 · 电钢琴',         vol:0.49 },
+  paperstage: { id:'paperstage', title:'纸偶三步',   mood:'拨弦 · 木扣圆舞',       vol:0.46 },
+  shengxia:   { id:'shengxia',   title:'日光站台',   mood:'木琴 · 夏日律动',       vol:0.46 },
+  qiufen:     { id:'qiufen',     title:'第五格余响', mood:'钢琴 · 五拍钟摆',       vol:0.48 },
+  poster:     { id:'poster',     title:'错版节拍',   mood:'短铜管 · 断奏切分',     vol:0.45 },
+  mirror:     { id:'mirror',     ...DEFAULT_BGM },
+  enamel:     { id:'enamel',     title:'釉色回廊',   mood:'月琴拨弦 · 磬色泛音',   vol:0.47 },
+  onair:      { id:'onair',      title:'还剩七秒',   mood:'短波提示音 · 低频脉冲', vol:0.48 },
 };
 
 export const SFX_CLIPS = {
@@ -53,9 +58,13 @@ export const SFX_CLIPS = {
   battle_draw:    'battle_draw',
 };
 
+export function bgmTrackKey(skinId){
+  const track = BGM_TRACKS[skinId] || BGM_TRACKS.neon;
+  return track.file || track.id;
+}
+
 export function bgmSources(skinId){
-  const id = BGM_TRACKS[skinId] ? skinId : 'neon';
-  return url(BGM_BASE, id);
+  return url(BGM_BASE, bgmTrackKey(skinId));
 }
 
 export function sfxSources(clipId){

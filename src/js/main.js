@@ -41,7 +41,7 @@ import { settleFinal } from './game/settle.js';
 import {
   closeCodeModal, confirmCodeImport, copyCode, saveHistoryImg, openSaveMgr,
 } from './persist/save.js';
-import { initAudioDock, onSkinForAudio, unlockAudio } from './ui/audio.js';
+import { initAudio, openSettings, closeSettings, onSkinForAudio, unlockAudio } from './ui/audio.js';
 
 /* ══════════ 1. 引导循环依赖的可变状态 ══════════ */
 mut.gameRng = makeRng((Math.random() * 0xFFFFFFFF) >>> 0);   // 默认真随机开局
@@ -55,7 +55,7 @@ initCloudSync().catch(()=>{});
 Object.assign(window, {
   backHome, backToHome,
   clearSlots, executeDay, quickRest,
-  openAssets, openSkinShop,
+  openAssets, openSkinShop, openSettings, closeSettings,
   switchEncycTab, toggleEncyc,
   settleFinal,
   closeCodeModal, confirmCodeImport, copyCode, saveHistoryImg, openSaveMgr,
@@ -150,8 +150,8 @@ bindShell();
   if (got > 0) setTimeout(() => toast(`💎 每日登录 +${got} 钻石`, 'good'), 1200);
 })();
 
-/* v1.16.0：音频坞（音量/开关）+ 首帧尝试挂当前皮肤 BGM */
-initAudioDock();
+/* v1.16.0+：音频初始化（音量控制位于设置界面）+ 首帧挂当前皮肤 BGM */
+initAudio();
 onSkinForAudio(mut.saveData?.skin || document.documentElement.dataset.skin || 'neon');
 window.addEventListener('pointerdown', () => unlockAudio(), { once:true });
 
